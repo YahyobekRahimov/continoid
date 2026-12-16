@@ -212,6 +212,15 @@ final class PanelShortcutTests: XCTestCase {
             if let cell = view as? ShortcutMouseView { return [cell] }
             return view.subviews.flatMap { cells($0) }
         }
+        func buttonCenter(_ title: String, in view: NSView) -> CGPoint? {
+            if let button = view as? NSButton, button.title == title {
+                return button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+            }
+            for subview in view.subviews {
+                if let hit = buttonCenter(title, in: subview) { return hit }
+            }
+            return nil
+        }
         func cell(_ pin: PanelShortcut) throws -> ShortcutMouseView {
             try XCTUnwrap(cells(host).first { $0.shortcut == pin })
         }
@@ -300,9 +309,13 @@ final class PanelShortcutTests: XCTestCase {
         try click(CGPoint(x: 30, y: panel.frame.height - 205))
         XCTAssertEqual(defaults.string(forKey: key), "files,lock,link,messages,calls")
         // Native NSButton tracks synchronously and consumes the release from the event queue.
-        let done = CGPoint(x: 314, y: 24)
+        let done = buttonCenter("Done", in: host) ?? CGPoint(x: 314, y: 24)
         NSApp.postEvent(try event(.leftMouseUp, done), atStart: true)
         try send(.leftMouseDown, done)
+        let deadline = Date().addingTimeInterval(0.5)
+        while !cells(host).isEmpty && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
         XCTAssertTrue(cells(host).isEmpty)
         try openEditor()
         XCTAssertLessThan(try center(.messages).x, try center(.calls).x)
