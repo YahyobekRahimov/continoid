@@ -8,7 +8,7 @@ let package = Package(
                .executable(name: "CallMediaTapProbe", targets: ["CallMediaTapProbe"])],
     dependencies: [
         // Continoid edition: EdDSA-signed self-updates. build-app.sh embeds Sparkle.framework.
-        .package(url: "https://github.com/sparkle-project/Sparkle", .upToNextMinor(from: "2.10.0")),
+        .package(url: "https://github.com/sparkle-project/Sparkle", .upToNextMinor(from: "2.11.0")),
     ],
     targets: [
         // Core Audio's discard callback uses a C++ atomic and retains no sample pointers.
