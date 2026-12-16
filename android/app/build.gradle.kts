@@ -7,10 +7,10 @@ plugins {
 }
 
 // Continoid edition: the signing env file uses ANDROID_* names; GitHub Actions uses CONTINOID_ANDROID_*.
-val releaseStoreFile = System.getenv("CONTINOID_ANDROID_KEYSTORE")
-val releaseStorePassword = System.getenv("CONTINOID_ANDROID_STORE_PASSWORD") ?: System.getenv("ANDROID_STORE_PASSWORD")
-val releaseKeyAlias = System.getenv("CONTINOID_ANDROID_KEY_ALIAS") ?: System.getenv("ANDROID_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("CONTINOID_ANDROID_KEY_PASSWORD") ?: System.getenv("ANDROID_KEY_PASSWORD")
+val releaseStoreFile = System.getenv("CONTINOID_ANDROID_KEYSTORE")?.takeIf { it.isNotBlank() }
+val releaseStorePassword = (System.getenv("CONTINOID_ANDROID_STORE_PASSWORD") ?: System.getenv("ANDROID_STORE_PASSWORD"))?.takeIf { it.isNotBlank() }
+val releaseKeyAlias = (System.getenv("CONTINOID_ANDROID_KEY_ALIAS") ?: System.getenv("ANDROID_KEY_ALIAS"))?.takeIf { it.isNotBlank() }
+val releaseKeyPassword = (System.getenv("CONTINOID_ANDROID_KEY_PASSWORD") ?: System.getenv("ANDROID_KEY_PASSWORD"))?.takeIf { it.isNotBlank() }
 
 // One release key on every public channel (GitHub releases and in-app update feeds).
 // "qa": optional local test builds (minified like release), signed with the TEST key (CONTINOID_TEST_*). Never published.

@@ -74,10 +74,12 @@ jobs:
           cache: gradle
       - uses: gradle/actions/setup-gradle@v5
       - name: Restore Android signing key
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/continoid-release.jks"
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/continoid-release.jks"
+          fi
       - name: Rust for Connect anywhere core
         run: sh scripts/continoid/rust-toolchain.sh android
       - run: chmod +x android/gradlew
@@ -200,11 +202,14 @@ jobs:
           make_latest: ${{ needs.metadata.outputs.prerelease != 'true' }}
           files: dist/release/*
       - name: Publish update channels
-        if: ${{ secrets.SPARKLE_ED_PRIVATE_KEY != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ needs.metadata.outputs.channel }}
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
+          if [ -z "$SPARKLE_KEY" ]; then
+            exit 0
+          fi
           if ! gh release view channels -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create channels -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --latest=false \
               --title "Update channels" \
@@ -214,11 +219,13 @@ jobs:
           [ -f dist/assembled/channels/appcast.xml ] && set -- "$@" dist/assembled/channels/appcast.xml
           gh release upload channels -R "${{ github.repository }}" --clobber "$@"
       - name: Bump Homebrew cask
-        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           VERSION: ${{ needs.metadata.outputs.version }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            exit 0
+          fi
           python3 scripts/continoid/bump-cask.py \
             --version "$VERSION" \
             --dmg "dist/release/Continoid-${VERSION}-macOS.dmg" \
