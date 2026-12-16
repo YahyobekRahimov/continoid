@@ -1,0 +1,2 @@
+/* The permission macOS shows when the Calls window asks for Contacts.app. */
+"NSContactsUsageDescription" = "Continoid показывает контакты, сохранённые на этом Mac, в окне звонков, чтобы звонить им через подключённый телефон. Имена и номера остаются на этом Mac.";

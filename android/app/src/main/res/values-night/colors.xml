@@ -1,0 +1,5 @@
+<resources>
+    <color name="continoid_window">#111418</color>
+    <color name="notification_primary">#A3C9FF</color>
+    <color name="notification_on_primary">#00315B</color>
+</resources>

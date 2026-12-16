@@ -1,0 +1,74 @@
+[
+  {
+    "dark" : 0,
+    "height" : 487,
+    "on" : 0,
+    "width" : 390
+  },
+  {
+    "dark" : 0,
+    "height" : 487,
+    "on" : 1,
+    "width" : 390
+  },
+  {
+    "dark" : 1,
+    "height" : 487,
+    "on" : 0,
+    "width" : 390
+  },
+  {
+    "dark" : 1,
+    "height" : 487,
+    "on" : 1,
+    "width" : 390
+  },
+  {
+    "dark" : 0,
+    "height" : 442,
+    "on" : 0,
+    "width" : 880
+  },
+  {
+    "dark" : 0,
+    "height" : 442,
+    "on" : 1,
+    "width" : 880
+  },
+  {
+    "dark" : 1,
+    "height" : 442,
+    "on" : 0,
+    "width" : 880
+  },
+  {
+    "dark" : 1,
+    "height" : 442,
+    "on" : 1,
+    "width" : 880
+  },
+  {
+    "dark" : 0,
+    "height" : 442,
+    "on" : 0,
+    "width" : 1440
+  },
+  {
+    "dark" : 0,
+    "height" : 442,
+    "on" : 1,
+    "width" : 1440
+  },
+  {
+    "dark" : 1,
+    "height" : 442,
+    "on" : 0,
+    "width" : 1440
+  },
+  {
+    "dark" : 1,
+    "height" : 442,
+    "on" : 1,
+    "width" : 1440
+  }
+]

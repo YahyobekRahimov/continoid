@@ -1,0 +1,88 @@
+{
+  "description": "A protocol 2 session between two Continoid session clients (rust/client), recorded on the wire after the first pairing. The responder sends what the phone sends: two notifications.post (an SMS with a code and two actions, alert; a WhatsApp message, quiet), codes.status, codes.advertise and notifications.remove. The initiator (the Windows side) answers with notifications.action with a reply, notifications.dismiss, codes.link_request, codes.advertise_result and presence.state. Heartbeats are left out. prk and sessionKey come from the test key log. Re-encoded for the Continoid protocol namespace.",
+  "frames": [
+    {
+      "from": "initiator",
+      "line": "{\"commitment\":\"oyMzv2wQOa/BKZh2/8ElXiLPh3iMcQ9Ds9vhkzAk9Cg=\",\"deviceId\":\"d5511edc-8981-4f25-b338-779d29b8dfd1\",\"deviceName\":\"Vector PC\",\"kind\":\"pairing.offer\",\"protocolVersion\":2,\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"deviceId\":\"25a4e669-dbcb-4100-ab64-40d5a051255e\",\"deviceName\":\"Vector phone\",\"kind\":\"pairing.answer\",\"protocolVersion\":2,\"publicKey\":\"BMGmL/KGG5w/+trC5XA4TEGy4lxcAuV36UGvVL/BswVpgoTDalsZBmV/hzmTYKI3FCNSOe07ABpkyFTYeQqND1I=\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"kind\":\"pairing.reveal\",\"publicKey\":\"BF0GjBoei5QXeRN4xs6ISQxgDroMQIRuP0NdeLFTyBh2kztULu74fEUTFtMPEhKO5mKpGiH6YONSEOZL0sJDovs=\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"deviceId\":\"d5511edc-8981-4f25-b338-779d29b8dfd1\",\"identityKey\":\"BN9F3PqqyLJ9kWCwAIXXQnzyoqnay6ppc+q1BGgweRZ3bo3G2XAX9U5bowma5TYZz3/la7z5bTq/Ly60FRyee6E=\",\"kind\":\"pairing.confirm\",\"proof\":\"XIBDvS4fRr5udfhZab8aXFH2RuZPP4vdTSBaUFlSkYU=\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"signature\":\"MEYCIQCjp0XyVwyClIUoiMZ2or/x3hI9eQ02aWZI0F6pw+0+lgIhAJUtZOC0rnME3b0/NrR+gcD5VJ3hxq4RgOZtGSNtBCss\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"deviceId\":\"25a4e669-dbcb-4100-ab64-40d5a051255e\",\"identityKey\":\"BMZaHnpoj6F0Lo9fOvRNl51Ots0U7R2Y5aBpRo9Eqm08whcH7SrgWXkIQhIlwlbg7z1ojVryyl2lyncs6Jjsr8c=\",\"kind\":\"pairing.confirm\",\"proof\":\"o+qpeDbYh5UkogR9kPVAqKn1LgyeIbyPP7i2qtpWSPg=\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"signature\":\"MEUCIDQsswaz5Vp5gMs4i4psHtgiQArk2TnJUEVVy2qTSKVFAiEAnTseZfztjWGXZ8p/iUDGqxSB8D+6jSEUfPYg3OsTO3k=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"X1wPQWhjzzFSTWHUsU6du0hd2J6gHHb+yBuPkSynchHVuSZxP+BPBKJ+jlw8Rc49Bfq7oFvOp6hZeADDbtQzgi4jUuT2gXkl03lZ5aqT7XQmeQkpm6dRoj2c6cRPpCF/WxBtnB9GvkdqqwJdCtp9JbwFN9bsD9hEFgMVM60BrYTUHVFZ70zphGoZgx3eCrCeQUnclzNNJpXEPkoLi9+uG6VtRudmHdxhUSE0PCWFKi5PnkCG2eA9Klxtb2cyxByAASAGUA5h8W9ucCUEY6LE539WWc+8pxvs27CSWE8WuqA609LlZblMSCAwSNs9A3J8xffmArTCKeqXdzaSjmcPiW82t4/87FYJBZB0p6vLZ1eU7MaNwJdVpgec7CUDdemBCW0J4InUa58jNQ==\",\"kind\":\"features.update\",\"messageId\":\"34b4fa7d-0a6d-438f-aab5-ed45c227c544\",\"nonce\":\"TZ1Fo1xm66J43ZUT\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"E0wtGeR+HfE8Ciw0im1lzJnli5RMbefg8f0cS4d2Png=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"+byI2KHPrW/JmJ8pDFzSPUsu26kxDdV29os6qOv2vkY/Q9R8Xu5u/MD6/EZNP2jSV9fKB+eHaNk8qRPM2wL0cIHKSiUBGs2aV38eBkdUCbF9/luHxCjhHShV5MJu7lWgvz/asLjvllERfNkM1usvUozRJ3JNa8DOyEmhc4P3qIP/+W4hAD39XJ8UbM7Xof/VhPQ+zxwi8dRPgKHiVfNrTWCogfHdFzI7Yy0iVOgag1EQzhE8Q2djrQoE5C55Ixa/CFrnlGXenY+ob82AGEZjH5wDUBSCyIIVkoAhZ+lMdte3cU9PvRcV35NSmIqpBKMN5619Y+gxYmHT+YDAyN+UEmYfYWzTb/Gmh4nDsPLUNvHt22Vb3poIB+aGYYIz53gtlc22mHf4UcT+Lg==\",\"kind\":\"features.update\",\"messageId\":\"a32f8ecd-5a8f-411f-8040-c6959f050bf1\",\"nonce\":\"kXnOa5cUvG64N4uH\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"LB/GIE/BQGnCcd1iTQdbcSeB6oWtMXzPK+K0Ji+fUQ8=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"rM3No0VE+ndHFhMs7Q07OEajYdBjN4pVQzEt6UHonMisCHdoDQGANLLP0ll+J1/JG+nOTxHwdhyNNd8u\",\"kind\":\"presence.state\",\"messageId\":\"187b4647-66cd-4b88-a119-61fc5a062faf\",\"nonce\":\"DQT/7wWPmMPaAHT0\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"VSKOb30bIp2THdfMW/bI8gIB+T5lDYDfsq4Mgp7eySc=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"bIemYRVkGkAzdgP3RY5HY9+5TOAGSdHc16rUuPUNb+VV1vmNiSGZt3ZxCToYJ4I2uBYUkMxrGfFlMw4L\",\"kind\":\"presence.state\",\"messageId\":\"af5e5ddd-ff3d-4ebf-bcce-0348688166ad\",\"nonce\":\"5YaKt1t2R2YxSg98\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"16aLeVRzeygXmMHZ9B/UrUNxlgwcQxgTkcav36Rxl3c=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"azj6YBfLha+MbHibA7gh6zV7FLBYxvqYk20sVEC7B3n++sJN9+W5BJweGZFE1HxMJsio1EYXJ/XVyT8U4de8a6J+X2tpkhLs5dRiDZWSK3Y1PbC1C/FT7C5vqGnmjoU77u2N3hSAsFHAICcrfmQZE5010y6ZJd5B42hUdY1nVtl97t8n0MXZzAWK5lueCQYpWJ6uHLNb79RkNsBPTTRwL4d+1H9k0/5WbLj/v+OFPp6X3GKli/ZCbvy+SQtsY4mBxFJoEiHPkr1dPnwD3KluqMpvcH0CtIA48pR5xwNmYRg182mFsl748tFNMffa3Ji5rvoea/MjP8YBDeekwepELqWfQaXWptSPMQkKFWzgslk+/ykTRITMLGpFBWPeNql+1Z3m1c9Ez3iroRseIuHdYLEyWbhq34jpuMplCv5nVFPG8QqQdRX+lrvtOwZFKDZNJcjDXpdsNcjGYXkwBj1qXL0z0XIpetOx8XS9/PN325zWWHQFbFNbxOyJLmT0OQ7oI45qbeMT4IhqWbvO4kj7KPIHicjnFdq60P6JmOUOKZWQUr3ZF0PFnniwrDuJynNKGY01+ng707BScsExDUX8akLRhoTFEaOC6rX0hUzpT8D4czDv91Txg871OeQvcaogB8JsNhn31tgdE/PuO+GQiSu9n65wXefc3UNIW/V3VHGCQsCGvJUf21rIwfnvDrJkBquGk56EYBnKcACnR91XFxDPQ/1f082NC2pBGFW6D5Y7x3+NJwJ5XpzoIZKqbJ3OlHqfY0b9VR2rLVDbNnvWfJKbp2/R7Q/V4zQw+FcnUuE=\",\"kind\":\"notifications.post\",\"messageId\":\"9472ef5a-6fbd-4d34-abec-45c2594b1d54\",\"nonce\":\"eJT1nR0hO4+7K5WG\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"de7ui4v50O5XJ5Z2RxSYQzQcL+IXtk573oS7mbauZz8=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"0RqG33bOgOGklTj+CGWOJYrPnTjPwx1cXN17ORygGRmlzZEDLFDydlnjjPO/Xsiah1JDUmp26Nf+FljWK9GqO79n0F0mFQ+tWzfzmCmH39xEerrVotDL2Atg2wfAMh/yJ4yRZSHRoNpIbw4jxz5EcIHmBXfw+96maRvsmaWpAnarysZwwL+MipITUCOBLmuPZouYGPh5MymoIsLwxD0+IclHHZVbhindqZUxNvoFisita35TfnSZ/5z6o5Jasokv4KxQgYZFSpk+MBdp70FDjwUpg79QoOzgZfehLEzZWbcn4z0qyluU5f6JU/MjCokL\",\"kind\":\"notifications.post\",\"messageId\":\"90a3547b-9222-4725-a9e1-64c755f254bf\",\"nonce\":\"zg6bzpBtd0Bj9+lm\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"fHWhW0SV7hKkR7IrcK72Nz7IAIbvK4Z3hbSIECDx6BM=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"2mdbQbpdkJtOXIws4ExbMYWH1n/KZPE2fW1SDrbMjmGCe0mVzHTFfYuhkEMDGLU=\",\"kind\":\"codes.status\",\"messageId\":\"bfb32b2e-86a7-408d-956e-c2ff646dd456\",\"nonce\":\"MBsO/RL6By5kBhk9\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"iHhn5XmF14OLkzAJvEV/H5u3Wy7zBZMsfrqvWbvH59U=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"e0RWMS2fkljgKaCFCIhY5wQCpsaoUUuLJ+xOFtBxfKCFomtSmYnMQ5VSeMDgtrb1FoQeau5DXOp0R/wvy9N0tS453Ej4jsJAIs5Cw/3zJdBoIg==\",\"kind\":\"codes.advertise\",\"messageId\":\"ff3237d2-483b-467d-9ba9-f038ccd2159d\",\"nonce\":\"oZ3Xz4PE2Oc4mJkS\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"sCAcslXV/OK24rKeS5XWh4A99geYRWzhcuvb5brt3Qg=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"KWHIjokNuzBctwbc9JL0QNM7DYpk0rqa9ZHavt5hM37u9VnZ543//zHiOy29VwYof2UGxWN53cAQEbqGxfXV66Tc3YkNN8PFk3WMuv8XHSF97p4qaEEMBBUd66A0SWDEGBG4jkcyfseX92R/IEX0wh7YDDRLbXHSLowjnxS08YtR/HHMy+lQpywZAPHdjOIE9XCL4wYCJhr9xLDoNPp35jZ8cuRs4wf8jlR6NqFE4i6PpRgaGWWSICAUTQ1OaPw0u1sjkfIO\",\"kind\":\"notifications.action\",\"messageId\":\"5bbc0b54-066e-45f5-9dc2-24a21c6039fe\",\"nonce\":\"92lFHZwY4glf7RYP\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"7rli+CZFEZ+fduThOidi/Ai9uDNUqizheLHtCaBjGJ8=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"HXkS+ygwwSYr+Mo4xKKr5b9wvefUEdhb/vo7hNO+Un6cY9tRTSNUPhxsXBkcuLsJoNM3s3HFg8Ux/8QMhNhByKKXfVtnmex9QJ7OV2UzaZlOspQKWkE=\",\"kind\":\"notifications.remove\",\"messageId\":\"09c003ad-2d3e-41ca-85a1-a0f41ced8277\",\"nonce\":\"sM/7984SHlgAmqyh\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"9i08bkr2bLCLwK9o8+6ww4Skn2NtbPYOc+Nepnw0bsU=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"Uk/CViJNQjv40YHK92T4DgwYQMVEBfnhc31BJ/qPZMjYOVLrcNEjCkFZGIcYeKcnhy43ASGiUnkJUgIvhYEzNg==\",\"kind\":\"notifications.dismiss\",\"messageId\":\"b2f93600-59dc-4b5e-ab8a-545c83a85c55\",\"nonce\":\"ZEIPPrhTkPb2lz81\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"Zx8vNW2OIaQPZnFk36MObg38xYogX9RZiLDmQANDsCQ=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"F8zxcItEr3dVKeQTc4qAu7njH4BvHll+icnBVfQ=\",\"kind\":\"codes.link_request\",\"messageId\":\"c53ad431-fae9-4e3c-913b-4ea818446f5b\",\"nonce\":\"m60/Y69hJB684sj5\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"nUxIQoiL9twbwPZttVxhF+csb5iSPDZkLCzde4b/f1M=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"SIUS5eqISsmDEjZ0fhXa0EIwsrp7cCOQF6+EKuXBfFyvKmyey9KQdqE8uBV9c2/DRLe/QtMYuuJdGDieuTiQ17gb+BnbhcHDvUCsjkVMCQOe78Hvp4YQbVaxzj1FlU0pQpI+bkiQpUUfc4s6Ni4DdgttUng=\",\"kind\":\"codes.advertise_result\",\"messageId\":\"b3531dc0-3218-4af2-af5b-461112419776\",\"nonce\":\"u3GvIps7O2vLwNRw\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"AHj19rZaN78fjA/iHkixYRGxNSTxC1H3fNmjSqEbuxY=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"s9Y8Yk/lujABAUY1JOIwinG0qr3la/TvPRHAUhOY3hF3zp2XHSQngSCoyW2+U7cnccTF4PD6BvX89Bo=\",\"kind\":\"presence.state\",\"messageId\":\"3c5c289c-2df0-4635-a574-afce16420bba\",\"nonce\":\"G1+kaBLIkOLKi1ot\",\"sessionId\":\"09a2776d-9f57-4db0-817b-5694d5153e2b\",\"tag\":\"ocElO9wYz+WWMKnAQFsxCA3E6wNvHtuK9vEiO9m5XJE=\"}"
+    }
+  ],
+  "prk": "Py6w6r+FkcK0tDGVcqLx0lGf0eQKG5Y1b0Xq680Bqk8=",
+  "replyText": "Thanks, done ✓",
+  "replyToken": "4f1c0b9a2e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a3928170f6e5d4c",
+  "serviceUuid": "7e57d00d-0000-4000-8000-0000000000cc",
+  "sessionKey": "oalhxA1A0q7hFurVfLgD/kdR2tVO4JL+mo02LWD/pMU=",
+  "transcript": "continoid-auth-v1",
+  "version": 1
+}

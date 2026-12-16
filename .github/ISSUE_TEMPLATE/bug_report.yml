@@ -1,0 +1,64 @@
+name: Bug report
+description: Something is broken or behaves differently from what the docs say.
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste real clipboard contents, message text, phone numbers, file names or
+        logs from someone else's device. Replace them with lookalikes.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The behaviour you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Pair the phone with the Mac
+        2. Copy an image on the phone
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: App version on each side (Settings > About), macOS or Android version, and whether a relay was in use.
+      placeholder: "Continoid 1.0.0 on macOS 15.2 and Android 14; direct on the LAN"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where it happens
+      options:
+        - macOS app
+        - Android app
+        - Both
+        - Browser extension
+        - Rendezvous or relay server
+        - Build or release tooling
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or diagnostics
+      description: Optional. Settings > About > Diagnostics has a redacted copy. Remove anything personal first.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: I removed personal data from anything I pasted.
+          required: true

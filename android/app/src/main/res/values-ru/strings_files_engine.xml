@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files 2.0, second slice: the transfer engine (folders sent from this phone, browsing). -->
+<resources>
+    <string name="folder_send_not_connected">Нет подключения, папка не отправлена</string>
+    <string name="folder_send_unsupported">%1$s пока не принимает папки. Обновите на нём Continoid.</string>
+    <string name="folder_send_unreadable">Continoid не может прочитать эту папку</string>
+    <string name="file_transfer_stalled">Передача зависла: данные не поступали 2 минуты. Попробуйте ещё раз.</string>
+    <string name="file_resume_checking">Проверка уже полученной части %1$s…</string>
+    <string name="file_receive_no_space">На телефоне не хватает места для этого файла</string>
+</resources>

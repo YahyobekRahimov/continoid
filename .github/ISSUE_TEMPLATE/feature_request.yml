@@ -1,0 +1,55 @@
+name: Feature request
+description: Propose a feature, a protocol change or a new integration.
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Big changes start as a discussion, not a pull request. Say what problem you have and what
+        you would like instead; the implementation can follow.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you cannot do today, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: The behaviour you want. Sketches and mockups welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What you do instead today, and why that is not enough.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Clipboard and files
+        - Notifications, calls and messages
+        - Screen, control and input
+        - Pairing and security
+        - Connect anywhere (rendezvous and relay)
+        - Browser extension
+        - On-device code model
+        - Settings, accessibility or localisation
+        - Build, packaging or documentation
+    validations:
+      required: true
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Does it need more than the app?
+      options:
+        - label: It changes the wire protocol or adds a message kind.
+        - label: It needs a new Android or macOS permission.
+        - label: It needs a change to the rendezvous or relay server.
+        - label: It needs a new third-party dependency.

@@ -1,0 +1,6 @@
+<resources>
+    <color name="continoid_icon_background">#155E9C</color>
+    <color name="continoid_window">#F8F9FF</color>
+    <color name="notification_primary">#155E9C</color>
+    <color name="notification_on_primary">#FFFFFF</color>
+</resources>

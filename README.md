@@ -1,0 +1,83 @@
+# Continoid
+
+Continoid connects an Android phone and a Mac locally first: sync the clipboard, forward notifications and one-time codes, handle calls and text messages, and transfer or browse files (`com.continoid.app`).
+
+## Install
+
+Requires macOS 13 or later and Android 8 or later.
+
+- **Mac (Homebrew):**
+  ```sh
+  brew install --cask continoid/tap/continoid
+  ```
+  Continoid is ad-hoc signed without an Apple Developer ID certificate; the Homebrew cask removes the download quarantine attribute automatically.
+- **Mac (DMG):** download `Continoid-<version>-macOS.dmg` from [Releases](https://github.com/continoid/continoid/releases), drag `Continoid.app` to Applications, and allow it once in **System Settings → Privacy & Security** if Gatekeeper prompts.
+- **Android (APK):** download `Continoid-<version>-Android.apk` from [Releases](https://github.com/continoid/continoid/releases) and open it, or add the repo to [Obtainium](docs/user-guide.md#android-with-obtainium).
+- **Browser extension:** see [browser extensions](docs/browser-extensions.md) for Chrome, Edge, Firefox, Brave, and Arc support.
+
+Release packages include `Continoid-<version>-Android.apk`, `Continoid-<version>-macOS.dmg`, `Continoid-<version>-macOS.zip`, browser extension zips, and `SHA256SUMS`.
+
+In-app updates and optional hosted services are configured in [continoid-edition.properties](continoid-edition.properties). Local pairing and all LAN features work out of the box with no accounts or servers.
+
+## What it does
+
+- **Clipboard:** Mac to phone is automatic; phone to Mac is automatic while Continoid is open, otherwise one tap. Images, files, and long text work too.
+- **Notifications:** Phone notifications appear on your active Mac; other paired Macs receive them quietly. Mute notifications on a Mac for an hour or a day without touching the phone.
+- **Privacy lock:** Require Touch ID or your Mac password before texts, calls, photos, files, or a phone screen appear.
+- **Calls:** Incoming call card and a Calls window to dial, search contacts, and pick a SIM. Media pauses or mutes during calls and resumes afterward.
+- **Texts and codes:** Read and reply to SMS conversations on the Mac. One-time codes from texts and supported email notifications appear in a Copy code card.
+- **Files and folders:** Send files and folders in either direction, resume interrupted transfers, and browse the phone's granted folders and photos from the Mac.
+- **Browser:** Send the active tab or any link from Chrome, Edge, Firefox, Brave, or Arc with the [browser extension](docs/browser-extensions.md).
+- **Remote control and screen sharing:** Use the phone as a touchpad/keyboard/slides remote, view and control the phone's screen from the Mac, or view and control the Mac's screen from the phone.
+- **Away from home:** Pair and connect over Tailscale, or configure an optional self-hosted encrypted relay ([deploy guide](docs/connect-anywhere-deploy.md)).
+
+Most features are off until enabled in setup or Settings, and permissions are requested only when needed. See the [user guide](docs/user-guide.md) and [compatibility notes](docs/compatibility.md).
+
+## Repository
+
+```text
+android/              Kotlin + Jetpack Compose Android app
+macos/                Swift + SwiftUI macOS menu-bar app
+rust/                 Connect anywhere core, rendezvous server, and browser native host
+protocol/             Wire protocol schemas, message contract, and test vectors
+extensions/browser/   Manifest V3 extension for Chrome, Edge, and Firefox
+packaging/homebrew/   Homebrew Cask template for continoid/homebrew-tap
+server/               Docker Compose stacks for optional self-hosted rendezvous and TURN relays
+docs/                 User, architecture, security, and release documentation
+```
+
+## Developer guide
+
+Run these checks locally before opening a pull request:
+
+```bash
+# Android: lint, unit tests, and debug build (requires JDK 17 and Android SDK 36)
+cd android && ./gradlew :app:lintDebug :core:discovery:lintDebug \
+  :app:testDebugUnitTest :core:discovery:testDebugUnitTest :app:assembleDebug
+
+# macOS: tests (warnings as errors) and .app bundle (requires macOS 13+ and Swift 5.10+)
+cd macos && swift test -Xswiftc -warnings-as-errors --skip MacTrustRegistryTests && ./build-app.sh
+
+# Release scripts
+python3 -m unittest discover -s scripts/continoid/tests
+```
+
+### Protocol and stored data rules
+
+- Document wire changes in [docs/protocol.md](docs/protocol.md) and register every message kind in [protocol/messages.json](protocol/messages.json) before implementing. Contract tests verify parity across Android and macOS.
+- Keep `protocol/test-vectors/` frozen across platforms ([protocol-v1.md](docs/protocol-v1.md), checked with `python3 protocol/tools/v1_freeze.py --check`).
+- File format or settings changes require migrations, fixtures, and tests ([upgrade-policy.md](docs/upgrade-policy.md)).
+
+### Releases
+
+Releases are published via [.github/workflows/release.yml](.github/workflows/release.yml) when pushing `v*` tags (and support manual `workflow_dispatch`). See [PUBLISHING.md](PUBLISHING.md) and [docs/releasing.md](docs/releasing.md) for signing keys, Sparkle channels, and Homebrew tap setup.
+
+## Licence
+
+Continoid is free software under the [GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`). Third-party notices and inherited MIT attribution are preserved in [NOTICE](NOTICE) and [licences/](licences).
+
+The licence covers the code, not the Continoid name or icon; see [TRADEMARK.md](TRADEMARK.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for commit sign-off (DCO) and review expectations, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) for private security advisories.

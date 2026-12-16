@@ -1,0 +1,41 @@
+# Releasing Continoid
+
+Continoid publishes a signed Android APK, a macOS DMG and ZIP, browser extension packages, and `SHA256SUMS` from GitHub Actions when a `v*` tag is pushed (or when `.github/workflows/release.yml` is dispatched manually).
+
+## Android signing
+
+Create one long-lived release keystore (`keytool`) and keep offline backups. Every APK update must be signed with the same key:
+
+```sh
+keytool -genkeypair -v -keystore continoid-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias continoid
+```
+
+Add these secrets under **Settings → Secrets and variables → Actions** in `continoid/continoid`:
+
+- `ANDROID_KEYSTORE_BASE64`: base64 text of `continoid-release.jks`
+- `ANDROID_STORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+## macOS builds and Homebrew
+
+Continoid distributes macOS releases directly on GitHub Releases and through Homebrew (`continoid/homebrew-tap`) without requiring an Apple Developer ID membership or Mac App Store submission.
+
+- Builds are ad-hoc signed with an explicit designated requirement (`identifier "com.continoid.app"`) in `macos/build-app.sh`.
+- Pairing identity and trust live in `~/Library/Application Support/com.continoid.app/trust-v3.json` (`0600`) so updates never trigger repeated macOS Keychain prompts ([docs/continoid-mac-signing.md](continoid-mac-signing.md)).
+- The Homebrew cask template is in [packaging/homebrew/Casks/continoid.rb](../packaging/homebrew/Casks/continoid.rb). Copy it to `Casks/continoid.rb` in `continoid/homebrew-tap`.
+- Adding a `HOMEBREW_TAP_TOKEN` repository secret (with write access to `continoid/homebrew-tap`) lets `.github/workflows/release.yml` update the cask automatically on stable releases via `scripts/continoid/bump-cask.py`.
+
+## In-app updates (optional)
+
+In-app self-updates (Sparkle on macOS and HTTPS channel feeds on Android) can be enabled in [continoid-edition.properties](../continoid-edition.properties) once you configure a Sparkle Ed25519 key:
+
+1. Generate an Ed25519 key pair, store the base64 32-byte private seed as `SPARKLE_ED_PRIVATE_KEY` in GitHub Actions Secrets, and set `SPARKLE_PUBLIC_ED_KEY` to the base64 public key in `continoid-edition.properties`.
+2. Set `ANDROID_CERT_SHA256` (from `keytool -list -v`) and `APP_UPDATES_ENABLED=true` in `continoid-edition.properties`.
+3. Every `release.yml` run will assemble `SHA256SUMS`, CycloneDX SBOMs, provenance, and publish signed `channels` feeds (`stable.json`, `beta.json`, `appcast.xml`).
+
+## Cutting a release
+
+1. Update `RELEASE_NOTES.md` and `CHANGELOG.md` if needed, commit, and push `main` (wait for `Build` workflow to pass).
+2. Create and push an annotated tag such as `v1.0.0` or `v1.0.0-beta.1` (or use `python3 scripts/continoid/cut-release.py beta --notes-file notes.md --push`).
+3. Wait for `.github/workflows/release.yml` to finish and verify the attached assets on GitHub Releases.

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings in six groups, one card per feature (26 Nov 2026). The Mac's sidebar has the same groups. -->
+    <string name="settings_group_devices">Devices</string>
+    <string name="settings_group_sharing">Sharing</string>
+    <string name="settings_group_phone">Notifications and calls</string>
+    <string name="settings_group_control">Control</string>
+    <string name="settings_group_privacy">Privacy</string>
+    <string name="settings_group_app">App</string>
+    <plurals name="settings_group_devices_paired">
+        <item quantity="one">%d paired</item>
+        <item quantity="other">%d paired</item>
+    </plurals>
+    <string name="settings_group_devices_away">%1$s, Away from home on</string>
+    <string name="settings_group_sharing_summary">Clipboard, files, media, links and camera</string>
+    <string name="settings_group_phone_summary">Alerts, codes, messages, calls</string>
+    <string name="settings_group_control_summary">Remote input, screens and Mac actions</string>
+    <string name="settings_group_privacy_summary">Activity, permissions, reset</string>
+    <string name="settings_group_app_summary">Updates, sync, about</string>
+    <!-- A feature card's row of device chips. -->
+    <string name="settings_card_devices">Allow on these devices</string>
+    <string name="settings_more_options">More options</string>
+    <string name="settings_more_options_for">More options for %1$s</string>
+    <string name="settings_expanded">Expanded</string>
+    <string name="settings_collapsed">Collapsed</string>
+    <!-- TalkBack on a device chip: "Work MacBook, Clipboard". -->
+    <string name="settings_chip_description">%1$s, %2$s</string>
+    <string name="settings_logging">Logging</string>
+    <!-- Device page, Permissions: each row opens the setting's card in Settings. -->
+    <string name="device_permissions_change">Change in Settings</string>
+    <string name="home_pair_title">Connect your first device</string>
+    <string name="home_live">In progress</string>
+    <string name="home_send_files">Send files</string>
+    <string name="home_sharing_off">To send files or your clipboard, check sharing permissions on both devices.</string>
+    <string name="settings_connections">Connections</string>
+    <string name="settings_features">Features</string>
+    <string name="settings_preferences">App and privacy</string>
+    <string name="settings_phone_limited">Alerts, codes and calls</string>
+    <string name="settings_app_limited">Background activity, sync and about</string>
+    <string name="settings_fewer_options">Show less</string>
+    <string name="settings_more_count">More options (%1$d)</string>
+    <string name="device_overview">Overview</string>
+    <string name="device_actions">Quick actions</string>
+    <string name="device_controls">Remote controls</string>
+    <string name="home_recent">Recent activity</string>
+    <string name="home_history">View activity</string>
+    <string name="home_paired">Paired</string>
+    <string name="home_send_link">Send copied link</string>
+</resources>

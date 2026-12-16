@@ -1,0 +1,30 @@
+# macOS / Xcode
+.DS_Store
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+macos/.build/
+macos/dist/
+macos/Resources/Continoid.tiff
+__pycache__/
+*.pyc
+
+# Android / Gradle
+.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+*.iml
+
+# Local configuration and secrets
+.env
+*.jks
+*.keystore
+
+# Continoid edition release output
+/dist/
+android/.kotlin/
+
+# Connect anywhere Rust workspace
+rust/target/

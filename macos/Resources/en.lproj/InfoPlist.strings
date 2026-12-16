@@ -1,0 +1,2 @@
+/* The permission macOS shows when the Calls window asks for Contacts.app. */
+"NSContactsUsageDescription" = "Continoid shows contacts saved on this Mac in the Calls window, so you can call them through your paired phone. Names and numbers stay on this Mac.";

@@ -1,0 +1,45 @@
+# Local test stack, and a starting point for self-hosting: the control service and one relay on
+# one Linux host. Use live-test.sh to run against a caller-specified host address.
+#
+#   TURN_SECRET=$(openssl rand -hex 32) docker compose -f server/local/compose.yml up -d --build
+services:
+  rendezvous:
+    build:
+      context: ../..
+      dockerfile: server/rendezvous/Dockerfile
+    image: continoid-rendezvous:local
+    init: true
+    network_mode: host
+    restart: "no"
+    volumes:
+      - ${RENDEZVOUS_CONFIG:-./continoid-rendezvous.local.toml}:/etc/continoid/continoid-rendezvous.toml:ro
+    environment:
+      TURN_SECRET_LOCAL: ${TURN_SECRET:?}
+    healthcheck:
+      test: ["CMD", "/continoid-rendezvous", "--health"]
+      interval: ${HEALTHCHECK_INTERVAL:-30s}
+      timeout: 3s
+      start_period: 5s
+      start_interval: 5s
+  coturn:
+    image: coturn/coturn:4.18.0@sha256:bbefd3e1fdfdc0d58770fe01b581fd8b00d9f3a5580d00acb77cf719a6bc78e3
+    init: true
+    network_mode: host
+    restart: "no"
+    entrypoint: ["/bin/sh", "/etc/continoid-relay/entrypoint.sh"]
+    volumes:
+      - ../relay/entrypoint.sh:/etc/continoid-relay/entrypoint.sh:ro
+      - ../relay/turnserver.conf.template:/etc/continoid-relay/turnserver.conf.template:ro
+    tmpfs:
+      - /run/coturn:mode=0700,uid=65534,gid=65534
+    environment:
+      TURN_SECRET: ${TURN_SECRET:?}
+      EXTERNAL_IP: ${TEST_IP:-127.0.0.1}
+      LISTENING_IP: ${TEST_IP:-127.0.0.1}
+      LISTEN_PORT: "3479"
+      MIN_PORT: "59000"
+      MAX_PORT: "59499"
+      # Relay to relay on one host: the relay must reach its own (tailnet) address.
+      ALLOWED_PEER_IP: ${TEST_IP:-127.0.0.1}
+    cpus: 1.0
+    mem_limit: 512m

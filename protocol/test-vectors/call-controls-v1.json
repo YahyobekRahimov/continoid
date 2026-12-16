@@ -1,0 +1,1074 @@
+{
+ "format": "continoid.call-controls.v1",
+ "description": "controls: calls.controls payloads as the Mac decodes them.\ncontrol: calls.control payloads as the phone decodes them.\ncontrolResult: calls.control_result payloads as the Mac decodes them.\nExpected values are normalised: requestId lowercased, absent optionals null (enabled defaults to true).\nEdit here, then run: python3 protocol/tools/call_controls_vectors.py",
+ "controls": [
+  {
+   "name": "ongoing call with mute, speaker, hold and hang up",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "sys:mute",
+      "role": "mute",
+      "title": "Mute",
+      "active": false,
+      "enabled": true
+     },
+     {
+      "id": "sys:speaker",
+      "role": "speaker",
+      "title": "Speaker",
+      "active": true
+     },
+     {
+      "id": "notif:hold",
+      "role": "hold",
+      "title": "Hold",
+      "active": false,
+      "enabled": true
+     },
+     {
+      "id": "sys:hang_up",
+      "role": "hang_up",
+      "title": "Hang Up"
+     }
+    ]
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "sys:mute",
+      "role": "mute",
+      "title": "Mute",
+      "active": false,
+      "enabled": true
+     },
+     {
+      "id": "sys:speaker",
+      "role": "speaker",
+      "title": "Speaker",
+      "active": true,
+      "enabled": true
+     },
+     {
+      "id": "notif:hold",
+      "role": "hold",
+      "title": "Hold",
+      "active": false,
+      "enabled": true
+     },
+     {
+      "id": "sys:hang_up",
+      "role": "hang_up",
+      "title": "Hang Up",
+      "active": null,
+      "enabled": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "incoming call with answer, decline and disabled mute",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "incoming",
+    "controls": [
+     {
+      "id": "sys:answer",
+      "role": "answer",
+      "title": "Answer"
+     },
+     {
+      "id": "sys:decline",
+      "role": "decline",
+      "title": "Decline"
+     },
+     {
+      "id": "sys:mute",
+      "role": "mute",
+      "title": "Mute",
+      "active": false,
+      "enabled": false
+     }
+    ]
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "incoming",
+    "controls": [
+     {
+      "id": "sys:answer",
+      "role": "answer",
+      "title": "Answer",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "sys:decline",
+      "role": "decline",
+      "title": "Decline",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "sys:mute",
+      "role": "mute",
+      "title": "Mute",
+      "active": false,
+      "enabled": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "screening and unknown call types",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "screening",
+    "controls": []
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "screening",
+    "controls": []
+   }
+  },
+  {
+   "name": "unknown callType",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "unknown",
+    "controls": []
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "unknown",
+    "controls": []
+   }
+  },
+  {
+   "name": "6 controls (maximum)",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "c0",
+      "role": "mute",
+      "title": "C0"
+     },
+     {
+      "id": "c1",
+      "role": "speaker",
+      "title": "C1"
+     },
+     {
+      "id": "c2",
+      "role": "hold",
+      "title": "C2"
+     },
+     {
+      "id": "c3",
+      "role": "answer",
+      "title": "C3"
+     },
+     {
+      "id": "c4",
+      "role": "decline",
+      "title": "C4"
+     },
+     {
+      "id": "c5",
+      "role": "hang_up",
+      "title": "C5"
+     }
+    ]
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "c0",
+      "role": "mute",
+      "title": "C0",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "c1",
+      "role": "speaker",
+      "title": "C1",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "c2",
+      "role": "hold",
+      "title": "C2",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "c3",
+      "role": "answer",
+      "title": "C3",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "c4",
+      "role": "decline",
+      "title": "C4",
+      "active": null,
+      "enabled": true
+     },
+     {
+      "id": "c5",
+      "role": "hang_up",
+      "title": "C5",
+      "active": null,
+      "enabled": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown string role reads as other",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "bt",
+      "role": "bluetooth",
+      "title": "Bluetooth",
+      "active": null,
+      "enabled": null
+     }
+    ]
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "bt",
+      "role": "other",
+      "title": "Bluetooth",
+      "active": null,
+      "enabled": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "invalid and duplicate entries are dropped while valid entries stay",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "",
+      "role": "mute",
+      "title": "Empty ID"
+     },
+     {
+      "id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+      "role": "mute",
+      "title": "Long ID"
+     },
+     {
+      "id": "a\u0007b",
+      "role": "mute",
+      "title": "Ctrl ID"
+     },
+     {
+      "id": "bad_role",
+      "role": 3,
+      "title": "Bad role"
+     },
+     {
+      "id": "bad_title",
+      "role": "mute",
+      "title": "   "
+     },
+     {
+      "id": "long_title",
+      "role": "mute",
+      "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+     },
+     {
+      "id": "ctrl_title",
+      "role": "mute",
+      "title": "a\nb"
+     },
+     {
+      "id": "bad_active",
+      "role": "mute",
+      "title": "Mute",
+      "active": 1
+     },
+     {
+      "id": "bad_enabled",
+      "role": "mute",
+      "title": "Mute",
+      "enabled": "yes"
+     },
+     {
+      "id": "dup",
+      "role": "mute",
+      "title": "First",
+      "active": true
+     },
+     {
+      "id": "dup",
+      "role": "speaker",
+      "title": "Second",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "dup",
+      "role": "mute",
+      "title": "First",
+      "active": true,
+      "enabled": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown fields and version 1.0",
+   "plaintextString": "{\"version\":1.0,\"notificationId\":\"call-notif-001\",\"callType\":\"ongoing\",\"controls\":[],\"extra\":{\"a\":1}}",
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": []
+   }
+  },
+  {
+   "name": "notificationId of 512 characters",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "callType": "ongoing",
+    "controls": []
+   },
+   "expect": {
+    "notificationId": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "callType": "ongoing",
+    "controls": []
+   }
+  },
+  {
+   "name": "exactly 2,048 bytes",
+   "plaintextString": "{\"version\":1,\"notificationId\":\"call-notif-001\",\"callType\":\"ongoing\",\"controls\":[],\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "expect": {
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": []
+   }
+  },
+  {
+   "name": "7 controls (over limit)",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": [
+     {
+      "id": "c0",
+      "role": "other",
+      "title": "C0"
+     },
+     {
+      "id": "c1",
+      "role": "other",
+      "title": "C1"
+     },
+     {
+      "id": "c2",
+      "role": "other",
+      "title": "C2"
+     },
+     {
+      "id": "c3",
+      "role": "other",
+      "title": "C3"
+     },
+     {
+      "id": "c4",
+      "role": "other",
+      "title": "C4"
+     },
+     {
+      "id": "c5",
+      "role": "other",
+      "title": "C5"
+     },
+     {
+      "id": "c6",
+      "role": "other",
+      "title": "C6"
+     }
+    ]
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "controls missing",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "controls not an array",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": {}
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "unknown callType value",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": "ringing",
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "callType as a number",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "callType": 1,
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "empty notificationId",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "",
+    "callType": "ongoing",
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "blank notificationId",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "   ",
+    "callType": "ongoing",
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "notificationId of 513 characters",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "callType": "ongoing",
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "version 2",
+   "plaintext": {
+    "version": 2,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "version boolean",
+   "plaintext": {
+    "version": true,
+    "notificationId": "call-notif-001",
+    "callType": "ongoing",
+    "controls": []
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "over 2,048 bytes",
+   "plaintextString": "{\"version\":1,\"notificationId\":\"call-notif-001\",\"callType\":\"ongoing\",\"controls\":[],\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "expect": "reject"
+  },
+  {
+   "name": "duplicate JSON key",
+   "plaintextString": "{\"version\":1,\"version\":1,\"notificationId\":\"call-notif-001\",\"callType\":\"ongoing\",\"controls\":[]}",
+   "expect": "reject"
+  },
+  {
+   "name": "lenient JSON",
+   "plaintextString": "{version:1,notificationId:'call-notif-001',callType:'ongoing',controls:[]}",
+   "expect": "reject"
+  }
+ ],
+ "control": [
+  {
+   "name": "mute on",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": true
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": true
+   }
+  },
+  {
+   "name": "mute off",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": false
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": false
+   }
+  },
+  {
+   "name": "trigger without desiredActive",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "hang_up"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "hang_up",
+    "desiredActive": null
+   }
+  },
+  {
+   "name": "null desiredActive counts as absent",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": null
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": null
+   }
+  },
+  {
+   "name": "uppercase requestId is read lowercased",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4A8B2C1D-7E9F-4012-8345-6789ABCDEF01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": null
+   }
+  },
+  {
+   "name": "64-char controlId and unknown field ignored",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "extra": true
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "desiredActive": null
+   }
+  },
+  {
+   "name": "version written as 1.0",
+   "plaintextString": "{\"version\":1.0,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\"}",
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": null
+   }
+  },
+  {
+   "name": "exactly 512 bytes",
+   "plaintextString": "{\"version\":1,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\",\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": null
+   }
+  },
+  {
+   "name": "requestId not a UUID",
+   "plaintext": {
+    "version": 1,
+    "requestId": "req-1",
+    "notificationId": "call-notif-001",
+    "controlId": "mute"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "requestId missing",
+   "plaintext": {
+    "version": 1,
+    "notificationId": "call-notif-001",
+    "controlId": "mute"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "empty notificationId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "",
+    "controlId": "mute"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "513-char notificationId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "controlId": "mute"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "empty controlId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": ""
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "65-char controlId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "control char in controlId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "a\nb"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "desiredActive as string",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": "true"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "desiredActive as number",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "desiredActive": 1
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "version 2",
+   "plaintext": {
+    "version": 2,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "over 512 bytes",
+   "plaintextString": "{\"version\":1,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\",\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "expect": "reject"
+  },
+  {
+   "name": "duplicate JSON key",
+   "plaintextString": "{\"version\":1,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\",\"controlId\":\"x\"}",
+   "expect": "reject"
+  }
+ ],
+ "controlResult": [
+  {
+   "name": "done with active true",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "active": true
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "reason": null,
+    "active": true
+   }
+  },
+  {
+   "name": "done without active",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "hang_up",
+    "status": "done"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "hang_up",
+    "status": "done",
+    "reason": null,
+    "active": null
+   }
+  },
+  {
+   "name": "refused disabled",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "disabled"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "disabled",
+    "active": null
+   }
+  },
+  {
+   "name": "refused not_found",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "not_found"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "not_found",
+    "active": null
+   }
+  },
+  {
+   "name": "refused unavailable",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "unavailable"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "unavailable",
+    "active": null
+   }
+  },
+  {
+   "name": "refused permission_required",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "permission_required"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "permission_required",
+    "active": null
+   }
+  },
+  {
+   "name": "refused failed",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "failed"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "failed",
+    "active": null
+   }
+  },
+  {
+   "name": "unknown reason on refused reads as failed",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "busy"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "failed",
+    "active": null
+   }
+  },
+  {
+   "name": "missing reason on refused reads as failed",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "refused",
+    "reason": "failed",
+    "active": null
+   }
+  },
+  {
+   "name": "reason on done is ignored",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "reason": "failed",
+    "active": false
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "reason": null,
+    "active": false
+   }
+  },
+  {
+   "name": "uppercase requestId is read lowercased",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4A8B2C1D-7E9F-4012-8345-6789ABCDEF01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done"
+   },
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "reason": null,
+    "active": null
+   }
+  },
+  {
+   "name": "exactly 512 bytes",
+   "plaintextString": "{\"version\":1,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\",\"status\":\"done\",\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "expect": {
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "reason": null,
+    "active": null
+   }
+  },
+  {
+   "name": "unknown status",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "ok"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "status missing",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "active as number",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done",
+    "active": 1
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "requestId not a UUID",
+   "plaintext": {
+    "version": 1,
+    "requestId": "x",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "empty notificationId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "",
+    "controlId": "mute",
+    "status": "done"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "empty controlId",
+   "plaintext": {
+    "version": 1,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "",
+    "status": "done"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "version 2",
+   "plaintext": {
+    "version": 2,
+    "requestId": "4a8b2c1d-7e9f-4012-8345-6789abcdef01",
+    "notificationId": "call-notif-001",
+    "controlId": "mute",
+    "status": "done"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "over 512 bytes",
+   "plaintextString": "{\"version\":1,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\",\"status\":\"done\",\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "expect": "reject"
+  },
+  {
+   "name": "duplicate JSON key",
+   "plaintextString": "{\"version\":1,\"requestId\":\"4a8b2c1d-7e9f-4012-8345-6789abcdef01\",\"notificationId\":\"call-notif-001\",\"controlId\":\"mute\",\"status\":\"done\",\"status\":\"refused\"}",
+   "expect": "reject"
+  }
+ ]
+}

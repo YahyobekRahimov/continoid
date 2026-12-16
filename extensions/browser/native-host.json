@@ -1,0 +1,11 @@
+{
+  "name": "com.continoid.app",
+  "description": "Continoid: sends links from this browser to your devices",
+  "chromiumExtensionIds": [
+    "feimnmipohhneanokbacoibbcgnedhml"
+  ],
+  "firefoxExtensionIds": [
+    "continoid@continoid.invalid"
+  ],
+  "chromiumPublicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs4JBCGGczGa+JqonNJqYBiQdhYlXocSW06Brw32LBIBVTdqE/cLxV027/sfoJzrqBiFV6+SWd1vPo8aYoLxtWmLS7pBZ0S2t5rOMDL1ULf3xU9J0m45OEsW/qLxGbVntSL5bxIAjQOlIPUtJWuDPbRP05jYuze3CnXRnAnhtdPIYZVlzd0yn2FOzcnfN6hfJo3Qe1goSQ3wanSiV+lVDTD3rmuPnxq1ezr7MbyQt1e+b6JQKWZJHpkw2qr3gFBXgr7wE2ePd17Ee5hvMm2SQAhRduk4S+rLAZHvZOBWHbjI5pG57goUadTkHdGNNZeCjKpDOxwFUbzywOlARxozFOQIDAQAB"
+}

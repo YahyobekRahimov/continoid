@@ -1,0 +1,14 @@
+# Local test settings only (server/local/live-test.sh): the control service on the tailnet,
+# one relay (coturn in a container on the same host). Never deployed.
+[server]
+listen = "127.0.0.1:18450"
+trust_proxy = false
+public_host = "127.0.0.1:18450"
+environment = "local"
+
+[[relays]]
+id = "local"
+kind = "coturn"
+urls = ["turn:127.0.0.1:3479?transport=udp"]
+secret_env = "TURN_SECRET_LOCAL"
+max_kbps = 50000

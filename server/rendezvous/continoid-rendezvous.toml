@@ -1,0 +1,42 @@
+# Continoid Rendezvous standalone configuration. See docs/connect-anywhere-deploy.md to enable a relay.
+# The one settings file. Only secrets come from the environment (the *_env names below).
+# Spec: docs/connect-anywhere.md, sections 6 and 9. Deploy runbook: docs/connect-anywhere-deploy.md.
+
+[server]
+listen = "0.0.0.0:8080"
+trust_proxy = false
+environment = "production"
+# If running behind a trusted reverse proxy, set trust_proxy and the hostname the clients sign.
+# public_host = "connect.example.invalid"
+
+[limits]
+max_ids = 64
+sockets_per_node = 3
+signals_per_minute = 120
+# Every ICE session takes one grant per side (a claim counts too), and a Mac answers for all its phones;
+# 30 ran out in an hour of app restarts during the 2026-10-30 live test.
+grants_per_hour = 120
+connections_per_ip = 32
+max_connections = 20000
+pow_bits = 0
+grant_lifetime_s = 7200
+# A node's own (warm) relay credentials; it renews them in their last hour, so a connected node mints about every
+# 5 hours. A phone asleep longer can ask for fresh credentials when it signs in again.
+warm_grant_lifetime_s = 21600
+auth_timeout_s = 10
+# Any message, per connection: past it they are dropped, past twice it the connection closes (one lock serves all).
+messages_per_minute = 600
+# Session grants remembered for the other side's claim: in all (the oldest makes room) and per address group.
+max_pending = 100000
+pending_per_ip = 1000
+# Connections on one rendezvous ID (a pair is two nodes of at most three sockets each).
+sockets_per_rdv = 8
+
+# To add a self-hosted relay, add relay entries here using endpoints under your control. For example:
+# [[relays]]
+# id = "primary"
+# kind = "coturn"
+# urls = ["turn:relay.example.invalid:3478?transport=udp"]
+# secret_env = "TURN_SECRET_PRIMARY"
+# penalty_ms = 0
+# max_kbps = 40000

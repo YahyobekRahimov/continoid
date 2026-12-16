@@ -1,0 +1,450 @@
+import AppKit
+import SwiftUI
+
+// MARK: - Banner model
+
+struct NotificationBannerAction: Identifiable, Equatable {
+    enum Kind: Equatable {
+        case remote(token: String, allowsReply: Bool)
+        case smsReply
+        case copyCode(reference: String)
+    }
+
+    let id: String
+    let title: String
+    let kind: Kind
+
+    var allowsReply: Bool {
+        switch kind {
+        case let .remote(_, allowsReply): allowsReply
+        case .smsReply: true
+        case .copyCode: false
+        }
+    }
+}
+
+struct NotificationBannerItem: Identifiable, Equatable {
+    let id: String
+    let deviceID: String
+    let notificationID: String
+    let packageName: String
+    let applicationName: String
+    let title: String
+    let subtitle: String?
+    let body: String
+    let applicationIconData: Data?
+    let isEmail: Bool
+    let codeReference: String?
+    let smsThreadID: Int?
+    let opensConversation: Bool
+    let actions: [NotificationBannerAction]
+    let eventID: String?
+    var codeCopied = false
+}
+
+// MARK: - Banner view
+
+struct NotificationBannerView: View {
+    let item: NotificationBannerItem
+    let onHover: (Bool) -> Void
+    let onDismiss: () -> Void
+    let onClick: () -> Void
+    let onAction: (NotificationBannerAction, String?) -> Void
+    let onReply: () -> Void
+    var onLayoutNeeded: () -> Void = {}
+
+    @State private var replyingAction: NotificationBannerAction?
+    @State private var replyText = ""
+    @State private var hovering = false
+    @FocusState private var replyFocused: Bool
+    @Environment(\.brand) private var c
+
+    static let width: CGFloat = 360
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Button {
+                    if replyingAction == nil { onClick() }
+                } label: {
+                    HStack(alignment: .top, spacing: 11) {
+                        SourceAppIconView(
+                            iconData: item.applicationIconData,
+                            packageName: item.packageName,
+                            applicationName: item.applicationName,
+                            isEmail: item.isEmail,
+                            size: 38
+                        )
+                        .padding(.top, 1)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                                .font(BrandFont.body(13, .semibold))
+                                .foregroundStyle(c.on)
+                                .lineLimit(1)
+
+                            if let subtitle = item.subtitle, !subtitle.isEmpty {
+                                Text(subtitle)
+                                    .font(BrandFont.body(12, .medium))
+                                    .foregroundStyle(c.on.opacity(0.9))
+                                    .lineLimit(1)
+                            }
+
+                            if !item.body.isEmpty {
+                                Text(item.body)
+                                    .font(BrandFont.body(12))
+                                    .foregroundStyle(c.on2)
+                                    .lineLimit(3)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if item.codeCopied {
+                                Text(L10n.text("codes.notification.copied", fallback: "Code copied"))
+                                    .font(BrandFont.body(12))
+                                    .foregroundStyle(c.on2)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(c.on2)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(c.s3))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.text("action.dismiss", fallback: "Dismiss"))
+            }
+
+            if let activeReply = replyingAction {
+                HStack(spacing: 8) {
+                    TextField(L10n.text("sms.reply.placeholder", fallback: "Text message"), text: $replyText)
+                        .textFieldStyle(.plain)
+                        .font(BrandFont.body(12.5))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(c.s2))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(c.ol, lineWidth: 1))
+                        .focused($replyFocused)
+                        .onSubmit { submitReply(activeReply) }
+
+                    Button(L10n.text("sms.send", fallback: "Send")) {
+                        submitReply(activeReply)
+                    }
+                    .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
+                    .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .onExitCommand {
+                    resetReply()
+                }
+            } else if !item.actions.isEmpty {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                    ForEach(Array(stride(from: 0, to: item.actions.count, by: 2)), id: \.self) { index in
+                        GridRow {
+                            ForEach(item.actions.dropFirst(index).prefix(2)) { action in
+                                Button(action.title) {
+                                    if action.allowsReply {
+                                        replyingAction = action
+                                        onHover(true)
+                                        onReply()
+                                        DispatchQueue.main.async { replyFocused = true }
+                                    } else {
+                                        onAction(action, nil)
+                                    }
+                                }
+                                .buttonStyle(PillButtonStyle(kind: buttonKind(for: action), height: 26))
+                                .help(action.title)
+                            }
+                        }
+                    }
+                }
+                .padding(.leading, 49)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(width: Self.width, alignment: .leading)
+        .background { MacFloatingGlassBackdrop(cornerRadius: 18) }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onHover { isOver in
+            hovering = isOver
+            onHover(isOver || replyingAction != nil)
+        }
+        .onChange(of: replyingAction) { _ in
+            DispatchQueue.main.async { onLayoutNeeded() }
+        }
+        .onChange(of: item.actions) { actions in
+            if let replyingAction, !actions.contains(replyingAction) { resetReply() }
+        }
+    }
+
+    private func submitReply(_ action: NotificationBannerAction) {
+        let trimmed = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        onAction(action, trimmed)
+        resetReply()
+    }
+
+    private func resetReply() {
+        replyingAction = nil
+        replyText = ""
+        onHover(hovering)
+    }
+
+    private func buttonKind(for action: NotificationBannerAction) -> PillKind {
+        if case .copyCode = action.kind { return .tonal }
+        return .neutral
+    }
+}
+
+// MARK: - Window controller
+
+private final class NotificationBannerPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+@MainActor
+final class NotificationBannerWindowController {
+    var onDismiss: ((String, String) -> Void)?
+    var onAction: ((String, String, String, String?) -> Void)?
+    var onSmsReply: ((String, String, String) -> Void)?
+    var onCopyCode: ((String) -> Void)?
+    var onOpenConversation: ((String, Int?) -> Void)?
+    /// Lowest occupied Y edge in screen coordinates from higher-priority overlays (Call / Code cards).
+    var avoidMinY: () -> CGFloat? = { nil }
+    var visiblePanels: [NSPanel] { entries.map(\.panel) }
+
+    private struct Entry {
+        var item: NotificationBannerItem
+        let panel: NotificationBannerPanel
+        let host: NSHostingController<AnyView>
+        var dismissWork: DispatchWorkItem?
+        var hovered = false
+    }
+
+    private var entries: [Entry] = []
+    private let maxVisible = 3
+    private let autoHideDelay: TimeInterval = 6.5
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+
+    init() {
+        observeSystemChanges()
+    }
+
+    @discardableResult
+    func show(_ item: NotificationBannerItem, alert: Bool, sound: Bool = false) -> Bool {
+        guard !ContinoidWindows.screenUnavailable() else { return false }
+
+        if let idx = entries.firstIndex(where: { $0.item.id == item.id }) {
+            guard alert || entries[idx].item != item else { return false }
+            // A conversation keeps one banner, but a new message is the newest alert: it moves to the top
+            // instead of updating underneath older ones, which read as the old notification again.
+            var entry = entries.remove(at: idx)
+            entry.item = item
+            entry.panel.sharingType = item.codeReference != nil ? .none : .readOnly
+            entry.host.rootView = makeRootView(for: item)
+            if alert {
+                entry.hovered = entry.panel.frame.contains(NSEvent.mouseLocation)
+                entries.insert(entry, at: 0)
+            } else {
+                entries.insert(entry, at: min(idx, entries.count))
+            }
+            scheduleAutoHide(for: item.id)
+            layoutStack()
+        } else {
+            guard alert else { return false }
+            while entries.count >= maxVisible {
+                if let oldest = entries.last {
+                    closeEntry(id: oldest.item.id, userDismissed: false)
+                }
+            }
+            let host = NSHostingController(rootView: makeRootView(for: item))
+            host.sizingOptions = [.preferredContentSize]
+            let panel = NotificationBannerPanel(
+                contentRect: NSRect(x: 0, y: 0, width: NotificationBannerView.width, height: 62),
+                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true
+            )
+            panel.contentViewController = host
+            panel.identifier = NSUserInterfaceItemIdentifier("com.continoid.app.notification.\(item.id)")
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = true
+            panel.isFloatingPanel = true
+            panel.becomesKeyOnlyIfNeeded = true
+            panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue - 2)
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            panel.hidesOnDeactivate = false
+            panel.isReleasedWhenClosed = false
+            panel.animationBehavior = .none
+            panel.sharingType = item.codeReference != nil ? .none : .readOnly
+            host.view.layoutSubtreeIfNeeded()
+            let size = host.view.fittingSize
+            panel.setContentSize(NSSize(width: NotificationBannerView.width, height: max(62, size.height)))
+            panel.alphaValue = 0
+
+            entries.insert(Entry(item: item, panel: panel, host: host), at: 0)
+            layoutStack()
+            panel.orderFrontRegardless()
+            ContinoidWindows.fadeIn(panel, duration: 0.16)
+            scheduleAutoHide(for: item.id)
+        }
+
+        if alert && sound {
+            if let sound = NSSound(named: NSSound.Name("Tink")) {
+                sound.volume = 0.45
+                sound.play()
+            }
+        }
+        return true
+    }
+
+    func remove(_ id: String) {
+        closeEntry(id: id, userDismissed: false)
+    }
+
+    func removeAll(deviceID: String) {
+        for entry in entries where entry.item.deviceID == deviceID { remove(entry.item.id) }
+    }
+
+    func hideAll() {
+        let ids = entries.map(\.item.id)
+        for id in ids {
+            closeEntry(id: id, userDismissed: false)
+        }
+    }
+
+    func relayout() {
+        layoutStack()
+    }
+
+    func markCopied(_ reference: String) {
+        guard let entry = entries.first(where: { $0.item.codeReference == reference }) else { return }
+        var item = entry.item
+        item.codeCopied = true
+        show(item, alert: false)
+    }
+
+    private func makeRootView(for item: NotificationBannerItem) -> AnyView {
+        let reduceMotion = UserDefaults.standard.bool(forKey: "settings.reduceMotion")
+        return AnyView(
+            BrandRoot(reduceMotion: reduceMotion) {
+                NotificationBannerView(
+                    item: item,
+                    onHover: { [weak self] hovering in
+                        self?.setHovered(hovering, id: item.id)
+                    },
+                    onDismiss: { [weak self] in
+                        self?.closeEntry(id: item.id, userDismissed: true)
+                    },
+                    onClick: { [weak self] in
+                        guard let self else { return }
+                        if let codeRef = item.codeReference {
+                            self.onCopyCode?(codeRef)
+                        } else if item.opensConversation {
+                            self.onOpenConversation?(item.deviceID, item.smsThreadID)
+                        }
+                        self.closeEntry(id: item.id, userDismissed: false)
+                    },
+                    onAction: { [weak self] action, replyText in
+                        guard let self else { return }
+                        switch action.kind {
+                        case let .copyCode(reference):
+                            self.onCopyCode?(reference)
+                        case .smsReply:
+                            if let replyText { self.onSmsReply?(item.notificationID, item.deviceID, replyText) }
+                        case let .remote(token, _):
+                            self.onAction?(item.notificationID, item.deviceID, token, replyText)
+                        }
+                        self.closeEntry(id: item.id, userDismissed: false)
+                    },
+                    onReply: { [weak self] in
+                        self?.entries.first(where: { $0.item.id == item.id })?.panel.makeKey()
+                    },
+                    onLayoutNeeded: { [weak self] in
+                        self?.layoutStack()
+                    }
+                )
+                .id(item.eventID)
+            }
+        )
+    }
+
+    private func setHovered(_ hovering: Bool, id: String) {
+        guard let idx = entries.firstIndex(where: { $0.item.id == id }) else { return }
+        entries[idx].hovered = hovering
+        if hovering {
+            entries[idx].dismissWork?.cancel()
+            entries[idx].dismissWork = nil
+        } else {
+            scheduleAutoHide(for: id)
+        }
+    }
+
+    private func scheduleAutoHide(for id: String) {
+        guard let idx = entries.firstIndex(where: { $0.item.id == id }) else { return }
+        entries[idx].dismissWork?.cancel()
+        guard !entries[idx].hovered else { return }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                self?.closeEntry(id: id, userDismissed: false)
+            }
+        }
+        entries[idx].dismissWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + autoHideDelay, execute: work)
+    }
+
+    private func closeEntry(id: String, userDismissed: Bool) {
+        guard let idx = entries.firstIndex(where: { $0.item.id == id }) else { return }
+        let entry = entries.remove(at: idx)
+        entry.dismissWork?.cancel()
+        ContinoidWindows.orderOut(entry.panel)
+        entry.panel.close()
+        if userDismissed {
+            onDismiss?(entry.item.notificationID, entry.item.deviceID)
+        }
+        layoutStack()
+    }
+
+    private func layoutStack() {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        let visible = screen.visibleFrame
+        let margin: CGFloat = 16
+        let gap: CGFloat = 10
+        var topY = visible.maxY - margin
+        if let avoidY = avoidMinY() {
+            topY = min(topY, avoidY - gap)
+        }
+        for entry in entries {
+            entry.host.view.layoutSubtreeIfNeeded()
+            let size = entry.host.view.fittingSize
+            let height = max(62, size.height)
+            entry.panel.setContentSize(NSSize(width: NotificationBannerView.width, height: height))
+            let y = max(visible.minY + margin, topY - height)
+            let x = visible.maxX - NotificationBannerView.width - margin
+            entry.panel.setFrameOrigin(NSPoint(x: x, y: y))
+            topY = y - gap
+        }
+    }
+
+    private func observeSystemChanges() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            let obs = workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.hideAll() }
+            }
+            observers.append((workspace, obs))
+        }
+        let lockObs = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hideAll() }
+        }
+        observers.append((DistributedNotificationCenter.default(), lockObs))
+    }
+}

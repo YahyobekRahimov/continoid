@@ -1,0 +1,726 @@
+package dev.continoid.android
+
+import android.Manifest
+import android.app.Activity
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.BatteryManager
+import android.os.Bundle
+import android.os.UserManager
+import android.provider.Settings
+import dev.continoid.android.activity.ActivityLog
+import dev.continoid.android.activity.ActivityRecorder
+import dev.continoid.android.remote.RemoteInputController
+import dev.continoid.android.remote.RemoteInputPreferences
+import dev.continoid.android.remote.RemoteInputTransport
+import dev.continoid.android.remote.RemoteShortcuts
+import dev.continoid.android.remote.remoteShortcutTargets
+import dev.continoid.android.ui.UiPreferences
+import dev.continoid.core.discovery.LocalDiscoveryIdentity
+import dev.continoid.core.discovery.NsdDiscoveryService
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
+
+class ContinoidApplication : Application() {
+    var isPrimaryUser: Boolean = true
+        private set
+    lateinit var pairing: PairingCoordinator
+        private set
+    lateinit var discovery: NsdDiscoveryService
+        private set
+    lateinit var settings: ContinoidSettings
+        private set
+    lateinit var updater: AppUpdater
+        private set
+
+    /** Update all (draft updates_draft1): this phone's status to the Macs, their requests, and runs from here. */
+    lateinit var updateAll: dev.continoid.android.updates.UpdateAllCoordinator
+        private set
+
+    /** What the person is doing on this phone (a call, screen sharing, transfers, setup), so automatic updates wait. */
+    lateinit var busyMonitor: dev.continoid.android.updates.BusyMonitor
+        private set
+
+    /** The setup screens are open (set by the setup route while Continoid is in front). */
+    val setupShowing = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /** The phone charges (from the battery broadcast while Continoid is on). */
+    private val charging = kotlinx.coroutines.flow.MutableStateFlow(false)
+    lateinit var activityLog: ActivityLog
+        private set
+    lateinit var activity: ActivityRecorder
+        private set
+    lateinit var uiPreferences: UiPreferences
+        private set
+    lateinit var backgroundClipboardSource: ClipboardChangeSource
+        private set
+
+    /** Remote control of a Mac (draft remote_input_draft1). */
+    lateinit var remoteInput: RemoteInputController
+        private set
+    lateinit var remotePreferences: RemoteInputPreferences
+        private set
+
+    /** Share screen with Macs (draft screen_draft1): consent, the stream and its state. */
+    lateinit var screenShare: dev.continoid.android.screen.ScreenShareHub
+
+    /** The Mac controls the phone (phone_control_draft1): grants, the accessibility service and control sessions. */
+    lateinit var phoneControl: dev.continoid.android.control.PhoneControlHub
+        private set
+
+    /** [phoneControl] in builds that have it, once it exists. */
+    val phoneControlOrNull: dev.continoid.android.control.PhoneControlHub?
+        get() = if (BuildGates.phoneControl && ::phoneControl.isInitialized) phoneControl else null
+
+    /** See Mac screens (draft screen_control_draft1): the viewer's stream, decoding and control. */
+    lateinit var display: dev.continoid.android.display.DisplayViewerHub
+        private set
+
+    /** Codes from messages: whether Android shows Continoid the text of code SMS (companion link). */
+    lateinit var codeAccess: dev.continoid.android.codes.CodeAccessMonitor
+        private set
+    var isContinoidEnabled: Boolean = false
+        private set
+    private lateinit var networkWatcher: NetworkWatcher
+
+    /** Connect anywhere's core, running while "Connect away from home" and Continoid are both on. */
+    lateinit var connect: dev.continoid.android.connect.ConnectAnywhere
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Automatic clipboard, phone to Mac: while any Continoid activity is in the foreground we may read
+    // the clipboard (Android 10+ forbids it in the background), so a foreground clip change is sent
+    // automatically. The coordinator applies the skip rules, de-duplication and loop prevention.
+    private var startedActivityCount = 0
+    private var clipListenerRegistered = false
+    internal val clipboardContext = ClipboardContextActions()
+    private val clipboardFocusListeners = mutableMapOf<Activity, android.view.ViewTreeObserver.OnWindowFocusChangeListener>()
+    private val localClipboardActionActivities = mutableSetOf<Activity>()
+    private val clipboardChangeListener = ClipboardManager.OnPrimaryClipChangedListener { readAndAutoSendClipboard() }
+    private lateinit var screenshotAutoSync: ScreenshotAutoSyncWatcher
+    private var lastBatteryIntent: Intent? = null
+    private var lastPhoneNetwork: PhoneNetworkStatus? = null
+    private var batteryReceiverRegistered = false
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            intent ?: return
+            lastBatteryIntent = intent
+            publishBattery(intent)
+            chargingFrom(intent)
+        }
+    }
+
+    /** Focus sync & Phone quiet: Android's Do Not Disturb or ringer mode changed. */
+    private val interruptionFilterReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                android.app.NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> pairing.interruptionFilterChanged()
+                android.media.AudioManager.RINGER_MODE_CHANGED_ACTION -> pairing.ringerModeChanged()
+            }
+        }
+    }
+    private var interruptionFilterReceiverRegistered = false
+
+    override fun onCreate() {
+        super.onCreate()
+        dev.continoid.android.connect.ConnectTiming.mark("app.create")
+        isPrimaryUser = getSystemService(UserManager::class.java).isSystemUser
+        if (!isPrimaryUser) return
+        val preferences = getSharedPreferences("continoid", MODE_PRIVATE)
+        // Before the device ID is written: an install that ran before keeps its feature defaults.
+        val defaultsGeneration = dev.continoid.android.setup.DefaultsGeneration.settle(this, priorInstall = preferences.contains("device_id"))
+        val deviceId = preferences.getString("device_id", null) ?: UUID.randomUUID().toString().also {
+            preferences.edit().putString("device_id", it).apply()
+        }
+        val systemDeviceName = Settings.Global.getString(contentResolver, "device_name") ?: "Android device"
+        settings = ContinoidSettings(this, systemDeviceName, defaultsGeneration)
+        updater = AppUpdater(this, applicationScope)
+        val deviceName = settings.state.value.deviceName
+        pairing = PairingCoordinator(this, deviceId, deviceName, settings = settings)
+        // Files 2.0: photos and videos, and recent documents over the granted places, for the attach sheet and the Mac.
+        pairing.mediaLibrary = dev.continoid.android.browse.MediaStoreLibrary(this)
+        // What is playing, for the Mac's panel (phone_media_draft1): read through the notification listener.
+        val phoneMedia = PhoneMediaWatcher(this) { snapshot -> pairing.sendPhoneMediaState(snapshot) }
+        pairing.phoneMedia = phoneMedia
+        phoneMedia.rescan()
+        // Send screenshots automatically: new screenshots go to the selected Mac while the switch is on.
+        screenshotAutoSync = ScreenshotAutoSyncWatcher(
+            this,
+            { isContinoidEnabled && settings.state.value.screenshotAutoSyncEnabled },
+            { row -> pairing.sendAutomaticScreenshot(row) },
+        )
+        applicationScope.launch {
+            settings.state.map { it.screenshotAutoSyncEnabled }.distinctUntilChanged().collect { screenshotAutoSync.refresh() }
+        }
+        val documentIndex = dev.continoid.android.browse.TreeDocumentIndex.create(this, pairing.placesStore)
+        pairing.documentIndex = documentIndex
+        applicationScope.launch {
+            kotlinx.coroutines.flow.combine(pairing.placesStore.places, pairing.placesStore.defaultTree) { places, tree -> places to tree }
+                .drop(1)
+                .collect { documentIndex.placesChanged() }
+        }
+        discovery = NsdDiscoveryService(this, LocalDiscoveryIdentity(deviceId, deviceName))
+        uiPreferences = UiPreferences(this)
+        activityLog = ActivityLog(File(noBackupFilesDir, ActivityLog.FILE_NAME), Executors.newSingleThreadExecutor())
+        activity = ActivityRecorder(activityLog, pairing, applicationScope) { uiPreferences.showPreviews.value }.also { it.start() }
+        startSettingsSync()
+        backgroundClipboardSource = LogcatClipboardSource(
+            this,
+            packageName,
+            hasLogPermission = { checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED },
+            onClipboardChangeDenied = ::launchBackgroundClipboardCapture,
+        )
+        // Reconnects: NSD sightings, network, Doze and screen events go to the coordinator, which
+        // keeps dialling every trusted device that is not connected at its known addresses.
+        networkWatcher = NetworkWatcher(
+            this,
+            onRecoveryEvent = { event ->
+                pairing.linkEvent(event)
+                if (event.startsWith("network_") || event == "link_change") {
+                    applicationScope.launch { lastBatteryIntent?.let(::publishBattery) }
+                }
+            },
+            onObservation = pairing::observe,
+            // Update all devices automatically checks on waking up and on a network change, and looks again when the screen goes off.
+            onUpdateEvent = { event -> if (::updateAll.isInitialized) updateAll.deviceEvent(event) },
+        )
+        pairing.restartDiscovery = discovery::restart
+        connect = dev.continoid.android.connect.ConnectAnywhere(
+            dev.continoid.android.connect.ConnectNodeKey(),
+            BuildConfig.VERSION_NAME,
+            stateFile = File(noBackupFilesDir, "connect-core-state.json"),
+            metered = { getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered },
+        )
+        pairing.attachConnect(connect)
+        // See battery turned on for an agent: it hears the battery now, not at the next change.
+        pairing.publishBatteryStatus = { lastBatteryIntent?.let(::publishBattery) }
+        applicationScope.launch {
+            settings.state.map { it.connectAway }.distinctUntilChanged().collect { updateConnect() }
+        }
+        if (BuildConfig.DEBUG) registerConnectDebugReceiver()
+        pairing.localNetworks = networkWatcher::localNetworks
+        discovery.onEvent = pairing::discoveryEvent
+        applicationScope.launch {
+            discovery.peers.collect { peers -> if (isContinoidEnabled) pairing.discoveryChanged(peers) }
+        }
+        applicationScope.launch {
+            // A newly connected device gets the battery straight away.
+            pairing.connections.map { list -> list.map { it.deviceId }.toSet() }.distinctUntilChanged().collect { ids ->
+                if (ids.isNotEmpty()) lastBatteryIntent?.let(::publishBattery)
+            }
+        }
+        applicationScope.launch {
+            settings.state.collect { lastBatteryIntent?.let(::publishBattery) }
+        }
+        applicationScope.launch {
+            pairing.connections.map { list -> list.map { it.state.remoteFeatures[ContinoidFeature.BATTERY] } }.distinctUntilChanged().collect {
+                lastBatteryIntent?.let(::publishBattery)
+            }
+        }
+        applicationScope.launch {
+            // Watch signal only while a connected Mac can show it. A steady signal sends no traffic.
+            pairing.connections.map { devices -> devices.any { it.state.remotePhoneNetwork } }
+                .distinctUntilChanged().collectLatest { enabled ->
+                    if (!enabled) return@collectLatest
+                    while (true) {
+                        val network = PhoneNetworkStatusReader.current(this@ContinoidApplication)
+                        if (network != lastPhoneNetwork) lastBatteryIntent?.let { publishBattery(it, network) }
+                        delay(20_000)
+                    }
+                }
+        }
+        applicationScope.launch {
+            // Home-screen widgets redraw when a Mac connects, drops or sends its list (at most twice a second).
+            @OptIn(kotlinx.coroutines.FlowPreview::class)
+            dev.continoid.android.controls.controlChanges(this@ContinoidApplication)
+                .debounce(500)
+                .collect {
+                    if (dev.continoid.android.widget.hasWidgets(this@ContinoidApplication)) {
+                        runCatching { dev.continoid.android.widget.MacWidget.refresh(this@ContinoidApplication) }
+                    }
+                }
+        }
+        startRemoteInput()
+        startCodeAccess()
+        startUpdateAll()
+        startCamera()
+        startBlockedNumbers()
+        startPhoneControl()
+        screenShare = dev.continoid.android.screen.ScreenShareHub(this, pairing, { startedActivityCount > 0 }, phoneControl = { phoneControlOrNull })
+        pairing.screenListener = screenShare
+        startDisplay()
+        busyMonitor.start()
+        registerForegroundClipboardWatcher()
+        if (preferences.getBoolean(PREFERENCE_ENABLED, true)) enableContinoid()
+    }
+
+    /**
+     * Settings sync (settings_sync_draft1): this phone's settings and feature switches, kept the same as on the Macs
+     * that sync. Every change a Mac makes here is an activity item; a feature it turns on that needs a permission here
+     * also posts a notification.
+     */
+    private fun startSettingsSync() {
+        val sync = pairing.settingsSync
+        sync.attach(
+            dev.continoid.android.sync.phoneSyncedSettings(
+                settings, uiPreferences, dev.continoid.android.sync.AndroidSyncPermissions(this),
+                // Update all devices automatically follows the channel until chosen (here or on a synced device).
+                autoUpdateDefault = {
+                    dev.continoid.android.updates.AutoUpdateRules.defaultOn(
+                        dev.continoid.android.updates.WireChannel.fromWire(updater.state.value.channel.key) ?: dev.continoid.android.updates.WireChannel.STABLE,
+                    )
+                },
+            ),
+        )
+        sync.onSynced = { deviceId, deviceName, changes ->
+            activityLog.record(
+                dev.continoid.android.activity.ActivityKind.SETTINGS_SYNCED, deviceId, deviceName,
+                detail = dev.continoid.android.sync.SyncDetail.encode(changes),
+            )
+        }
+        // A Mac's change is an activity item; it notifies only when this phone must give a permission (Rahul, 2026-10-27).
+        sync.onNeedsPermission = { _, deviceName, key -> dev.continoid.android.sync.SyncNotifier.needsPermission(this, deviceName, key) }
+        applicationScope.launch {
+            // Any synced setting changed here (Settings, setup, shortcuts, a Mac's change being applied): the
+            // controller stamps only what differs from its record, so applied changes are never sent back.
+            combine(settings.state, uiPreferences.reduceMotion, uiPreferences.showPreviews) { _, _, _ -> }.collect { sync.localChanged() }
+        }
+    }
+
+    /** The app came to the front: a permission may have changed, so the Macs hear the new waiting list. */
+    fun syncPermissionsChanged() {
+        if (::pairing.isInitialized) pairing.settingsSync.permissionsChanged()
+    }
+
+    /** The accessibility service connected or went away, or a display came or went: control re-checks itself. */
+    fun phoneControlChanged() {
+        phoneControlOrNull?.policyChanged()
+    }
+
+    private fun startPhoneControl() {
+        val worker = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "continoid-control").apply { isDaemon = true } }
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        val displays = getSystemService(android.hardware.display.DisplayManager::class.java)
+        val environment = object : dev.continoid.android.control.PhoneControlEnvironment {
+            override val sdkInt: Int = android.os.Build.VERSION.SDK_INT
+            override val built: Boolean get() = BuildGates.phoneControl
+            override fun identityKey(deviceId: String): String? = pairing.pinnedIdentityKey(deviceId)
+            override fun isAgent(deviceId: String): Boolean = pairing.isAgent(deviceId)
+            override fun trusted(deviceId: String): Boolean = pairing.trustedDevices.value.any { it.id == deviceId }
+            override fun viewGrant(deviceId: String): Boolean = settings.isEnabled(ContinoidFeature.SCREEN, deviceId)
+            override fun unattendedViewGrant(deviceId: String): Boolean = viewGrant(deviceId) &&
+                (settings.state.value.deviceFeatures[deviceId]?.get(ContinoidFeature.SCREEN) == true || !settings.screenOnBySync)
+            override fun macAdvertises(deviceId: String): Boolean = pairing.macShowsPhoneControl(deviceId)
+            override fun unlocked(): Boolean = keyguard?.isKeyguardLocked != true
+            override fun otherDisplayActive(): Boolean = dev.continoid.android.control.otherDisplayActive(displays)
+            override fun service(): dev.continoid.android.control.ControlService? = dev.continoid.android.control.ContinoidControlService.current
+            override fun serviceEnabled(): Boolean = dev.continoid.android.control.ContinoidControlService.enabled(this@ContinoidApplication)
+            override fun showPrompt(deviceId: String, macName: String, promptId: Long) =
+                dev.continoid.android.control.PhoneControlNotifier.showAsk(this@ContinoidApplication, macName, promptId)
+            override fun dismissPrompt() = dev.continoid.android.control.PhoneControlNotifier.dismissAsk(this@ContinoidApplication)
+            override fun controlling(macName: String?) {
+                val share = screenShare.state.value
+                if (share.phase != dev.continoid.android.screen.ScreenShareState.Phase.SHARING) return
+                dev.continoid.android.screen.ScreenNotifier.updateSharing(
+                    this@ContinoidApplication, share.macName.orEmpty(), sharing = true, controlling = macName != null,
+                    screenshotsFor = share.deviceId.takeIf { share.mode == dev.continoid.android.screen.ScreenMode.SCREENSHOTS },
+                )
+            }
+            override fun grantsChanged(deviceId: String) {
+                pairing.refreshFeatureState(deviceId)
+                screenShare.accessChanged()
+            }
+            override fun unattendedChanged() {
+                pairing.refreshFeatureStateForAll()
+                screenShare.accessChanged()
+            }
+            override fun record(event: String, deviceId: String, detail: String) = pairing.recordRemoteControlEvent(event, deviceId, detail)
+            override fun log(message: String) = ContinoidLogging.i(LogCategory.REMOTE_CONTROL, message)
+        }
+        phoneControl = dev.continoid.android.control.PhoneControlHub(
+            environment,
+            dev.continoid.android.control.PhoneControlGrants(java.io.File(noBackupFilesDir, dev.continoid.android.control.PhoneControlGrants.FILE_NAME)),
+            executor = worker,
+            timers = { delay, task ->
+                val future = worker.schedule({ runCatching(task) }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
+                ({ future.cancel(false); Unit })
+            },
+            clock = android.os.SystemClock::elapsedRealtime,
+            touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toDouble(),
+        )
+        settings.raisingBlocked = { phoneControlOrNull?.controllingNow == true }
+        pairing.phoneControlAdvertised = { id -> phoneControlOrNull?.advertised(id) == true }
+        pairing.phoneControlForget = { id -> phoneControlOrNull?.forget(id) }
+        pairing.phoneControlPolicy = ::phoneControlChanged
+        displays?.registerDisplayListener(object : android.hardware.display.DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = phoneControlChanged()
+            override fun onDisplayRemoved(displayId: Int) = phoneControlChanged()
+            override fun onDisplayChanged(displayId: Int) = Unit
+        }, null)
+    }
+
+    private fun startDisplay() {
+        val hub = dev.continoid.android.display.DisplayViewerHub(pairing.displayHost(), clock = android.os.SystemClock::elapsedRealtime)
+        display = hub
+        pairing.displayListener = object : PairingCoordinator.DisplayListener {
+            override fun status(deviceId: String, plaintext: ByteArray) = hub.onStatus(deviceId, plaintext)
+            override fun start(deviceId: String, plaintext: ByteArray, link: dev.continoid.android.display.DisplayLink) = hub.onStart(deviceId, plaintext, link)
+            override fun stream(deviceId: String, kind: String, plaintext: ByteArray) = hub.onStreamMessage(deviceId, kind, plaintext)
+            override fun frame(deviceId: String, plaintext: ByteArray) = hub.onFrame(deviceId, plaintext)
+            override fun disconnected(deviceId: String) = hub.disconnected(deviceId)
+            override fun policy(deviceId: String) = hub.policy(deviceId)
+        }
+    }
+
+    private fun startRemoteInput() {
+        remotePreferences = RemoteInputPreferences(this)
+        remoteInput = RemoteInputController(
+            applicationScope,
+            object : RemoteInputTransport {
+                override fun send(deviceId: String, kind: String, payload: ByteArray) = pairing.sendRemoteInput(deviceId, kind, payload)
+                override fun isAvailable(deviceId: String) = pairing.isFeatureAvailable(ContinoidFeature.REMOTE_INPUT, deviceId)
+            },
+            clock = android.os.SystemClock::elapsedRealtime,
+        )
+        pairing.remoteInputListener = remoteInput::onHostMessage
+        applicationScope.launch {
+            // Settings > Privacy > Logging > Remote control sessions: start and end only, never input.
+            remoteInput.state.collect { state ->
+                when (state) {
+                    is dev.continoid.android.remote.RemoteSessionState.Active ->
+                        pairing.recordRemoteControlEvent("session_active", state.deviceId, state.mode.wire)
+                    is dev.continoid.android.remote.RemoteSessionState.Ended ->
+                        pairing.recordRemoteControlEvent("session_ended", state.deviceId, state.reason.wire)
+                    else -> Unit
+                }
+            }
+        }
+        val shortcuts = RemoteShortcuts(this)
+        applicationScope.launch {
+            // A session ends when its Mac disconnects or stops allowing it; the launcher's
+            // Remote control quick action follows the same rule.
+            combine(pairing.connections, settings.state) { connections, _ -> connections }.collect { connections ->
+                remoteInput.connectionsChanged(connections.mapTo(HashSet()) { it.deviceId })
+                shortcuts.publish(remoteShortcutTargets(connections) { settings.isEnabled(ContinoidFeature.REMOTE_INPUT, it) })
+            }
+        }
+    }
+
+    /**
+     * Phone camera to Mac: a locked phone says "Unlock your phone to take the photo"; with Continoid
+     * in front the camera opens at once; otherwise a notification waits for a tap (Android does not
+     * let an app open a screen from the background, and a person must take the photo anyway).
+     */
+    private fun startCamera() {
+        pairing.cameraRequested = { request ->
+            val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+            when (dev.continoid.android.camera.cameraRoute(locked, startedActivityCount > 0)) {
+                dev.continoid.android.camera.CameraRoute.LOCKED_NOTIFICATION -> {
+                    pairing.sendCameraStatus(request.deviceId, request.requestId, dev.continoid.android.camera.CameraStatus.LOCKED)
+                    dev.continoid.android.camera.CameraNotifier.showLocked(this, request)
+                }
+                dev.continoid.android.camera.CameraRoute.OPEN_NOW ->
+                    runCatching { startActivity(dev.continoid.android.camera.CameraActivity.intent(this, request)) }
+                        .onFailure { dev.continoid.android.camera.CameraNotifier.showAsk(this, request) }
+                dev.continoid.android.camera.CameraRoute.NOTIFICATION -> dev.continoid.android.camera.CameraNotifier.showAsk(this, request)
+            }
+        }
+        pairing.cameraEnded = { request -> dev.continoid.android.camera.CameraNotifier.dismiss(this, request.deviceId) }
+    }
+
+    /** Block on phone, from a Mac's Messages window (sms.blocked_numbers). */
+    private fun startBlockedNumbers() {
+        pairing.openBlockedNumbers = { address -> dev.continoid.android.sms.BlockedNumbers.open(this, address, startedActivityCount > 0) }
+        pairing.dialerInFront = { startedActivityCount > 0 }
+    }
+
+    private fun startUpdateAll() {
+        updater.isForeground = { startedActivityCount > 0 }
+        busyMonitor = dev.continoid.android.updates.BusyMonitor(
+            this,
+            applicationScope,
+            dev.continoid.android.updates.BusySources(
+                transfers = pairing.fileTransfers,
+                clipFetches = pairing.clipboardInbox.progress,
+                pairing = pairing.pairingFlow,
+                pairingArmed = pairing.pairingArmed,
+                setupShowing = setupShowing,
+                // Built after Update all; read when the monitor starts.
+                screen = { if (::screenShare.isInitialized) screenShare.state else null },
+                remote = { remoteInput.state },
+                callCards = ContinoidNotificationListenerService::callCardsShowing,
+            ),
+        )
+        val power = getSystemService(android.os.PowerManager::class.java)
+        updateAll = dev.continoid.android.updates.UpdateAllCoordinator(
+            this, applicationScope, pairing, updater, settings,
+            busy = busyMonitor.busy,
+            refreshBusy = busyMonitor::refreshCalls,
+            idle = { !power.isInteractive && charging.value },
+            record = { kind, deviceId, deviceName, content -> activityLog.record(kind, deviceId, deviceName, content = content) },
+            notifier = dev.continoid.android.updates.AutoUpdateNotifier(this),
+        )
+        pairing.updates = updateAll
+        updateAll.start()
+    }
+
+    private fun chargingFrom(intent: Intent) {
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
+        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val now = plugged || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        if (charging.value == now) return
+        charging.value = now
+        if (::updateAll.isInitialized) updateAll.idleChanged()
+    }
+
+    private fun startCodeAccess() {
+        codeAccess = dev.continoid.android.codes.CodeAccessMonitor(this)
+        pairing.codeAccessStatus = { codeAccess.status.value }
+        pairing.codeLinkRequested = { deviceId, name -> dev.continoid.android.codes.CodeLinkNotifier.show(this, deviceId, name) }
+        applicationScope.launch {
+            // Every Mac that reads codes hears when Android starts or stops hiding them.
+            codeAccess.status.drop(1).collect { pairing.sendCodeStatus() }
+        }
+    }
+
+    private fun registerForegroundClipboardWatcher() {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                if (activity is ClipboardCaptureActivity && activity.intent?.action == ClipboardCaptureActivity.ACTION_OPEN_CONTEXT) {
+                    localClipboardActionActivities.add(activity)
+                }
+                if (startedActivityCount++ == 0 && !clipListenerRegistered) {
+                    getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(clipboardChangeListener)
+                    clipListenerRegistered = true
+                }
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                localClipboardActionActivities.remove(activity)
+                startedActivityCount = (startedActivityCount - 1).coerceAtLeast(0)
+                if (startedActivityCount == 0 && clipListenerRegistered) {
+                    getSystemService(ClipboardManager::class.java).removePrimaryClipChangedListener(clipboardChangeListener)
+                    clipListenerRegistered = false
+                }
+                if (startedActivityCount == 0) clipboardContext.clear()
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) {
+                val listener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+                    if (focused) observeClipboardContext()
+                    // Multi-resume can keep us started/resumed while another app edits the
+                    // clipboard. In that mode, lost focus means the current type is unknown.
+                    else if (activity.isInMultiWindowMode) clipboardContext.clear()
+                }
+                clipboardFocusListeners.put(activity, listener)?.let {
+                    activity.window.decorView.viewTreeObserver.removeOnWindowFocusChangeListener(it)
+                }
+                activity.window.decorView.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+                if (activity.hasWindowFocus()) observeClipboardContext()
+            }
+            override fun onActivityPaused(activity: Activity) {
+                removeClipboardFocusListener(activity)
+                // A normal notification-shade overlay only loses window focus; it does not
+                // pause the activity. Keep its known action usable, but clear when another
+                // activity takes over clipboard access.
+                clipboardContext.clear()
+            }
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) {
+                localClipboardActionActivities.remove(activity)
+                removeClipboardFocusListener(activity)
+            }
+        })
+    }
+
+    private fun removeClipboardFocusListener(activity: Activity) {
+        clipboardFocusListeners.remove(activity)?.let { listener ->
+            activity.window.decorView.viewTreeObserver.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(listener)
+        }
+    }
+
+    private fun observeClipboardContext() {
+        if (isContinoidEnabled) clipboardContext.observe(readClipboardContext(this)) else clipboardContext.clear()
+    }
+
+    /**
+     * Optional background clipboard: a transparent, excluded-from-recents activity reads the
+     * clipboard once it has window focus and auto-sends it. Starting it from the background needs
+     * SYSTEM_ALERT_WINDOW, which the one-time ADB setup grants.
+     */
+    private fun launchBackgroundClipboardCapture() {
+        val intent = Intent(this, ClipboardCaptureActivity::class.java)
+            .putExtra(ClipboardCaptureActivity.EXTRA_AUTOMATIC, true)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            )
+        runCatching { startActivity(intent) }
+    }
+
+    /** Reads the current clipboard (allowed while foreground) and offers it to automatic clipboard. */
+    private fun readAndAutoSendClipboard() {
+        if (!isContinoidEnabled) return
+        observeClipboardContext()
+        // A delayed clipboard callback when our local reader gains focus must not turn
+        // Open link/Call/Email into a peer send. Classification can still refresh above.
+        if (localClipboardActionActivities.isNotEmpty()) return
+        if (pairing.state.value !is PairingState.Connected) return
+        if (!settings.state.value.autoClipboardGlobal) return
+        pairing.autoSendClip(pairing.readClipForAutomaticSend())
+    }
+
+    fun enableContinoid() {
+        if (!isPrimaryUser) return
+        getSharedPreferences("continoid", MODE_PRIVATE).edit().putBoolean(PREFERENCE_ENABLED, true).apply()
+        if (isContinoidEnabled) return
+        isContinoidEnabled = true
+        screenshotAutoSync.start()
+        pairing.phoneMedia?.rescan()
+        networkWatcher.start()
+        pairing.start()
+        discovery.start()
+        updateConnect()
+        if (!batteryReceiverRegistered) {
+            lastBatteryIntent = registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            batteryReceiverRegistered = true
+        }
+        lastBatteryIntent?.let(::publishBattery)
+        lastBatteryIntent?.let(::chargingFrom)
+        if (!interruptionFilterReceiverRegistered) {
+            val filter = IntentFilter().apply {
+                addAction(android.app.NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+                addAction(android.media.AudioManager.RINGER_MODE_CHANGED_ACTION)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(interruptionFilterReceiver, filter, RECEIVER_NOT_EXPORTED)
+            else registerReceiver(interruptionFilterReceiver, filter)
+            interruptionFilterReceiverRegistered = true
+        }
+        pairing.phoneQuietPermissionsChanged()
+    }
+
+    fun disableContinoid() {
+        if (!isPrimaryUser) return
+        getSharedPreferences("continoid", MODE_PRIVATE).edit().putBoolean(PREFERENCE_ENABLED, false).commit()
+        if (!isContinoidEnabled) return
+        isContinoidEnabled = false
+        screenshotAutoSync.stop()
+        pairing.phoneMedia?.listenerDisconnected()
+        clipboardContext.clear()
+        if (batteryReceiverRegistered) {
+            runCatching { unregisterReceiver(batteryReceiver) }
+            batteryReceiverRegistered = false
+        }
+        if (interruptionFilterReceiverRegistered) {
+            runCatching { unregisterReceiver(interruptionFilterReceiver) }
+            interruptionFilterReceiverRegistered = false
+        }
+        discovery.stop()
+        remoteInput.stop()
+        networkWatcher.stop()
+        ContinoidNotificationListenerService.restoreOwnedCallAudio()
+        pairing.phoneQuiet.releaseOwned()
+        pairing.pause()
+        updateConnect()
+    }
+
+    /** The control service this phone uses (debuggable builds may point it elsewhere); an invite must name it. */
+    fun controlUrl(): String = (if (BuildConfig.DEBUG) settings.connectDebugControlUrl else null) ?: BuildConfig.CONNECT_CONTROL_URL
+
+    /** Starts or stops Connect anywhere to match the setting and Continoid's own switch. */
+    @Synchronized fun updateConnect() {
+        if (!::connect.isInitialized) return
+        val wanted = isContinoidEnabled && settings.state.value.connectAway
+        if (wanted && !connect.running) {
+            val url = controlUrl()
+            connect.start(url, relayOnly = BuildConfig.DEBUG && settings.connectDebugRelayOnly)
+            pairing.connectChanged()
+        } else if (!wanted && connect.running) {
+            connect.stop()
+            pairing.connectChanged()
+        }
+    }
+
+    /** Settings > Connect away from home > Reset away-from-home identity: a new node key and new pair secrets. */
+    fun resetConnectIdentity() {
+        val wasRunning = connect.running
+        connect.stop()
+        connect.forgetState()
+        dev.continoid.android.connect.ConnectNodeKey().reset()
+        if (wasRunning) updateConnect()
+        pairing.resetConnectIdentity()
+    }
+
+    /**
+     * Debuggable builds only, for tests: `adb shell am broadcast -a <app id>.CONNECT_DEBUG
+     * --es url ws://... --ez relayOnly true --ez away true`. Only the shell (it holds DUMP) can send it.
+     */
+    private fun registerConnectDebugReceiver() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                intent ?: return
+                val url = intent.getStringExtra("url") ?: settings.connectDebugControlUrl
+                val relayOnly = intent.getBooleanExtra("relayOnly", settings.connectDebugRelayOnly)
+                val urlChanged = url != settings.connectDebugControlUrl
+                settings.setConnectDebug(url, relayOnly)
+                if (intent.hasExtra("away")) settings.setConnectAway(intent.getBooleanExtra("away", false))
+                if (urlChanged && connect.running) {
+                    connect.stop()
+                    updateConnect()
+                } else if (connect.running) {
+                    connect.setRelayOnly(relayOnly)
+                    // As if the network changed: sessions that no longer answer are dropped at once.
+                    pairing.linkEvent("debug_relay_only")
+                }
+                ContinoidLogging.i(LogCategory.CONNECTION, "CONNECT debug url=${url != null} relayOnly=$relayOnly running=${connect.running}")
+            }
+        }
+        val filter = IntentFilter("$packageName.CONNECT_DEBUG")
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, android.Manifest.permission.DUMP, null, RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter, android.Manifest.permission.DUMP, null)
+        }
+    }
+
+    fun updateDeviceName(value: String) {
+        settings.setDeviceName(value)
+        val name = settings.state.value.deviceName
+        pairing.updateDeviceName(name)
+        discovery.updateDeviceName(name)
+    }
+
+    private fun publishBattery(intent: Intent, network: PhoneNetworkStatus = PhoneNetworkStatusReader.current(this)) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        if (level < 0 || scale <= 0) return
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
+        val percent = (level * 100 / scale).coerceIn(0, 100)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        lastPhoneNetwork = network
+        pairing.sendBattery(percent, charging, network)
+    }
+
+    companion object {
+        private const val PREFERENCE_ENABLED = "continoid_enabled"
+    }
+}

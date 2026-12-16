@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Continoid laptop and phone mark inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M31.73,36.54 L76.27,36.54 Q77.37,36.54 77.37,37.63 L77.37,64.78 L82.73,64.78 Q83.00,64.78 82.82,65.33 Q81.40,66.70 80.39,66.70 L61.26,66.70 L61.26,64.78 L76.21,64.78 L76.21,38.15 Q76.21,37.69 75.75,37.69 L57.46,37.69 L57.46,38.41 Q57.46,38.78 57.09,38.78 L50.91,38.78 Q50.54,38.78 50.54,38.41 L50.54,37.69 L32.25,37.69 Q31.79,37.69 31.79,38.15 L31.79,64.78 L46.65,64.78 L46.65,66.70 L27.61,66.70 Q26.60,66.70 25.18,65.33 Q25.00,64.78 25.27,64.78 L30.63,64.78 L30.63,37.63 Q30.63,36.54 31.73,36.54 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M48.90,44.68 L59.01,44.68 Q60.48,44.68 60.48,46.15 L60.48,70.00 Q60.48,71.46 59.01,71.46 L48.90,71.46 Q47.43,71.46 47.43,70.00 L47.43,46.15 Q47.43,44.68 48.90,44.68 Z M49.08,45.42 L58.82,45.42 Q59.74,45.42 59.74,46.34 L59.74,69.81 Q59.74,70.73 58.82,70.73 L49.08,70.73 Q48.17,70.73 48.17,69.81 L48.17,46.34 Q48.17,45.42 49.08,45.42 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M53.45,46.33 A0.53,0.53 0 1,0 54.50,46.33 A0.53,0.53 0 1,0 53.45,46.33 Z" />
+</vector>

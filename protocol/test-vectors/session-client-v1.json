@@ -1,0 +1,47 @@
+{
+  "clipboardText": "Continoid vector: clipboard text ✓",
+  "code": "357729",
+  "description": "A protocol 2 session between two Continoid session clients (rust/client), recorded on the wire: the first pairing (offer with commitment, answer, reveal, both confirms), each side's features.update, a clipboard.update from the initiator and its clipboard.ack. Heartbeats are left out. prk and sessionKey come from the test key log; everything else is what crossed the wire. Re-encoded for the Continoid protocol namespace.",
+  "frames": [
+    {
+      "from": "initiator",
+      "line": "{\"commitment\":\"qZceTSATeGaeZAKSWafjvIspWX0TeHDwGwzzD0MvZxo=\",\"deviceId\":\"9bbf53ff-10cf-42e3-ae9f-c86dfd2c651b\",\"deviceName\":\"Vector initiator\",\"kind\":\"pairing.offer\",\"protocolVersion\":2,\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"deviceId\":\"ba01275d-63c3-4385-a7d5-dccc96669a35\",\"deviceName\":\"Vector responder\",\"kind\":\"pairing.answer\",\"protocolVersion\":2,\"publicKey\":\"BNm8CVOGbHsAJl9Pp8HBTpdwoBjvNtdJT/zcP8wRzldYyhCZbFdVN6GK8xVeW+BH2GIx3dwmazEoC0icCkiD6rM=\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"kind\":\"pairing.reveal\",\"publicKey\":\"BCWaM/+Jf3vZ9y+8FidBgu0U3hPzvj9Rxx8vJuRi9RfbQTC/fUoPor0ZHfJ8s+kC6hCkmDD/osbX84Ab3w/v9T0=\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"deviceId\":\"ba01275d-63c3-4385-a7d5-dccc96669a35\",\"identityKey\":\"BCka/xcwnxygIiPkrLQR9/+jbuEpdoyFhj/rvS++jNF+Mn0sFVSJRdirwC2NOCVJ/6Iq4apfPFc0KuO7P0F60m8=\",\"kind\":\"pairing.confirm\",\"proof\":\"Vsv1TJGZptExet1UnV8k2/NKHPao0MFEU5hw4ckXuGc=\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\",\"signature\":\"MEQCICvbQkYRu6JK5peIMMuDdbzE+6FzVANx1NQTnjFPM8cEAiBTOiB7+hXvV/UPEdfx4r/IWPjBOUddpaCzitxGAAOR1A==\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"deviceId\":\"9bbf53ff-10cf-42e3-ae9f-c86dfd2c651b\",\"identityKey\":\"BEgmau90L53a05j1DA+JgYxZe4JNJQ6SmOWPwB8hCGlHcK/H7yq8PwHpXqtlZ64qoZn+s+VPLjWGOHwB2fjoMSQ=\",\"kind\":\"pairing.confirm\",\"proof\":\"1zrt99cxD766kDq/0Cs0WXsuPoop5q6ui6COeIlOKQk=\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\",\"signature\":\"MEQCIA6lA0sflQvZhAHXpF4fBjjl+XVTaN7EyKhcf01qSe9lAiB48/65azMiqI7O7lbmySK4qlk3Xox1JMLaNs8HHw8z0g==\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"LjFkWwSm5hvRZd6zLRBKJmQZFA3SUb42RUW5LWhXN/XGQdkWJlIzSY8sDzpuhom6fFBbJWfzSV/SVPKwZkHJEYdvW2Nfih4Fcfnm0IDkWZeaAzOV31+0haolXuZx9fWtQzeQnTtjURChATqVTzTmyPYy+8921UeqUY+gkec50EokylYj1wqvG6XjiFln03cRcRGxLbhQmK/6WWoA5yl1zzZuzzrAeDXGGa3eJfWPr9WG0DFUJXt7SbI=\",\"kind\":\"features.update\",\"messageId\":\"c9b0ef5d-270a-4ef3-bf63-52963d3ebb71\",\"nonce\":\"7Es7OG1O7dgY/vyn\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\",\"tag\":\"3GJGtYM/vgqcuC/uXv8h2sFCGhfuDrPUCnlJPee1Fhc=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"YS7UwScTvfPS25mos6QchVHoHI9RFEQMezJNIfjZmC9OXaMECTOeTLBu7X4wH0ZE6XbqMDADEK1NZ71p35FaxI1rcTwyD5qTWho6iTFCngcXudBqHoVQKV4x3EJx6rXayM9lPY/+pple1I3lRbk8j/tseBKp/D6RtiO7ZaPVOVCBARv9mTmDcJvPzwl1Rz0sa9TkESeWmdiAPaNU7WgSYyrpfKzIUsZc0AHdERlIneUtzxE9H7zkX/c=\",\"kind\":\"features.update\",\"messageId\":\"77258b2f-4ebe-4a92-a4e8-741b69d07faa\",\"nonce\":\"wObYPie3RWStPd52\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\",\"tag\":\"Y6WzcaCreCwOVhr6p9rYjabRBXpDYWTqMNH+adKQtM4=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"kypzw4uTsbh37Lc9Y74ZtXhy7crLS/2n71ll0yxsWhNIeD5rV0VQ7EgYXG+7zaqXH3vc8Q==\",\"kind\":\"clipboard.update\",\"messageId\":\"2675b02f-8f4a-4a5b-9fc8-00441f7a12f9\",\"nonce\":\"r0l3nfYV3abD0Cwm\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\",\"tag\":\"xVg2JpVXew3ryzKLa5j43RwQ8ZtkejEPe8LAZXGrS6Y=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"kind\":\"clipboard.ack\",\"messageId\":\"2675b02f-8f4a-4a5b-9fc8-00441f7a12f9\",\"sessionId\":\"7e200e05-d7f1-402f-bf64-2d3d25eaafe4\",\"tag\":\"mNnvpTI8NF8umxQgBphOLndwJ7XzChrjM5tJ/smrwvU=\"}"
+    }
+  ],
+  "prk": "qtNaOjXjwlJ6ZZpVPIGN0gH18kaMhpNWspo2qoMwPHY=",
+  "sessionKey": "Go1etGvd8xWwop+AkvLCQaIXYxAp9IpQEMI6ziv8C/k=",
+  "transcript": "continoid-auth-v1",
+  "version": 1
+}

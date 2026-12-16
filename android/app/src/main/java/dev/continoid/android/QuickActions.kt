@@ -1,0 +1,281 @@
+package dev.continoid.android
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import java.net.URI
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal class QuickRequestSequence {
+    private val last = mutableMapOf<String, Long>()
+    @Synchronized fun accept(feature: String, sequence: Long): Boolean {
+        if (feature !in setOf("links", "media") || sequence !in 1..9_007_199_254_740_991L || sequence <= (last[feature] ?: 0)) return false
+        last[feature] = sequence
+        return true
+    }
+}
+
+internal fun validatedWebLink(value: String): String? {
+    val text = value.trim()
+    if (text.toByteArray(Charsets.UTF_8).size > 4096 || text.any { it.isWhitespace() || it.code < 32 || it == '\\' }) return null
+    val uri = runCatching { URI(text) }.getOrNull() ?: return null
+    return text.takeIf { uri.scheme?.lowercase() in setOf("https", "http") &&
+        !uri.host.isNullOrBlank() && uri.rawUserInfo == null && (uri.port == -1 || uri.port in 1..65535) }
+}
+
+/** What a Mac reports about its player. [controls] null: a Mac from before `controls`, so every command is allowed. */
+data class MacMediaState(
+    val player: String = "", val title: String = "", val artist: String = "",
+    val playing: Boolean = false, val position: Int = 0, val duration: Int = 0, val volume: Int = 0,
+    /** The Mac's own explanation, in the Mac's language; empty before it reports (the card says to choose a player). */
+    val detail: String = "",
+    val artwork: String? = null,
+    val controls: Set<String>? = null,
+) {
+    /** The Mac named a player and has nothing to explain, whichever app it is. */
+    val ready: Boolean get() = player.isNotBlank() && player != "Off" && detail.isEmpty()
+
+    /** [control] (toggle, pause, next, previous, seek or volume) can be sent now. */
+    fun allows(control: String): Boolean = ready && (controls?.contains(control) ?: true)
+
+    companion object {
+        val CONTROLS = setOf("toggle", "pause", "next", "previous", "seek", "volume")
+
+        /** A `media.state` payload, or null when it is malformed. Unknown control names are dropped. */
+        fun parse(payload: JSONObject): MacMediaState? {
+            if (payload.opt("version") != 1) return null
+            val position = payload.opt("position") as? Int ?: return null
+            val duration = payload.opt("duration") as? Int ?: return null
+            val volume = payload.opt("volume") as? Int ?: return null
+            val playing = payload.opt("playing") as? Boolean ?: return null
+            if (position !in 0..604800 || duration !in 0..604800 || volume !in 0..100) return null
+            val controls = when (val list = payload.opt("controls")) {
+                null, JSONObject.NULL -> null
+                is JSONArray -> (0 until minOf(list.length(), 16)).mapNotNull { list.opt(it) as? String }
+                    .filter { it in CONTROLS }.toSet()
+                else -> return null
+            }
+            return MacMediaState(
+                payload.optString("player").take(64), payload.optString("title").take(256),
+                payload.optString("artist").take(256), playing,
+                position, duration, volume, payload.optString("detail").take(256),
+                (payload.opt("artwork") as? String)?.takeIf { it.length <= 21848 },
+                controls,
+            )
+        }
+    }
+}
+
+/** How a link sent with Open on Mac ended. [serial] tells two equal results apart. */
+data class LinkSendResult(val outcome: Outcome, val serial: Long) {
+    enum class Outcome { OPENED, QUEUED, DECLINED, NOT_CONFIRMED, NOT_SENT }
+}
+
+class QuickActions(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val available: (ContinoidFeature) -> Boolean,
+    private val send: (String, JSONObject) -> Boolean,
+    /** The selected Mac understands `action: "open"` (draft links_open_draft1). */
+    private val linksOpenSupported: () -> Boolean = { false },
+    /** [ContinoidFeature] is on for one device, whether or not it is the selected one. */
+    private val availableFor: (ContinoidFeature, String) -> Boolean = { feature, _ -> available(feature) },
+    private val sendTo: (String, String, JSONObject) -> Boolean = { _, kind, payload -> send(kind, payload) },
+    private val linksOpenFor: (String) -> Boolean = { linksOpenSupported() },
+    private val sessionIdFor: (String) -> String? = { null },
+) {
+    data class DirectedLink(val id: String, val deviceId: String, val sessionId: String?, val result: kotlinx.coroutines.CompletableDeferred<LinkSendResult.Outcome>)
+    private val directedLinks = mutableMapOf<String, DirectedLink>()
+
+    /** Each share owns its request and cannot consume another share's reply. */
+    suspend fun sendSharedLink(value: String, deviceId: String, sessionId: String): Pair<LinkSendResult.Outcome, String?> {
+        val url = validatedWebLink(value) ?: return LinkSendResult.Outcome.NOT_SENT to "invalid_link"
+        val id = UUID.randomUUID().toString()
+        val deferred = kotlinx.coroutines.CompletableDeferred<LinkSendResult.Outcome>()
+        synchronized(this) {
+            if (!availableFor(ContinoidFeature.LINKS, deviceId) || sessionIdFor(deviceId) != sessionId)
+                return LinkSendResult.Outcome.NOT_SENT to "unavailable"
+            directedLinks[id] = DirectedLink(id, deviceId, sessionId, deferred)
+            sequence += 1
+            if (!sendTo(deviceId, "quick.request", JSONObject().put("version", 1).put("requestId", id)
+                    .put("feature", "links").put("action", if (linksOpenFor(deviceId)) "open" else "offer")
+                    .put("value", url).put("sequence", sequence))) {
+                directedLinks.remove(id)
+                return LinkSendResult.Outcome.NOT_SENT to "unavailable"
+            }
+        }
+        return try {
+            val result = kotlinx.coroutines.withTimeoutOrNull(8_000) { deferred.await() } ?: LinkSendResult.Outcome.NOT_CONFIRMED
+            result to synchronized(this) { directedReasons.remove(id) }
+        } finally { synchronized(this) { directedLinks.remove(id); directedReasons.remove(id) } }
+    }
+    private val directedReasons = mutableMapOf<String, String>()
+    private val mutableLinkResult = MutableStateFlow<LinkSendResult?>(null)
+
+    /** The outcome of the latest link this phone sent, for Open on Mac. */
+    val linkResult = mutableLinkResult.asStateFlow()
+    private var linkSerial = 0L
+    private fun linkResult(outcome: LinkSendResult.Outcome) {
+        linkSerial += 1
+        mutableLinkResult.value = LinkSendResult(outcome, linkSerial)
+    }
+    private val mutableLink = MutableStateFlow<String?>(null)
+    val receivedLink = mutableLink.asStateFlow()
+
+    /** The device the received link came from, when known: Web links must stay on for it. */
+    @Volatile private var linkSender: String? = null
+    private fun linkAllowed(): Boolean = linkSender?.let { availableFor(ContinoidFeature.LINKS, it) } ?: available(ContinoidFeature.LINKS)
+    private val mutableStatus = MutableStateFlow<String?>(null)
+    /** The last request's result, as the snackbar says it (in the phone's language). */
+    val status = mutableStatus.asStateFlow()
+    private val mutableLinkDelivered = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    /** A link reached the selected device and waits there (Activity records it; the snackbar stays quiet). */
+    val linkDelivered = mutableLinkDelivered.asSharedFlow()
+    private val mutableMedia = MutableStateFlow(MacMediaState())
+    val media = mutableMedia.asStateFlow()
+    private val pending = mutableMapOf<String, Pair<String, Job>>()
+    private var sequence = 0L
+
+    @Synchronized fun request(feature: ContinoidFeature, action: String, value: String = "") {
+        if (!available(feature)) { mutableStatus.value = context.getString(R.string.quick_unavailable); return }
+        if (feature.key in pending) return
+        val id = UUID.randomUUID().toString()
+        val expiry = scope.launch {
+            delay(8000)
+            synchronized(this@QuickActions) {
+                if (pending[feature.key]?.first == id) {
+                    pending.remove(feature.key)
+                    mutableStatus.value = context.getString(R.string.quick_not_confirmed)
+                    if (feature == ContinoidFeature.LINKS) linkResult(LinkSendResult.Outcome.NOT_CONFIRMED)
+                }
+            }
+        }
+        pending[feature.key] = id to expiry
+        sequence += 1
+        mutableStatus.value = context.getString(R.string.status_sending)
+        if (!send("quick.request", JSONObject().put("version", 1).put("requestId", id)
+                .put("feature", feature.key).put("action", action).put("value", value).put("sequence", sequence))) {
+            pending.remove(feature.key)?.second?.cancel()
+            mutableStatus.value = context.getString(R.string.quick_not_sent)
+            if (feature == ContinoidFeature.LINKS) linkResult(LinkSendResult.Outcome.NOT_SENT)
+        }
+    }
+
+    /**
+     * Sends a link to the selected Mac. With [open] (Open on Mac) and a Mac that understands it,
+     * the request asks the Mac to open it right away; the Mac's own setting decides, and otherwise
+     * queues it like any link.
+     */
+    fun sendLink(value: String, open: Boolean = false) {
+        val url = validatedWebLink(value)
+        if (url == null) {
+            mutableStatus.value = context.getString(R.string.quick_invalid_link)
+            if (open) linkResult(LinkSendResult.Outcome.NOT_SENT)
+            return
+        }
+        if (open && (!available(ContinoidFeature.LINKS) || ContinoidFeature.LINKS.key in pending)) linkResult(LinkSendResult.Outcome.NOT_SENT)
+        request(ContinoidFeature.LINKS, if (open && linksOpenSupported()) "open" else "offer", url)
+    }
+
+    /**
+     * A message from [sender] (null: the selected device). A link offer is checked against the sender's own
+     * Web links setting, and [reply] answers on the sender's session.
+     */
+    @Synchronized fun receive(kind: String, payload: JSONObject, sender: String? = null, reply: (String, JSONObject) -> Boolean = send) {
+        if (payload.opt("version") != 1) return
+        when (kind) {
+            "quick.request" -> {
+                val id = payload.optString("requestId")
+                if (runCatching { UUID.fromString(id) }.isFailure) return
+                val link = validatedWebLink(payload.optString("value"))
+                val linksOn = if (sender != null) availableFor(ContinoidFeature.LINKS, sender) else available(ContinoidFeature.LINKS)
+                val accepted = linksOn && payload.optString("feature") == "links" &&
+                    payload.optString("action") == "offer" && link != null && mutableLink.value == null
+                if (accepted) {
+                    mutableLink.value = link
+                    linkSender = sender
+                }
+                reply("quick.result", JSONObject().put("version", 1).put("requestId", id).put("feature", "links")
+                    .put("accepted", accepted))
+            }
+            "quick.result" -> {
+                val directed = directedLinks[payload.optString("requestId")]
+                if (directed != null) {
+                    if (sender != directed.deviceId || sessionIdFor(directed.deviceId) != directed.sessionId || payload.optString("feature") != "links") return
+                    val accepted = payload.opt("accepted") == true
+                    directedReasons[directed.id] = payload.optString("reason")
+                    directed.result.complete(when {
+                        accepted && payload.opt("opened") == true -> LinkSendResult.Outcome.OPENED
+                        accepted -> LinkSendResult.Outcome.QUEUED
+                        else -> LinkSendResult.Outcome.DECLINED
+                    })
+                    return
+                }
+                val feature = payload.optString("feature")
+                if (pending[feature]?.first != payload.optString("requestId")) return
+                pending.remove(feature)?.second?.cancel()
+                val accepted = payload.opt("accepted") == true
+                val opened = feature == "links" && accepted && payload.opt("opened") == true
+                if (feature == "links") {
+                    linkResult(
+                        when {
+                            opened -> LinkSendResult.Outcome.OPENED
+                            accepted -> LinkSendResult.Outcome.QUEUED
+                            else -> LinkSendResult.Outcome.DECLINED
+                        },
+                    )
+                }
+                if (accepted && !opened && feature == "links") mutableLinkDelivered.tryEmit(Unit)
+                mutableStatus.value = context.getString(
+                    if (accepted) {
+                        if (opened) R.string.quick_link_opened
+                        else if (feature == "links") R.string.quick_link_delivered else R.string.quick_media_done
+                    } else if (feature == "media") R.string.quick_media_failed
+                    else R.string.quick_link_declined,
+                )
+            }
+            "media.state" -> {
+                if (!available(ContinoidFeature.MEDIA)) return
+                mutableMedia.value = MacMediaState.parse(payload) ?: return
+            }
+        }
+    }
+
+    fun openLink() {
+        val link = mutableLink.value?.let(::validatedWebLink) ?: return
+        if (!linkAllowed()) { dismissLink(); return }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onSuccess { mutableLink.value = null }
+            .onFailure { mutableStatus.value = context.getString(R.string.quick_no_browser) }
+    }
+    fun dismissLink() { mutableLink.value = null }
+    @Synchronized fun policyChanged() {
+        if (!linkAllowed()) mutableLink.value = null
+        if (!available(ContinoidFeature.MEDIA)) mutableMedia.value = MacMediaState()
+        pending.entries.removeAll { (feature, operation) ->
+            val disabled = ContinoidFeature.entries.find { it.key == feature }?.let { !available(it) } ?: true
+            if (disabled) { operation.second.cancel(); mutableStatus.value = null }
+            disabled
+        }
+    }
+    /** The selected device changed: pending requests end, and its own media state (if known) shows. */
+    @Synchronized fun targetChanged(media: JSONObject?) {
+        pending.values.forEach { it.second.cancel() }; pending.clear()
+        mutableMedia.value = MacMediaState()
+        media?.let { receive("media.state", it) }
+    }
+    @Synchronized fun reset() {
+        pending.values.forEach { it.second.cancel() }; pending.clear()
+        mutableLink.value = null; mutableMedia.value = MacMediaState(); mutableStatus.value = null
+    }
+}

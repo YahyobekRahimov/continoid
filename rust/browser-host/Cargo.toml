@@ -1,0 +1,21 @@
+[package]
+name = "continoid-browser-host"
+description = "The native messaging helper that connects Continoid's browser extension to the Continoid app (docs/browser-extensions.md)"
+edition.workspace = true
+license.workspace = true
+version = "1.0.0"
+
+[lib]
+name = "continoid_browser_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "continoid-browser-host"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

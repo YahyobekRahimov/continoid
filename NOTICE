@@ -1,0 +1,50 @@
+Continoid
+
+Copyright (C) 2026 Continoid contributors
+
+Continoid is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License, version 3, as published by the Free Software Foundation
+(AGPL-3.0-only). It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. The full
+terms are in LICENSE and at https://www.gnu.org/licenses/agpl-3.0.txt.
+
+The AGPL's section 13 covers running a modified Continoid as a network service as well as shipping
+it: people who use it over a network are entitled to its source.
+
+Portions of Continoid include code derived from Bridgey (MIT License, Copyright (c) 2026 Bridgey
+contributors). That permission notice is preserved in licences/BRIDGEY-MIT-LICENSE.txt and applies
+solely to the portions received under it; it does not loosen the AGPL-3.0-only terms for Continoid
+as a whole.
+
+On-device code model (Codes from messages > On this Mac)
+
+Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
+
+The optional code model is a Model Derivative of Gemma 3 270M (gemma-3-270m-it) by Google LLC.
+The weights were fine-tuned with LoRA on synthetic text messages to find one-time codes, merged
+with the adapter, and converted and quantised to GGUF (Q4_K_M). Continoid updates the filename
+and metadata of the GGUF file. Google does not endorse the derivative.
+
+Use of the model is subject to the use restrictions in Section 3.2 of the Gemma Terms of Use,
+including the Gemma Prohibited Use Policy (ai.google.dev/gemma/prohibited_use_policy). The code
+model terms (licences/CODE-MODEL-TERMS.txt) make them a condition of using the model. Copies of
+the Gemma Terms of Use and the Prohibited Use Policy are in licences/ and in the app under
+Settings > About > Licences.
+
+llama.cpp
+
+The on-device model runner uses llama.cpp and ggml (release b11899), MIT License, Copyright (c)
+2023-2026 The ggml authors. See licences/LLAMA-CPP-LICENSE.txt.
+
+libwebp
+
+Continoid encodes WebP copies for "Before sending" and phone thumbnails on the Mac with libwebp
+1.4.0, unmodified, BSD-3-Clause License, Copyright (c) 2010 Google Inc. See
+licences/LIBWEBP-LICENSE.txt.
+
+Send preview sample photo
+
+The sample photo in Settings > Files > Before sending is "Mahabalipuram Landscape, India" by
+Vyacheslav Argenberg (https://commons.wikimedia.org/wiki/File:Mahabalipuram_Landscape,_India.jpg),
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), scaled to 2400 px. See
+licences/SEND-PREVIEW-SAMPLE.txt.

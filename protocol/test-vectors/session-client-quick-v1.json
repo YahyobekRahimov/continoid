@@ -1,0 +1,74 @@
+{
+  "description": "A protocol 2 session between two Continoid session clients (rust/client), recorded on the wire after the first pairing. The responder sends what a phone sends: quick.request with links action open and with media action seek. The initiator (the Windows side) answers with quick.result (opened right away; the seek done), sends media.state and a quick.request with links action offer, which the responder answers. Heartbeats are left out. prk and sessionKey come from the test key log. Re-encoded for the Continoid protocol namespace.",
+  "frames": [
+    {
+      "from": "initiator",
+      "line": "{\"commitment\":\"CT8GA26lAmujUPIYi8kOM+WE0fpM9AOI7YNbUR/CwNo=\",\"deviceId\":\"6b75e96a-13f8-43eb-923e-5981733fd4cb\",\"deviceName\":\"Vector PC\",\"kind\":\"pairing.offer\",\"protocolVersion\":2,\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"deviceId\":\"aa09b473-224b-4a7b-a8a4-40b5047cf2a2\",\"deviceName\":\"Vector phone\",\"kind\":\"pairing.answer\",\"protocolVersion\":2,\"publicKey\":\"BLx02UpEMVvv3nP0qUjbnnZvCINKt59eMvWh3MhNjoUNWflH3zHjBjCf9Hvo0ZIQs15SdwuHafgdb8tZZ0x3eKs=\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"kind\":\"pairing.reveal\",\"publicKey\":\"BOax3q4HU+msm/NlCA3H2Tpgx9JMu+8f2JWIndT/M0tKfLkD0s6YRsookLo0ezUIcctKn+m/BTXdAZyVN+XlQDM=\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"deviceId\":\"6b75e96a-13f8-43eb-923e-5981733fd4cb\",\"identityKey\":\"BBSibUFCatU+34AEUkUwDWaKX0hzz+ozyy5y9EkUhyookM/6e9RiBgAJKia/qnMvDdUiu2cmzGpI4CULbhEBlkM=\",\"kind\":\"pairing.confirm\",\"proof\":\"97EUIOVezRFfAUWewAgsTg19bD+HktZh4It0KWZe7n4=\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"signature\":\"MEUCIQC+Mh2lVALfjzMZLJEiwZGiTVCOXnuxwyURmp3/dofGIAIgZldk3Tn4le0oYAB9igx+Wcz8x2BAHn6DUri1/w3xoQY=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"deviceId\":\"aa09b473-224b-4a7b-a8a4-40b5047cf2a2\",\"identityKey\":\"BKa/XEir9Jae/WNGgiRskl4Q6OfW2iDtTVQsMUiOGAT0oH67MAU/ov2SCVIMb7QUMF+TUaDT7IQ5HGvjq1FMAzQ=\",\"kind\":\"pairing.confirm\",\"proof\":\"IrPwVYrppOcxQpC24C9CkfwWX0pYRI7Mh1+dOPqF9Mg=\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"signature\":\"MEUCIQCDjvGb+QBfWcIEiQvaDaRqiE2bsnNArErP3KJr56EDzwIgIQu2N0jxTgyfDM7Cr4ematO0fGPGaxFYFX5eOmxIl/Y=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"qK8i8DnKsIjsWkunrEdxLy9x8WCx6jFB1gau0zG3YlWf+4BHFKX2Uwipg12bbxoPzRWs4430Dlq9TMmDd2mwSTMGmT1sXIis358xPNzZYvnPY0Mxq5OTsVAlFKTS7eSNmqnW5/Gi28ZaUq2QXdbCdSSjBfN5ZU7duPfjN+ovUp8n+1sRRCAP9x+69Lc5eVRRxiElkLIVycQPW5zKFhGFm3MqDeFK3FFWSlylBZVLpXT+U/6q99FGqP0km/fXfo36WRSS+55E5xDx15nwKj3mnw==\",\"kind\":\"features.update\",\"messageId\":\"47fea553-2dad-4884-8a1d-f7eff5d5158a\",\"nonce\":\"izO82pUAIE3z047s\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"5U6+5Jd1+dcwo9UmtAPTmeY/4QDyHRXJiVXvTGfejqc=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"B2r1XrcTomyjdigpcTNxzBz3zdASN59K1kKrDUYHMJ6+oppvH7Polh+RE11OLZi+IsJkeCzxnNyq0hLUsAZAF9m0ua6+F5tLfxwlnXxCtSUaUfEF8C1EzAWNPe6R8O/wL3Hc5fPAygUpUk40fuidz27eIs/Jg195ABsfuBnGF68+gR1itfT2cGgDxhuo1aEETNkSki1rbxMsTBXe0K82xefc0J+etRL/Wlm2GiLigliwYVPrUrZ/4xxl5VcwWzyn95nY/ZfMPm9BSPHvWFUTKOELb5OTgchLxsxTlYCpgIvjszvQXM1MLUk=\",\"kind\":\"features.update\",\"messageId\":\"526122eb-00ba-4c69-bec9-b6703a74ab29\",\"nonce\":\"ktncZ8LseWjI+qKT\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"Fov4TAmFhCbXXiL7MI+vXMgXeH9od3n4z+T/RYtBu64=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"kub7eAsMJTDEkQAciVBsuIkwhRy+18i3awku+fseMhMt2/5MPm9mKBewjZorTkkv3RdhYBFdx7KHaNkt+r4SJDIwchDqY2tBrzYWk53qq0i9XE2ZbQu8r4UfbGooHvmHTD73/aI1UT0MHUdmFldefa5w/mEAK7/zJ6pW27tO0K39B0txpQnR08KQK8EYseApRmBRfhpWdckaY6VceWIn40WeJ1mTaFMcbhTUa+rjpg==\",\"kind\":\"media.state\",\"messageId\":\"3e6b2756-7a17-49fe-9e4b-545921e93e94\",\"nonce\":\"3oLuv+OLDt/nq6Yx\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"8vcyo2SEBy6Ck0DcGr19zK+9yGkveHo5e1klLWELHv4=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"llq4FomNKr3s0TNnSJMcUjNSS9gcUCp5iqXxDQ3H+EYiLv2dUmfuDwlPcjEb4FX5mxnNzLBG1UnWRCCVOXLjGJqikQa7aZucP/8rt4ceH4Q1uFNCNk5/X6ILOJTlZmbBAeH51w9A3J5yLWY2gRG1Q18z4YbMK7y7nUz0Ckounhaa4XMAOFrHrFh3/kB7rTwOD38GVgh2obIr4cZAjWbQt9znydH4agVKowYUIKOgNg==\",\"kind\":\"media.state\",\"messageId\":\"1e9f1498-7613-4764-8dce-0a7d7df8e7a1\",\"nonce\":\"GYUR0r0FH0ApOr0k\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"Sqemh5MN0VvQNgo204xhsdb2t69EaDTpHzMji966whc=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"yL4A15Yzbu5pG7i5zM5KuGC9fT9YsMXhQU3n/RGBBy4HsNLQF3wZBZMK/iEk3ZP80tNJlScuFFoOWiAlMpW/DlirZL2Lvpvt7+2AuZCg/xNyhdf/IexJTNFaPPc2Qm1KUpxp0nbIa6ZzmmKykTQmA52WeLKbI1UOPfz1V5qykAF6zEzihM83WgjJa1kUyuXg9xvgaammznK5DGqKDQpRmTrHCm2S\",\"kind\":\"quick.request\",\"messageId\":\"44ddfe6e-c7d7-411e-87ba-3b7c263ca11b\",\"nonce\":\"YCM1ZSKbiKz3DQzQ\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"wy5T9caZU9+KbSZymJ65mM+iICQ19yeOqhqMoPIOzO8=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"O+b8sDOwKx0yQ72D79C6OcsNimERpPUrItF3VJcoUYCmA8JLdqgGoSeg7SKzm3pAsozCEktG6tDgvTb+9UpGtBYnvwkTO3SFaZgF1h+TQHZ6lmkBD55BOAQgjMLZCfWMjCmLQpcW9njmYvAOk6illYPSoSRE96T38f9u+yTCLBOsN0CbkwoTFUsppWrHh6+NbtIKWgrs03/iIBzLOnA82aTDmAb0du0Z5+1S3z4c3YJxBMFHIpQLpCcRtEESHlmvxeattSxi34zGRvgJhT3UKEPJPwOE\",\"kind\":\"media.state\",\"messageId\":\"ffb782cb-e405-4f9a-ae2e-03384ba0e46e\",\"nonce\":\"+46XINwi3SYKNczX\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"OYXLMMEoGi0KiXmVvd9bKjMNFhaA33V49kLVZGSZH2Y=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"wsvg9nNoe5keAUiuga58Fxv9JIa8bU1brqI9FfwQU55DrKpgbjNzIXO4A/VMGo7HmjBFEsfKEMUhXpitkXtm+vGGxr4nL0wwz7H0FTO6NNZad6S4vkxMUFaBeAyo/nacKrljkwg0iERckdlc80fxLWWZBwzWAn0B4Lh5GBUKdmH2mPNOdCcfuSoQy6Tk\",\"kind\":\"quick.request\",\"messageId\":\"506e3e04-9d56-4a09-8cd4-12da808d1fd3\",\"nonce\":\"tYfXGGClbIqqtwW1\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"ArfNa8mf6foFip1PM34JBnpXkHj43TOgQwFx8yYv2Vc=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"Gey/atwH2fExKn/7ppPV7iLn8MNsCG8bCdFLzCyUxV2C3uWSYtsjBGbs4Y5vCeAAvVeiw+D3KquAJCz+cNkrM8/3bPO4JakOX34QmTY0ExJhYr0AaYRDjszGx1VLDBu/7KtE9fzmD4n47cS0wPL2HCbkD6TUKLEfKP9bn6f68eQ=\",\"kind\":\"quick.result\",\"messageId\":\"6c4dec0f-37a0-492d-8d33-1d1a9b4be0fb\",\"nonce\":\"SCi3XNvx8x0BQlzB\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"U6OD8QRxf+R59RS3jyu4QeEHMRYAliwRZQg0tLN/yPE=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"gZVAqypxhfBY3acuOO8Z4W8JtnlwZnOQcSVn2FdAT/CsT2rmxagb4QZyEI3lPQL0IOOXuoCljs2O5JvbPjFAVNyf3BE8053CR6YyvUu46jZAuN2msQxBfTehsDew7jbIYbgqTfB66vHSw4k97PIIbe+l\",\"kind\":\"quick.result\",\"messageId\":\"0ebb025a-7748-41fc-a85f-a0543720ee4f\",\"nonce\":\"i4FAd8a32JXHzhUf\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"/kcUbv6ZLSM9eE45APX1hRFOq/Scv1IX4ix9qwnB/tM=\"}"
+    },
+    {
+      "from": "initiator",
+      "line": "{\"ciphertext\":\"Mk9aht76yK3/sPl7YbisGBaAavV2+xobWiHMlWSajMeGNZu7nG5oau86pMGKeS57hv2NXumcY8cjRtD/ZbJGGnQg23ZmW2ym0s+GCJbOac+8TbY38MaDB3xMPGBXpkMk0HoK3HPQp3vd0VRUMPf3bQ1BTFn4oW6HpqO7F9r3NCR9UFY2Lx6M84BNJdkRHt5Osq7NLIycrXoxxnMmm51xpgiLilWHj4IWU/UQvkHlxr39zxqbCRVuT/qBSA==\",\"kind\":\"quick.request\",\"messageId\":\"9355cd27-21ff-4f9d-b492-75fa7aee17af\",\"nonce\":\"ayEhHCfAla4N/low\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"TDDTwbbtoRhfYzVJAizma4+Ak05nHlvktU/8he4hY9I=\"}"
+    },
+    {
+      "from": "responder",
+      "line": "{\"ciphertext\":\"qsiIR7pze2b+yP+CGtoJNvqvDd5xy8D1Gz5jh6bL9HlkniPiLESbwYo8LdF/X+9nET4cI1Zt9pbAdnV8LdBNYk+lAF5yT3cOGR+1xtBfpOLI//XW2j7R4JbGnK5gw1LkYOW8yV4jG+DMsv7ocUL6zr1zS+6ylqByMaVBlXspKG/2\",\"kind\":\"quick.result\",\"messageId\":\"a0b77b15-1cfa-4641-8ed4-2369f53d5963\",\"nonce\":\"ThpDIFrw7MbjJMd7\",\"sessionId\":\"cc966683-55b1-48e8-b7fc-b2e77c41fd98\",\"tag\":\"+B5Yg8Qow4jQMgvjhHX3Hm+jCXQqKAnPNHpnDJhn3dI=\"}"
+    }
+  ],
+  "linkToPhone": "https://github.com/888krishnam/continoid-private",
+  "prk": "jtbNN+/nGB4HaCpnu/npBlnGctDEwQn88j+ZoiUfZs8=",
+  "sessionKey": "qxpNYne9WyVJoa/tVpAUtqjkCS9Wr+1X+zeS1VHUh5w=",
+  "transcript": "continoid-auth-v1",
+  "version": 1
+}

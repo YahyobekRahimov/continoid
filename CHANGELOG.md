@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+- Cleaned up release workflows, Homebrew Cask packaging, and repository configuration for public `continoid` GitHub releases.
+
+## 1.0 (1.0.0)
+
+- **Clipboard:** Automatic Mac-to-phone clipboard sync, one-tap and foreground phone-to-Mac sync, plus images, files, and long text (`clipboard_files_draft1`).
+- **Notifications & codes:** Mirrored phone notifications with inline reply and actions, quiet delivery on inactive Macs, and local one-time code extraction from SMS and supported mail apps.
+- **Calls & texts:** Incoming call card, Calls window with dialer, contacts search, SIM selection, media pause/mute during calls, and SMS conversations on macOS.
+- **Files & browsing:** Resumable file and folder transfers in both directions, Phone files browser with thumbnails, Quick Look, and Send/Tray integration.
+- **Remote control & screen sharing:** Phone touchpad/keyboard/slides remote for Mac, bidirectional screen viewing and unattended control with visible active indicators and instant Stop.
+- **Browser extension:** Manifest V3 extension and native messaging helper for Chrome, Edge, Firefox, Brave, and Arc.
+- **Connect away from home:** Tailscale pairing and optional self-hosted rendezvous + TURN relay support (`rust/core`, `server/`).
+- **Privacy & settings:** Touch ID / Mac password privacy lock, local activity stream, grouped settings with search, and English/Russian localizations.

@@ -1,0 +1,205 @@
+{
+ "format": "continoid.phone-media.v1",
+ "description": "state: media.remote_state payloads as both clients decode them.\ncommand: media.remote_command payloads as the phone decodes them.\nExpected values are normalised: absent optionals null, inactive states carry only active false.\nEdit here, then run: python3 protocol/tools/phone_media_vectors.py",
+ "state": [
+  {
+   "name": "a playing track with every action",
+   "plaintext": {
+    "version": 1,
+    "active": true,
+    "player": "YouTube Music",
+    "title": "Night Drive",
+    "artist": "The Wires",
+    "album": "Signals",
+    "playing": true,
+    "position": 219000,
+    "duration": 254000,
+    "canPlay": true,
+    "canPause": true,
+    "canNext": true,
+    "canPrevious": true
+   },
+   "expect": {
+    "active": true,
+    "player": "YouTube Music",
+    "title": "Night Drive",
+    "artist": "The Wires",
+    "album": "Signals",
+    "playing": true,
+    "position": 219000,
+    "duration": 254000,
+    "canPlay": true,
+    "canPause": true,
+    "canNext": true,
+    "canPrevious": true
+   }
+  },
+  {
+   "name": "a paused track",
+   "plaintext": {
+    "version": 1,
+    "active": true,
+    "player": "YouTube Music",
+    "title": "Night Drive",
+    "artist": "The Wires",
+    "album": "Signals",
+    "playing": false,
+    "position": 0,
+    "duration": 254000,
+    "canPlay": true,
+    "canPause": true,
+    "canNext": true,
+    "canPrevious": true
+   },
+   "expect": {
+    "active": true,
+    "player": "YouTube Music",
+    "title": "Night Drive",
+    "artist": "The Wires",
+    "album": "Signals",
+    "playing": false,
+    "position": 0,
+    "duration": 254000,
+    "canPlay": true,
+    "canPause": true,
+    "canNext": true,
+    "canPrevious": true
+   }
+  },
+  {
+   "name": "a live stream with no artist or length",
+   "plaintext": {
+    "version": 1,
+    "active": true,
+    "player": "Radio",
+    "title": "Live",
+    "artist": "",
+    "album": "",
+    "playing": true,
+    "position": 219000,
+    "duration": 0,
+    "canPlay": true,
+    "canPause": true,
+    "canNext": false,
+    "canPrevious": false
+   },
+   "expect": {
+    "active": true,
+    "player": "Radio",
+    "title": "Live",
+    "artist": "",
+    "album": "",
+    "playing": true,
+    "position": 219000,
+    "duration": 0,
+    "canPlay": true,
+    "canPause": true,
+    "canNext": false,
+    "canPrevious": false
+   }
+  },
+  {
+   "name": "nothing is playing",
+   "plaintext": {
+    "version": 1,
+    "active": false
+   },
+   "expect": {
+    "active": false
+   }
+  },
+  {
+   "name": "unknown version",
+   "plaintextString": "{\"version\":2,\"active\":false}",
+   "expect": "reject"
+  },
+  {
+   "name": "missing active",
+   "plaintextString": "{\"version\":1}",
+   "expect": "reject"
+  },
+  {
+   "name": "blank title",
+   "plaintextString": "{\"version\":1,\"active\":true,\"player\":\"YouTube Music\",\"title\":\"   \",\"artist\":\"The Wires\",\"album\":\"Signals\",\"playing\":true,\"position\":219000,\"duration\":254000,\"canPlay\":true,\"canPause\":true,\"canNext\":true,\"canPrevious\":true}",
+   "expect": "reject"
+  },
+  {
+   "name": "position past the cap",
+   "plaintextString": "{\"version\":1,\"active\":true,\"player\":\"YouTube Music\",\"title\":\"Night Drive\",\"artist\":\"The Wires\",\"album\":\"Signals\",\"playing\":true,\"position\":604800001,\"duration\":254000,\"canPlay\":true,\"canPause\":true,\"canNext\":true,\"canPrevious\":true}",
+   "expect": "reject"
+  },
+  {
+   "name": "duplicate key",
+   "plaintextString": "{\"version\":1,\"version\":1,\"active\":false}",
+   "expect": "reject"
+  }
+ ],
+ "command": [
+  {
+   "name": "play",
+   "plaintext": {
+    "version": 1,
+    "command": "play"
+   },
+   "expect": {
+    "command": "play"
+   }
+  },
+  {
+   "name": "pause",
+   "plaintext": {
+    "version": 1,
+    "command": "pause"
+   },
+   "expect": {
+    "command": "pause"
+   }
+  },
+  {
+   "name": "toggle",
+   "plaintext": {
+    "version": 1,
+    "command": "toggle"
+   },
+   "expect": {
+    "command": "toggle"
+   }
+  },
+  {
+   "name": "next",
+   "plaintext": {
+    "version": 1,
+    "command": "next"
+   },
+   "expect": {
+    "command": "next"
+   }
+  },
+  {
+   "name": "previous",
+   "plaintext": {
+    "version": 1,
+    "command": "previous"
+   },
+   "expect": {
+    "command": "previous"
+   }
+  },
+  {
+   "name": "unknown command",
+   "plaintext": {
+    "version": 1,
+    "command": "seek"
+   },
+   "expect": "reject"
+  },
+  {
+   "name": "unknown version",
+   "plaintext": {
+    "version": 2,
+    "command": "play"
+   },
+   "expect": "reject"
+  }
+ ]
+}

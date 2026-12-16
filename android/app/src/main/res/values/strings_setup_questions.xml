@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Advanced setup as questions. The Mac has the same questions in Setup.strings. -->
+<resources>
+    <!-- Sections -->
+    <string name="setup_section_mac_control">Mac control</string>
+    <string name="setup_section_camera_focus">Camera and Focus</string>
+    <string name="setup_section_quick_actions">Quick actions</string>
+
+    <!-- Start: what brought you here, or type it -->
+    <string name="setup_intro_title">What do you want Continoid for?</string>
+    <string name="setup_intro_body">Pick what brought you here, type it in your own words, or just answer a few short questions.</string>
+    <string name="setup_intro_bundles">What brought you here?</string>
+    <string name="setup_intro_type">Or type what you want</string>
+    <string name="setup_intro_placeholder">For example: my WhatsApp notifications, and sending photos to my Mac</string>
+    <string name="setup_intro_matched">Continoid will set these. Nothing changes until you continue.</string>
+    <string name="setup_intro_nothing">Nothing matched. Try words like notifications, photos, calls or clipboard.</string>
+    <string name="setup_intro_apply">Turn these on and continue</string>
+    <string name="setup_intro_start">Start the questions</string>
+    <string name="setup_bundle_clipboard">Copy on one device, paste on the other.</string>
+    <string name="setup_bundle_notifications">Your phone\'s notifications on your Mac.</string>
+    <string name="setup_bundle_calls">See who\'s calling, and answer on your Mac.</string>
+    <string name="setup_bundle_files">Send files and photos both ways.</string>
+    <string name="setup_bundle_remote">Your phone as a touchpad and slide clicker.</string>
+
+    <!-- Every card -->
+    <plurals name="setup_steps_left">
+        <item quantity="one">%d step left</item>
+        <item quantity="other">%d steps left</item>
+    </plurals>
+    <string name="setup_last_step">Last step</string>
+    <string name="setup_not_now">Not now</string>
+    <string name="setup_more_options">More options</string>
+    <string name="setup_answer_current">Current</string>
+    <string name="setup_leave_action">Leave setup</string>
+
+    <!-- Leave setup? -->
+    <string name="setup_leave_title">Leave setup?</string>
+    <string name="setup_leave_body">Your choices so far are kept.</string>
+    <string name="setup_leave_leave">Leave</string>
+    <string name="setup_leave_stay">Keep going</string>
+
+    <!-- Summary -->
+    <string name="setup_summary_title">Here\'s what\'s on</string>
+    <string name="setup_summary_body">Turn anything off here, or change it later in Settings.</string>
+    <string name="setup_summary_on">Turned on</string>
+    <string name="setup_summary_choices">Your choices</string>
+    <string name="setup_summary_not_allowed">Not allowed</string>
+    <string name="setup_summary_change">Change in Settings</string>
+    <string name="setup_summary_change_for">Change %1$s in Settings</string>
+    <string name="setup_summary_empty">You kept the defaults. Everything can be changed in Settings.</string>
+    <string name="setup_summary_start">Start using Continoid</string>
+
+    <!-- Answers used by many questions -->
+    <string name="setup_a_yes">Yes</string>
+    <string name="setup_a_no">No</string>
+    <string name="setup_a_done">Done</string>
+
+    <!-- Devices -->
+    <string name="setup_q_pair_title">Let\'s connect your Mac</string>
+    <string name="setup_q_pair_context">Open Continoid on your Mac, on the same Wi-Fi. It shows up below.</string>
+    <string name="setup_q_pair_summary">Paired with your Mac</string>
+    <string name="setup_pair_done">Paired with %1$s</string>
+
+    <!-- Clipboard -->
+    <string name="setup_q_clipboard_title">Do you want to copy on one device and paste on the other?</string>
+    <string name="setup_q_clipboard_context">Text and links you copy move between this phone and your Mac.</string>
+    <string name="setup_q_clipboard_summary">Copy and paste between devices</string>
+    <string name="setup_a_clipboard_auto">Yes, automatically</string>
+    <string name="setup_a_clipboard_auto_detail">Copy here, paste there. Nothing to tap.</string>
+    <string name="setup_a_clipboard_tap">Only when I tap Send</string>
+    <string name="setup_a_clipboard_tap_detail">Send what you copied with one tap, from the app or the tile.</string>
+
+    <!-- Notifications -->
+    <string name="setup_q_notification_apps_title">Which apps already have a Mac app you use, like WhatsApp?</string>
+    <string name="setup_q_notification_apps_context">Continoid keeps their notifications on this phone, so they don\'t show up twice on your Mac.</string>
+    <string name="setup_q_notification_apps_summary">Kept on this phone</string>
+    <string name="setup_a_notification_apps_none">None of these</string>
+    <string name="setup_q_codes_title">Do you want codes from text messages shown on your Mac?</string>
+    <string name="setup_q_codes_context">Android hides one-time codes from other apps until this phone is linked to your Mac. Continoid reads them on your Mac.</string>
+    <string name="setup_q_codes_summary">Codes from messages on your Mac</string>
+    <string name="setup_a_codes_yes">Yes, link my Mac</string>
+
+    <!-- Calls -->
+    <string name="setup_q_calls_title">Do you take calls on your Mac?</string>
+    <string name="setup_q_calls_context">See who\'s calling on your Mac, and answer or decline from there.</string>
+    <string name="setup_q_calls_summary">Phone calls on your Mac</string>
+    <string name="setup_a_calls_yes">Yes, answer and decline on my Mac</string>
+    <string name="setup_a_calls_yes_detail">Your Mac can also start calls through this phone.</string>
+    <string name="setup_a_calls_see">Just show who\'s calling</string>
+    <string name="setup_a_calls_see_detail">You answer on this phone.</string>
+
+    <!-- Files -->
+    <string name="setup_q_files_browse_title">Can your Mac look through this phone\'s files and photos?</string>
+    <string name="setup_q_files_browse_context">Your Mac can list and download them. You choose if it may change anything.</string>
+    <string name="setup_q_files_browse_summary">Your Mac can browse this phone</string>
+    <string name="setup_a_files_browse_look">Yes, just look</string>
+    <string name="setup_a_files_browse_look_detail">Your Mac sees and downloads, and changes nothing.</string>
+    <string name="setup_a_files_browse_change">Yes, and let it change files</string>
+    <string name="setup_a_files_browse_change_detail">Your Mac may also upload and replace files here.</string>
+
+    <!-- Mac control -->
+    <string name="setup_q_remote_volume_keys_title">Use the volume keys to change slides?</string>
+    <string name="setup_q_remote_volume_keys_context">While the slides remote is open, volume down goes to the next slide and volume up to the previous one.</string>
+    <string name="setup_q_remote_volume_keys_summary">Volume keys change slides</string>
+
+    <!-- Phone camera and Focus -->
+    <string name="setup_q_focus_summary">Do Not Disturb in step</string>
+    <string name="setup_a_focus_both">Yes, both ways</string>
+
+    <!-- Quick actions -->
+
+    <!-- Privacy -->
+
+    <!-- Updates -->
+    <string name="setup_q_updates_summary">Updates</string>
+    <string name="setup_a_updates_steady">Steady</string>
+    <string name="setup_a_updates_early">Early, all devices update automatically</string>
+    <string name="setup_a_updates_newest">Newest every day, all devices update automatically</string>
+    <string name="setup_q_updates_auto_summary">Update all devices automatically</string>
+
+    <!-- General -->
+
+    <!-- Short path: the switches page, the permissions page, the start's preview, Essentials -->
+    <string name="setup_switches_title">Anything else?</string>
+    <string name="setup_switches_context">Turn on what you want. Connect away from home is already on, so your devices stay connected off Wi-Fi.</string>
+    <string name="setup_switches_details">Change details in Settings</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_permissions_title">Allow what these need</string>
+    <string name="setup_permissions_context">Allow them here, or later in Settings. Anything not allowed stays off, and setup goes on.</string>
+    <string name="setup_permissions_needed_for">Needed for: %1$s</string>
+    <string name="setup_permissions_needed_connection">Needed to stay connected while the phone sleeps</string>
+    <string name="setup_status_allowed">Allowed</string>
+    <string name="setup_status_not_yet">Not yet</string>
+    <string name="setup_status_refused">Refused</string>
+    <string name="setup_allow_all">Allow all</string>
+    <string name="setup_intro_on">On</string>
+    <string name="setup_intro_off">Off</string>
+    <string name="setup_done_essentials">On now: pairing, the clipboard when you tap Send, and your phone\'s notifications on your Mac. Turn on more in Settings.</string>
+    <string name="setup_summary_turned_off">Not allowed, so this stays off: %1$s.</string>
+    <string name="setup_q_away_title">Reach your devices away from home?</string>
+    <string name="setup_q_away_context">Devices connect directly when they can, or through a Continoid relay that only sees encrypted data. No account, and you can turn it off at any time.</string>
+    <string name="setup_q_away_summary">Connect away from home</string>
+    <string name="setup_a_not_now">Not now</string>
+    <string name="setup_bundle_away">Your devices stay connected when you leave home.</string>
+    <string name="setup_feature_away_detail">Reach your devices from any network, with no VPN on the phone</string>
+</resources>

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/continoid/continoid/security/advisories/new
+    about: Report privately through a security advisory, not a public issue.
+  - name: Documentation and setup help
+    url: https://github.com/continoid/continoid/blob/main/docs/user-guide.md
+    about: Install steps, pairing and troubleshooting.
