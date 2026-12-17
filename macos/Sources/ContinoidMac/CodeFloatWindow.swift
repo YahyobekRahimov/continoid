@@ -192,6 +192,13 @@ final class CodeFloatWindowController {
         hide(animated: true)
     }
 
+    /// A higher-priority card (the call card) appeared, changed size or went away: keep the top-right
+    /// corner and move below it when they share the same side of the screen.
+    func relayout() {
+        guard let panel, panel.isVisible else { return }
+        position(panel)
+    }
+
     /// The locked, sleeping or switched-out screen: gone at once, no fade.
     func screenWentAway() {
         hide(animated: false)
@@ -277,12 +284,12 @@ final class CodeFloatWindowController {
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let frame = window.frame
         let visible = screen.visibleFrame
-        let left = visible.minX + 16
+        let right = visible.maxX - frame.width - 16
         var top = visible.maxY - 16
-        if let other = avoid(), other.minX < left + frame.width, other.maxX > left {
+        if let other = avoid(), other.minX < right + frame.width, other.maxX > right {
             top = min(top, other.minY - 10)
         }
-        window.setFrameOrigin(NSPoint(x: left, y: max(visible.minY, top - frame.height)))
+        window.setFrameOrigin(NSPoint(x: right, y: max(visible.minY, top - frame.height)))
     }
 
     /// Lock, display sleep, system sleep and a switched-out user session: the card goes with them.

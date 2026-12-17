@@ -617,7 +617,7 @@ final class PairingCoordinator: ObservableObject {
         let controller = CodeFloatWindowController()
         controller.onCopy = { [weak self] reference in self?.copyCode(reference: reference) }
         controller.avoid = { [weak self] in
-            guard let panel = self?.callOverlayWindow.panel, panel.isVisible else { return nil }
+            guard let overlay = self?.callOverlayWindow, overlay.isShowing, let panel = overlay.panel else { return nil }
             return panel.frame
         }
         return controller
@@ -640,11 +640,10 @@ final class PairingCoordinator: ObservableObject {
         }
         controller.avoidMinY = { [weak self] in
             guard let self else { return nil }
-            let panels: [NSPanel?] = [self.callOverlayWindow.panel, self.codeFloat.panel]
-            return panels.compactMap { panel -> CGFloat? in
-                guard let panel, panel.isVisible else { return nil }
-                return panel.frame.minY
-            }.min()
+            var panels: [NSPanel] = []
+            if self.callOverlayWindow.isShowing, let panel = self.callOverlayWindow.panel, panel.isVisible { panels.append(panel) }
+            if self.codeFloat.isShowing, let panel = self.codeFloat.panel, panel.isVisible { panels.append(panel) }
+            return panels.map(\.frame.minY).min()
         }
         return controller
     }()
@@ -5657,7 +5656,8 @@ final class PairingCoordinator: ObservableObject {
             opensConversation: smsReply,
             actions: mirroredBannerActions(payload.actions ?? [], smsReply: smsReply, codeReference: code?.id),
             eventID: payload.eventId,
-            codeCopied: code?.copiedAt != nil
+            codeCopied: code?.copiedAt != nil,
+            codeCopiedAutomatically: code?.copiedAutomatically ?? false
         )
         guard notificationBanners.show(item, alert: alert, sound: notificationSoundsEnabled) else { return }
         let privateContent = isSmsNotification(packageName: payload.packageName, smsDefaultApp: payload.smsDefaultApp) || email
@@ -5780,7 +5780,19 @@ final class PairingCoordinator: ObservableObject {
             recordNotificationHistory(payload, deviceID: deviceID, code: code)
             rememberCode(card)
             sendCodesFound(payload, code: code, channel: channel, sender: sender, to: deviceID)
-            if !late {
+            if late {
+                diagnostics.record(category: "notification", event: "code_late")
+            } else if shouldAutoCopyCode(enabled: settings.codesAutoCopy, screenLocked: macScreenIsLocked(), idleSeconds: macIdleSeconds()) {
+                // Auto-copied: the copied state belongs to the source email/text notification. Do not
+                // float a second Copy code card; close an older one so the newest copied state is the
+                // only thing on screen.
+                if floatedCode != nil {
+                    floatedCode = nil
+                    floatedNotificationIdentifier = nil
+                    codeFloat.dismiss()
+                }
+                copyCode(reference: card.id, automatic: true)
+            } else {
                 floatedCode = card.id
                 floatedNotificationIdentifier = ticket.identifier
                 // The floating card always shows the newest code; it says which older one it replaces.
@@ -5788,11 +5800,6 @@ final class PairingCoordinator: ObservableObject {
                     codeFloat.show(card, seconds: seconds, replaces: replaces.flatMap { liveCodes[$0] }.map { codeReplacesLine($0, now: now) })
                     notificationBanners.relayout()
                 }
-            }
-            if late {
-                diagnostics.record(category: "notification", event: "code_late")
-            } else if shouldAutoCopyCode(enabled: settings.codesAutoCopy, screenLocked: macScreenIsLocked(), idleSeconds: macIdleSeconds()) {
-                copyCode(reference: card.id, automatic: true)
             }
             postNotification(payload, deviceID: deviceID, ticket: ticket, code: liveCodes[card.id] ?? card)
         }
@@ -5858,9 +5865,10 @@ final class PairingCoordinator: ObservableObject {
         copied.copiedAutomatically = automatic
         liveCodes[reference] = copied
         publishCodes()
-        codeFloat.markCopied(reference)
+        // Automatic copy is shown on the source email/text banner, never as a separate Copy card.
+        if !automatic { codeFloat.markCopied(reference) }
+        notificationBanners.markCopied(reference, automatically: automatic)
         diagnostics.record(category: "notification", event: automatic ? "code_copied_auto" : "code_copied")
-        if !automatic { notificationBanners.markCopied(reference) }
     }
 
     /// A panel card's Dismiss: the card goes; the notification, the copy and the code's other uses stay.
@@ -6528,10 +6536,11 @@ final class PairingCoordinator: ObservableObject {
     private func refreshCallOverlay() {
         if let call = activeRemoteCalls.mostRelevantPresented,
            !hiddenCallOverlayIdentities.contains(callOverlayIdentity(call.notificationID, deviceID: call.deviceID)) {
-            callOverlayWindow.show(call, showsPhoneScreen: call.type == "ongoing" && screenAvailable(for: call.deviceID))
+            callOverlayWindow.show(call)
         } else {
             callOverlayWindow.hide()
         }
+        codeFloat.relayout()
         notificationBanners.relayout()
     }
 

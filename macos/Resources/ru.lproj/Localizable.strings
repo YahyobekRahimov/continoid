@@ -771,6 +771,7 @@
 "codes.link.unsupported" = "Обновите Continoid на телефоне, чтобы связать его.";
 "codes.link.unsupported.mac" = "Этот Mac не может работать по Bluetooth так, как нужно. Используйте команду ADB.";
 "codes.notification.copied" = "Код скопирован";
+"codes.notification.copiedAutomatically" = "Код скопирован автоматически";
 "codes.title" = "Коды из сообщений";
 "codes.toggle" = "Показывать коды из SMS";
 "codes.toggle.detail" = "«Код 482913 от HDFC Bank» с кнопкой «Скопировать код». По умолчанию выключено.";

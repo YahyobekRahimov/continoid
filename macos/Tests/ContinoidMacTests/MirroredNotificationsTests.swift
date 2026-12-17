@@ -31,7 +31,38 @@ final class MirroredNotificationsTests: XCTestCase {
 
         let compact = try XCTUnwrap(renderBanner(actions: []))
         let expanded = try XCTUnwrap(renderBanner(actions: actions))
-        XCTAssertEqual(expanded.height - compact.height, 3 * 26 + 2 * 6 + 10)
+        XCTAssertEqual(expanded.height - compact.height, 2 * 26 + 6 + 10)
+    }
+
+    func testThreeEmailActionsShareOneLine() throws {
+        let remoteActions = zip("abc", ["Mark as read", "Archive", "Delete"]).map { token, title in
+            RemoteNotificationActionPayload(actionToken: String(repeating: String(token), count: 64), title: title, allowsReply: false)
+        }
+        let actions = mirroredBannerActions(remoteActions, smsReply: false, codeReference: nil)
+        XCTAssertEqual(actions.map(\.title), ["Mark as read", "Archive", "Delete"])
+        let compact = try XCTUnwrap(renderBanner(actions: []))
+        let expanded = try XCTUnwrap(renderBanner(actions: actions))
+        XCTAssertEqual(expanded.height - compact.height, 26 + 10, "one row of actions")
+    }
+
+    func testAutoCopiedStateIsKeptOnTheSourceBanner() throws {
+        var banner = item(actions: [])
+        banner.codeCopied = true
+        banner.codeCopiedAutomatically = true
+        XCTAssertTrue(banner.codeCopiedAutomatically)
+        XCTAssertTrue(banner == banner)
+        let target = LiveCodeCard(id: "a", code: "482913", sender: "Bank", deviceName: "Phone", receivedAt: Date())
+        let item = NotificationBannerItem(
+            id: "code", deviceID: "phone", notificationID: "n", packageName: "com.google.android.gm",
+            applicationName: "Gmail", title: "Gmail", subtitle: "Bank", body: "Your code is ••••",
+            applicationIconData: nil, isEmail: true, codeReference: target.id, smsThreadID: nil,
+            opensConversation: false, actions: [], eventID: nil,
+            codeCopied: true, codeCopiedAutomatically: true
+        )
+        XCTAssertEqual(item.codeReference, target.id)
+        XCTAssertTrue(item.isEmail)
+        XCTAssertTrue(item.codeCopied)
+        XCTAssertTrue(item.codeCopiedAutomatically)
     }
 
     func testSmsReplyReplacesAndroidInlineReplyAndInvalidActionsAreIgnored() {

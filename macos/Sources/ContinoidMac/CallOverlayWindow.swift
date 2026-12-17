@@ -83,7 +83,8 @@ final class CallOverlayWindowController {
             content.controlStatus = nil
         }
         content.call = call
-        content.showsPhoneScreen = showsPhoneScreen
+        // The call card keeps to call controls; Show Phone Screen lives in the panel's menu.
+        content.showsPhoneScreen = false
         lastCall = call
         let panel = self.panel ?? makePanel()
         fitAndReposition(panel, keepTopEdge: panel.isVisible)
@@ -320,7 +321,7 @@ final class CallOverlayWindowController {
         let frame = window.frame
         let visible = screen.visibleFrame
         window.setFrameOrigin(NSPoint(
-            x: visible.minX + 16,
+            x: visible.maxX - frame.width - 16,
             y: visible.maxY - frame.height - 16
         ))
     }
@@ -441,17 +442,10 @@ struct CallOverlayView: View {
                             }
                         }
                     }
-                } else if !content.showsPhoneScreen {
+                } else {
                     Text(L10n.text("callcard.usePhone", fallback: "Use the phone to control this call."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                }
-
-                if content.showsPhoneScreen {
-                    Button { showPhoneScreen(call.deviceID) } label: {
-                        Label(L10n.text("panel.phoneScreen", fallback: "Show Phone Screen"), systemImage: "iphone")
-                    }
-                    .controlSize(.small)
                 }
 
                 if let status = content.controlStatus {

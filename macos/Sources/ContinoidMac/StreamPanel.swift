@@ -872,9 +872,7 @@ private struct LiveCards: View {
     var body: some View {
         VStack(spacing: 8) {
             if let call = model.call {
-                CallLiveCard(call: call, onAction: actions.callAction,
-                             showPhoneScreen: call.type == "ongoing" && model.screenPhones.contains(call.deviceID)
-                                 ? { actions.showPhoneScreen(call.deviceID) } : nil)
+                CallLiveCard(call: call, onAction: actions.callAction)
                     .id("call")
                     .transition(BrandMotion.arrival(reduce: reduce).animation(BrandMotion.animation(BrandMotion.pop, reduce: reduce)))
             }
@@ -1077,7 +1075,6 @@ private struct LiveCards: View {
 private struct CallLiveCard: View {
     let call: RemoteCallStatus
     let onAction: (RemoteCallAction) -> Void
-    let showPhoneScreen: (() -> Void)?
     @Environment(\.brand) private var c
 
     var body: some View {
@@ -1088,14 +1085,14 @@ private struct CallLiveCard: View {
                          detail: call.caller.isEmpty ? call.applicationName : call.caller,
                          detailLines: 2)
             }
-            if call.actions.isEmpty && showPhoneScreen == nil {
+            if call.actions.isEmpty {
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
                     Text(L10n.text("panel.call.usePhone", fallback: "Use the phone to control this call."))
                         .font(BrandFont.body(12))
                         .foregroundStyle(c.on2)
                 }
-            } else if !call.actions.isEmpty {
+            } else {
                 let rows = splitCallActionRows(call.actions, limit: call.actionsLimit)
                 if rows.count == 1 && rows[0].count == 1 {
                     HStack(spacing: 8) {
@@ -1113,12 +1110,6 @@ private struct CallLiveCard: View {
                         }
                     }
                 }
-            }
-            if let showPhoneScreen {
-                Button(action: showPhoneScreen) {
-                    Label(L10n.text("panel.phoneScreen", fallback: "Show Phone Screen"), systemImage: "iphone")
-                }
-                .controlSize(.small)
             }
         }
         .padding(10)

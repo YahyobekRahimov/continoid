@@ -92,7 +92,7 @@ final class CallOverlayWindowTests: XCTestCase {
         let controller = makeController(system)
         let first = call("Alice", id: "first")
         controller.show(first, showsPhoneScreen: true)
-        XCTAssertTrue(controller.content.showsPhoneScreen)
+        XCTAssertFalse(controller.content.showsPhoneScreen, "call cards only offer call controls")
         controller.showControlStatus("Unavailable", notificationID: "first", deviceID: first.deviceID)
         XCTAssertEqual(controller.content.controlStatus, "Unavailable")
 
@@ -356,6 +356,9 @@ final class CallOverlayWindowTests: XCTestCase {
         ))
         let panel = try XCTUnwrap(controller.panel)
         let compactFrame = panel.frame
+        let visible = try XCTUnwrap(NSScreen.main ?? NSScreen.screens.first).visibleFrame
+        XCTAssertGreaterThan(compactFrame.midX, visible.midX, "the call card sits on the right like the other notifications")
+        XCTAssertEqual(compactFrame.maxX, visible.maxX - 16, accuracy: 1.5)
 
         let sixActions = [
             RemoteCallAction(id: "mute", title: "Mute", role: .mute, isActive: true, isEnabled: true, isAuthoritative: true),

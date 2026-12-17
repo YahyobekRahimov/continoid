@@ -40,6 +40,7 @@ struct NotificationBannerItem: Identifiable, Equatable {
     let actions: [NotificationBannerAction]
     let eventID: String?
     var codeCopied = false
+    var codeCopiedAutomatically = false
 }
 
 // MARK: - Banner view
@@ -98,7 +99,9 @@ struct NotificationBannerView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if item.codeCopied {
-                                Text(L10n.text("codes.notification.copied", fallback: "Code copied"))
+                                Text(item.codeCopiedAutomatically
+                                     ? L10n.text("codes.notification.copiedAutomatically", fallback: "Code copied automatically")
+                                     : L10n.text("codes.notification.copied", fallback: "Code copied"))
                                     .font(BrandFont.body(12))
                                     .foregroundStyle(c.on2)
                             }
@@ -143,27 +146,22 @@ struct NotificationBannerView: View {
                     resetReply()
                 }
             } else if !item.actions.isEmpty {
-                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
-                    ForEach(Array(stride(from: 0, to: item.actions.count, by: 2)), id: \.self) { index in
-                        GridRow {
-                            ForEach(item.actions.dropFirst(index).prefix(2)) { action in
-                                Button(action.title) {
-                                    if action.allowsReply {
-                                        replyingAction = action
-                                        onHover(true)
-                                        onReply()
-                                        DispatchQueue.main.async { replyFocused = true }
-                                    } else {
-                                        onAction(action, nil)
-                                    }
-                                }
-                                .buttonStyle(PillButtonStyle(kind: buttonKind(for: action), height: 26))
-                                .help(action.title)
+                BannerActionFlowLayout(spacing: 8, rowSpacing: 6) {
+                    ForEach(item.actions) { action in
+                        Button(action.title) {
+                            if action.allowsReply {
+                                replyingAction = action
+                                onHover(true)
+                                onReply()
+                                DispatchQueue.main.async { replyFocused = true }
+                            } else {
+                                onAction(action, nil)
                             }
                         }
+                        .buttonStyle(PillButtonStyle(kind: buttonKind(for: action), height: 26))
+                        .help(action.title)
                     }
                 }
-                .padding(.leading, 49)
             }
         }
         .padding(.horizontal, 14)
@@ -199,6 +197,71 @@ struct NotificationBannerView: View {
     private func buttonKind(for action: NotificationBannerAction) -> PillKind {
         if case .copyCode = action.kind { return .tonal }
         return .neutral
+    }
+}
+
+/// Lays banner actions out in rows: three email actions fit on one line across the full banner
+/// width, while a longer list wraps cleanly instead of leaving a ragged half-column.
+struct BannerActionFlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var rowSpacing: CGFloat = 6
+
+    private struct Row {
+        var indices: [Int] = []
+        var widths: [CGFloat] = []
+        var height: CGFloat = 0
+    }
+
+    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
+        var result: [Row] = []
+        var current = Row()
+        var used: CGFloat = 0
+        for index in subviews.indices {
+            let ideal = subviews[index].sizeThatFits(.unspecified)
+            let itemWidth = width.isFinite ? min(ideal.width, width) : ideal.width
+            let needed = current.indices.isEmpty ? itemWidth : used + spacing + itemWidth
+            if !current.indices.isEmpty && needed > width {
+                result.append(current)
+                current = Row()
+                used = 0
+            }
+            used = current.indices.isEmpty ? itemWidth : used + spacing + itemWidth
+            current.indices.append(index)
+            current.widths.append(itemWidth)
+            current.height = max(current.height, ideal.height)
+        }
+        if !current.indices.isEmpty { result.append(current) }
+        return result
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let proposed = proposal.width ?? .infinity
+        let width = proposed.isFinite ? proposed : 10_000
+        let rows = rows(for: subviews, width: width)
+        let height = rows.reduce(0) { $0 + $1.height } + CGFloat(max(0, rows.count - 1)) * rowSpacing
+        let naturalWidth = rows.map { row in
+            row.widths.reduce(0, +) + CGFloat(max(0, row.widths.count - 1)) * spacing
+        }.max() ?? 0
+        return CGSize(width: proposed.isFinite ? proposed : naturalWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(for: subviews, width: bounds.width) {
+            let gaps = CGFloat(max(0, row.indices.count - 1)) * spacing
+            let natural = row.widths.reduce(0, +) + gaps
+            let extra = max(0, bounds.width - natural) / CGFloat(max(1, row.indices.count))
+            var x = bounds.minX
+            for (position, index) in row.indices.enumerated() {
+                let itemWidth = row.widths[position] + extra
+                subviews[index].place(
+                    at: CGPoint(x: x, y: y), anchor: .topLeading,
+                    proposal: ProposedViewSize(width: itemWidth, height: row.height)
+                )
+                x += itemWidth + spacing
+            }
+            y += row.height + rowSpacing
+        }
     }
 }
 
@@ -323,10 +386,11 @@ final class NotificationBannerWindowController {
         layoutStack()
     }
 
-    func markCopied(_ reference: String) {
+    func markCopied(_ reference: String, automatically: Bool = false) {
         guard let entry = entries.first(where: { $0.item.codeReference == reference }) else { return }
         var item = entry.item
         item.codeCopied = true
+        item.codeCopiedAutomatically = automatically
         show(item, alert: false)
     }
 

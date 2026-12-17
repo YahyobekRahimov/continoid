@@ -771,6 +771,7 @@
 "codes.link.unsupported" = "Update Continoid on the phone to link it.";
 "codes.link.unsupported.mac" = "This Mac cannot advertise over Bluetooth. Use the ADB command instead.";
 "codes.notification.copied" = "Code copied";
+"codes.notification.copiedAutomatically" = "Code copied automatically";
 "codes.title" = "Codes from messages";
 "codes.toggle" = "Show codes from text messages";
 "codes.toggle.detail" = "“Code 482913 from HDFC Bank” with a Copy button. Off by default.";

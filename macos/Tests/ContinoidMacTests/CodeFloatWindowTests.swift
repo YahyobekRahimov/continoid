@@ -161,7 +161,8 @@ final class CodeFloatWindowTests: XCTestCase {
         XCTAssertLessThan(panel.level, callOverlayWindowLevel, "below the call card")
         XCTAssertTrue(panel.collectionBehavior.contains(.canJoinAllSpaces))
         let visible = try XCTUnwrap(NSScreen.main ?? NSScreen.screens.first).visibleFrame
-        XCTAssertLessThan(panel.frame.midX, visible.midX, "left half")
+        XCTAssertGreaterThan(panel.frame.midX, visible.midX, "right half, like the notification banners")
+        XCTAssertEqual(panel.frame.maxX, visible.maxX - 16, accuracy: 1.5, "aligned to the top-right margin")
         XCTAssertGreaterThan(panel.frame.midY, visible.midY, "top half")
     }
 
