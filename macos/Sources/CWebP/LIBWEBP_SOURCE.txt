@@ -3,4 +3,6 @@ https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1
 sha256 61f873ec69e3be1b99535634340d5bde750b2e4447caa1db9f61be3fd49ab1e5
 Kept unmodified: src/{dec,dsp,enc,utils,webp} and sharpyuv, without the x86, MIPS and MSA files
 (the Mac builds arm64 with NEON) and without the build files. include/webp holds copies of
-encode.h and types.h as the public headers for SwiftPM. Used only to encode WebP before sending.
+encode.h and types.h as the public headers for SwiftPM. src/webp/config.h is added for SwiftPM:
+it enables NEON on arm64 and keeps other architectures on the portable C paths since the x86
+SIMD sources are omitted. Used only to encode WebP before sending.

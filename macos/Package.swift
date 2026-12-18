@@ -19,9 +19,11 @@ let package = Package(
         .executableTarget(name: "CallMediaTapProbe", dependencies: ["CCallMediaTap"],
                           path: "Tests/NativeFixtures/CallMediaTapProbe"),
         // Official BLAKE3 C code, release 1.8.7, unmodified (CC0-1.0 or Apache-2.0). NEON on arm64.
+        // SwiftPM compiles every C source for the active architecture, so blake3_neon.c is included
+        // through blake3_neon_guard.c and only built on arm64 (never on x86_64/Rosetta).
         .target(
             name: "CBlake3",
-            exclude: ["LICENSE_CC0", "LICENSE_A2", "BLAKE3_SOURCE.txt"],
+            exclude: ["LICENSE_CC0", "LICENSE_A2", "BLAKE3_SOURCE.txt", "blake3_neon.c"],
             publicHeadersPath: "include",
             cSettings: [
                 .define("BLAKE3_NO_SSE2"), .define("BLAKE3_NO_SSE41"),
@@ -29,11 +31,13 @@ let package = Package(
             ]
         ),
         // libwebp 1.4.0 (BSD-3-Clause), unmodified: WebP encoding for Settings > Files > Before sending.
+        // HAVE_CONFIG_H enables src/webp/config.h (NEON on arm64, portable C elsewhere) because
+        // the vendored subset omits libwebp's x86 SIMD files.
         .target(
             name: "CWebP",
             exclude: ["COPYING", "PATENTS", "LIBWEBP_SOURCE.txt"],
             publicHeadersPath: "include",
-            cSettings: [.headerSearchPath("."), .define("WEBP_USE_THREAD"), .unsafeFlags(["-w", "-O2"])]
+            cSettings: [.headerSearchPath("."), .define("HAVE_CONFIG_H"), .define("WEBP_USE_THREAD"), .unsafeFlags(["-w", "-O2"])]
         ),
         // llama.cpp release b11899 (MIT): the Apple framework, with Metal, that runs the on-device
         // code model (Codes from messages > On this Mac). build-app.sh embeds and signs it.
