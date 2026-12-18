@@ -17,10 +17,17 @@ jobs:
           java-version: "17"
           cache: gradle
       - uses: gradle/actions/setup-gradle@v5
-      - name: Restore Android signing key
+      - name: Restore and validate Android signing key
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/continoid-release.jks"
+          CONTINOID_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          CONTINOID_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CONTINOID_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/continoid-release.jks"
+          java scripts/continoid/AndroidSigningCheck.java "$RUNNER_TEMP/continoid-release.jks" >> "$GITHUB_OUTPUT"
       - name: Rust for the Connect anywhere core
         run: sh scripts/continoid/rust-toolchain.sh android
       - run: chmod +x android/gradlew
@@ -30,7 +37,7 @@ jobs:
           CONTINOID_ANDROID_KEYSTORE: ${{ runner.temp }}/continoid-release.jks
           CONTINOID_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           CONTINOID_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          CONTINOID_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CONTINOID_ANDROID_KEY_PASSWORD: ${{ steps.signing.outputs.key_password_source == 'store' && secrets.ANDROID_STORE_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease :app:testDebugUnitTest
       - name: Verify APK signature
         run: |
