@@ -85,6 +85,30 @@ static OSStatus noPhysicalSubdevices(AudioObjectID aggregate) {
     if (subdevices != nullptr) CFRelease(subdevices);
     return empty ? noErr : kAudioHardwareUnsupportedOperationError;
 }
+// processRestoreEnabled is declared in the macOS 26 SDK; older SDKs still need
+// to compile this file. KVC reaches the same property at runtime on macOS 26
+// without a compile-time declaration.
+static bool tapRestoresProcesses(CATapDescription *description) {
+    if (@available(macOS 26.0, *)) {
+#if defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+        return description.processRestoreEnabled;
+#else
+        return [[description valueForKey:@"processRestoreEnabled"] boolValue];
+#endif
+    }
+    return false;
+}
+
+static void disableTapProcessRestore(CATapDescription *description) {
+    if (@available(macOS 26.0, *)) {
+#if defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+        description.processRestoreEnabled = NO;
+#else
+        [description setValue:@NO forKey:@"processRestoreEnabled"];
+#endif
+    }
+}
+
 static OSStatus confirmReaderMute(ContinoidCallTap *tap) {
     if (@available(macOS 14.2, *)) {
         bool present = false;
@@ -99,7 +123,7 @@ static OSStatus confirmReaderMute(ContinoidCallTap *tap) {
         if (description == nil || ![description.UUID isEqual:tap->uuid] ||
             description.processes.count != 1 || description.processes.firstObject.unsignedIntValue != tap->process ||
             description.exclusive || !description.privateTap) return kAudioHardwareBadObjectError;
-        if (@available(macOS 26.0, *)) if (description.processRestoreEnabled) return kAudioHardwareIllegalOperationError;
+        if (tapRestoresProcesses(description)) return kAudioHardwareIllegalOperationError;
         return description.muteBehavior == CATapMutedWhenTapped ? noErr : kAudioHardwareNotReadyError;
     }
     return kAudioHardwareUnsupportedOperationError;
@@ -122,7 +146,7 @@ ContinoidCallTap *ContinoidCallTapPrepare(AudioObjectID process, CFStringRef uui
         // Native description writes can fail/hang in the TCC path. Configure this once:
         // the public contract leaves playback audible whenever no reader is active.
         description.muteBehavior = CATapMutedWhenTapped;
-        if (@available(macOS 26.0, *)) description.processRestoreEnabled = NO;
+        disableTapProcessRestore(description);
         *status = AudioHardwareCreateProcessTap(description, &tap->tap);
         if (*status != noErr || tap->tap == kAudioObjectUnknown) {
             if (*status == noErr) *status = kAudioHardwareUnspecifiedError;

@@ -1206,7 +1206,7 @@ class PairingCoordinator(
     /** Disconnected trusted devices that are not away: the ones periodic discovery restarts are for. */
     private fun recentlyDroppedTrustedIds(): List<String> = disconnectedTrustedIds().filterNot(reconnect::isAway)
 
-    private fun trustedName(id: String): String =
+    private fun knownPeerName(id: String): String =
         trust.trustedDevices.value.firstOrNull { it.id == id }?.name
             ?: lastPeers.firstOrNull { it.deviceIdHint == id }?.deviceNameHint
             ?: "Mac"
@@ -1217,7 +1217,7 @@ class PairingCoordinator(
             runCatching {
                 Socket().apply { connect(InetSocketAddress(address.host, address.port), ReconnectPolicy.CONNECT_TIMEOUT_MILLIS) }
             }.onSuccess { socket ->
-                handle(socket, initiatedLocally = true, peerHint = trustedName(id), dialDeviceId = id)
+                handle(socket, initiatedLocally = true, peerHint = knownPeerName(id), dialDeviceId = id)
             }.onFailure { error ->
                 val reason = socketDropReason(error)
                 ContinoidLogging.i(LogCategory.CONNECTION, "RECONNECT dial failed peer=${id.take(8)} reason=$reason")
@@ -1257,7 +1257,7 @@ class PairingCoordinator(
             runCatching {
                 Socket().apply { connect(InetSocketAddress(address.host, address.port), ReconnectPolicy.CONNECT_TIMEOUT_MILLIS) }
             }.onSuccess { socket ->
-                handle(socket, initiatedLocally = true, peerHint = trustedName(id), dialDeviceId = id, upgradeDial = true)
+                handle(socket, initiatedLocally = true, peerHint = knownPeerName(id), dialDeviceId = id, upgradeDial = true)
             }.onFailure { error ->
                 lanUpgrade.dialEnded(id, upgraded = false, reason = socketDropReason(error))
             }
@@ -1408,7 +1408,7 @@ class PairingCoordinator(
         val missing: Map<String, String>
         synchronized(discoveryLock) {
             if (rediscoverRun != null) return
-            missing = disconnectedTrustedIds().associateWith(::trustedName)
+            missing = disconnectedTrustedIds().associateWith(::knownPeerName)
             val nearbyBefore = lastPeers.mapNotNullTo(HashSet()) { it.deviceIdHint }
             val finish = reconnectClock.schedule(ReconnectPolicy.REDISCOVER_WINDOW_MILLIS) { finishRediscover() }
             rediscoverRun = Triple(missing, nearbyBefore, finish)
@@ -6710,7 +6710,7 @@ class PairingCoordinator(
         }
         if (info.peer?.startsWith(dev.continoid.android.agents.INVITE_PEER_PREFIX) == true) return acceptInviteTunnel(socket, info)
         scope.launch {
-            handle(socket, initiatedLocally = info.quicClient, peerHint = info.peer?.let(::trustedName), tunnel = info)
+            handle(socket, initiatedLocally = info.quicClient, peerHint = info.peer?.let(::knownPeerName), tunnel = info)
         }
     }
 

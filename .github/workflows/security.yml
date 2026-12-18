@@ -47,7 +47,7 @@ jobs:
 
   codeql-macos:
     name: CodeQL macOS
-    runs-on: macos-15
+    runs-on: macos-26
     permissions:
       actions: read
       contents: read
