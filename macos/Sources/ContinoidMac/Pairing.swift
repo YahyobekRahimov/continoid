@@ -825,7 +825,7 @@ final class PairingCoordinator: ObservableObject {
             guard let self else { return }
             let id = deviceID.isEmpty ? self.session?.remoteDeviceID : deviceID
             guard let id else { return }
-            self.recordActivity(kind, deviceID: id, deviceName: self.registry.session(for: id)?.peerName ?? self.trustedName(id))
+            self.recordActivity(kind, deviceID: id, deviceName: self.registry.session(for: id)?.peerName ?? self.knownPeerName(id))
         }
         quickActions.openRightAway = { [weak self] in self?.settings.openLinksRightAway == true }
         macActions.isAllowed = { [weak self] id in self?.isFeatureAvailable(.macActions, for: id) == true }
@@ -5179,7 +5179,7 @@ final class PairingCoordinator: ObservableObject {
                 self?.reconnect.dialEnded(id)
                 return
             }
-            self.dial(host: address.host, port: port, peerName: self.trustedName(id), deviceID: id)
+            self.dial(host: address.host, port: port, peerName: self.knownPeerName(id), deviceID: id)
         }
         reconnect.onEvent = { [weak self] event in self?.recordReconnect(event) }
         reconnect.onChange = { [weak self] in self?.publishReconnectStates() }
@@ -5206,7 +5206,7 @@ final class PairingCoordinator: ObservableObject {
         disconnectedTrustedIDs.filter { !reconnect.isAway($0) }
     }
 
-    private func trustedName(_ id: String) -> String {
+    private func knownPeerName(_ id: String) -> String {
         lastPeers.first { $0.deviceIDHint == id }?.deviceNameHint
             ?? trustRegistry.devices.first { $0.id == id }?.name
             ?? "Android device"
@@ -5306,7 +5306,7 @@ final class PairingCoordinator: ObservableObject {
     func lookForDevices() {
         Task { [weak self] in await self?.refreshTailnet() }
         guard rediscoverRun == nil else { return }
-        let missing = Dictionary(uniqueKeysWithValues: disconnectedTrustedIDs.map { ($0, trustedName($0)) })
+        let missing = Dictionary(uniqueKeysWithValues: disconnectedTrustedIDs.map { ($0, knownPeerName($0)) })
         rediscoverStatusClear?.cancel()
         rediscoverStatus = L10n.text("rediscover.looking", fallback: "Looking for devices\u{2026}")
         ContinoidLog.reconnect.notice("look for devices again disconnected=\(missing.count, privacy: .public)")
@@ -5437,7 +5437,7 @@ final class PairingCoordinator: ObservableObject {
             return
         }
         let connection = NWConnection(host: NWEndpoint.Host("127.0.0.1"), port: port, using: .tcp)
-        let current = Session(connection: connection, peerName: tunnel.peer.map { trustedName($0) } ?? "Android device")
+        let current = Session(connection: connection, peerName: tunnel.peer.map { knownPeerName($0) } ?? "Android device")
         current.tunnel = tunnel
         current.initiatedLocally = tunnel.quicClient
         current.tagSender = deviceID
@@ -5561,7 +5561,7 @@ final class PairingCoordinator: ObservableObject {
                 ContinoidLog.transport.notice("lan upgrade dial peer=\(shortDeviceID(id), privacy: .public) from=\(from, privacy: .public) address=\(addressTag(address.host), privacy: .public) origin=\(address.origin, privacy: .public)")
                 diagnostics.record(category: "transport", event: "lan_upgrade", outcome: "dial", device: id,
                                    detail: "\(from)_\(address.origin)_\(addressTag(address.host))")
-                let session = dial(host: address.host, port: port, peerName: trustedName(id), deviceID: id)
+                let session = dial(host: address.host, port: port, peerName: knownPeerName(id), deviceID: id)
                 session.lanUpgrade = true
             }
         }
@@ -6278,7 +6278,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func intentName(_ id: String) -> String {
-        connectedPhones.first { $0.id == id }?.name ?? trustedName(id)
+        connectedPhones.first { $0.id == id }?.name ?? knownPeerName(id)
     }
 
     func intentBattery(for id: String) -> PhoneBatteryEntity? {
@@ -7201,7 +7201,7 @@ extension PairingCoordinator: FolderSenderHost {
     }
 
     func phoneName(_ phoneID: String) -> String {
-        registry.connections.first { $0.id == phoneID }?.name ?? trustedName(phoneID)
+        registry.connections.first { $0.id == phoneID }?.name ?? knownPeerName(phoneID)
     }
 
     func folderRowChanged(_ row: FileTransferRow) {
@@ -8726,7 +8726,7 @@ extension PairingCoordinator {
 
     private func takeTestCommand(_ name: String) -> String? {
         let url = testControlDirectory.appendingPathComponent(name)
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        guard let text = try? String(contentsOfFile: url.path, encoding: .utf8) else { return nil }
         try? FileManager.default.removeItem(at: url)
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -8773,7 +8773,7 @@ extension PairingCoordinator {
             }
             let parts = target.split(separator: ":")
             if parts.count == 2, let port = UInt16(parts[1]).flatMap(NWEndpoint.Port.init(rawValue:)), let phone = trustedDeviceIDs.first {
-                dial(host: String(parts[0]), port: port, peerName: trustedName(phone), deviceID: phone)
+                dial(host: String(parts[0]), port: port, peerName: knownPeerName(phone), deviceID: phone)
             }
         }
         if takeTestCommand("allow") != nil { armPairing() }

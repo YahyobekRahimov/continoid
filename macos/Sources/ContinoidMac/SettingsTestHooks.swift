@@ -54,7 +54,7 @@ final class SettingsTestHooks {
 
     private func take(_ name: String) -> String? {
         let url = directory.appendingPathComponent(name)
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        guard let text = try? String(contentsOfFile: url.path, encoding: .utf8) else { return nil }
         try? FileManager.default.removeItem(at: url)
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
