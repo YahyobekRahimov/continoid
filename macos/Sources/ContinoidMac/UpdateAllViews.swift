@@ -58,14 +58,14 @@ struct UpdateAllDevicesCard: View {
     var body: some View {
         UpdatesCard {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
                     Text(L10n.text("updateAll.devices", fallback: "Your devices"))
                         .font(BrandFont.body(15, .semibold))
                         .foregroundStyle(c.on)
-                    Text(L10n.text("updateAll.devices.detail", fallback: "This Mac and the phones connected to it. Macs are not connected to each other."))
-                        .font(BrandFont.body(12))
-                        .foregroundStyle(c.on2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    SettingsInfoButton(
+                        title: L10n.text("updateAll.devices", fallback: "Your devices"),
+                        text: L10n.text("updateAll.devices.detail", fallback: "This Mac and the phones connected to it. Macs are not connected to each other.")
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -105,7 +105,7 @@ struct UpdateAllDevicesCard: View {
         case let .update(to, _):
             guard let to else { return UpdateAllText.change(entry) }
             return String(format: L10n.text("updateAll.available", fallback: "%@ available"), UpdateFlowText.shortVersion(to, comparedTo: entry.app ?? ""))
-        case .upToDate: return L10n.text("updateAll.upToDate", fallback: "Up to date")
+        case .upToDate: return UpdateOverviewText.current(entry)
         case let .skipped(reason): return UpdateAllText.skipReason(reason)
         }
     }
@@ -113,9 +113,25 @@ struct UpdateAllDevicesCard: View {
     private func overviewTone(_ entry: UpdatePlanEntry) -> UpdateAllDeviceRow.Tone {
         switch entry.kind {
         case let .update(to, _): to == nil ? .muted : .accent
-        case .upToDate: .good
+        case .upToDate: entry.lastCheckedAt != nil && entry.reportedState == .current ? .good : .muted
         case .skipped: .muted
         }
+    }
+}
+
+enum UpdateOverviewText {
+    static func current(_ entry: UpdatePlanEntry) -> String {
+        if entry.reportedState == .checking {
+            return L10n.text("updateAll.overview.checking", fallback: "Checking for updates…")
+        }
+        if entry.reportedState == .failed {
+            return L10n.text("updateAll.overview.checkFailed", fallback: "Update check failed")
+        }
+        guard let checked = entry.lastCheckedAt else {
+            return L10n.text("updateAll.overview.unchecked", fallback: "Not checked yet")
+        }
+        return String(format: L10n.text("updateAll.overview.checked", fallback: "Up to date · checked %@"),
+                      checked.formatted(date: .abbreviated, time: .shortened))
     }
 }
 

@@ -108,6 +108,21 @@ final class ClipboardHistory: ObservableObject {
         syncWatcher()
     }
 
+    func requestEnabled(_ value: Bool, confirmDeletion: (@MainActor () -> Bool)? = nil) {
+        guard value || items.isEmpty || (confirmDeletion ?? Self.confirmDisable)() else { return }
+        setEnabled(value)
+    }
+
+    private static func confirmDisable() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = L10n.text("clipboardHistory.disable.title", fallback: "Turn off and delete clipboard history?")
+        alert.informativeText = L10n.text("clipboardHistory.disable.detail", fallback: "This permanently deletes the clips saved on this Mac.")
+        let cancel = alert.addButton(withTitle: L10n.text("action.cancel", fallback: "Cancel"))
+        cancel.keyEquivalent = "\r"
+        alert.addButton(withTitle: L10n.text("clipboardHistory.disable.action", fallback: "Turn Off and Delete")).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
     func setEnabled(_ value: Bool) {
         guard enabled != value else { return }
         enabled = value
@@ -219,12 +234,12 @@ enum ClipboardHistoryWindowController {
     static func show(pairing: PairingCoordinator) {
         if controller == nil {
             let view = ClipboardHistoryWindowView(pairing: pairing)
-            let hosting = NSHostingController(rootView: BrandRoot(reduceMotion: false) { view })
+            let hosting = NSHostingController(rootView: BrandRoot(reduceMotion: UserDefaults.standard.bool(forKey: "settings.reduceMotion")) { view })
             let window = NSWindow(contentViewController: hosting)
             window.title = L10n.text("clipboardHistory.title", fallback: "Clipboard history")
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.minSize = NSSize(width: 360, height: 380)
+            window.setFrameAutosaveName("ContinoidClipboardHistoryWindow")
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 560, height: 520))
             window.minSize = NSSize(width: 420, height: 320)
@@ -272,28 +287,30 @@ private struct ClipboardHistoryWindowView: View {
             Divider().overlay(c.ol)
             footer
         }
-        .background(c.bg)
+        .macWindowBackdrop(.underWindowBackground)
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.text("clipboardHistory.title", fallback: "Clipboard history"))
-                .font(BrandFont.heading(17))
-                .foregroundStyle(c.on)
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(c.on2)
-                TextField(L10n.text("clipboardHistory.search", fallback: "Search clips"), text: $query)
-                    .textFieldStyle(.plain)
-                    .font(BrandFont.body(13))
-                    .foregroundStyle(c.on)
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField(L10n.text("clipboardHistory.search", fallback: "Search clips"), text: $query)
+                .textFieldStyle(.plain)
+                .font(BrandFont.body(13))
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.text("settings.search.clear", fallback: "Clear search"))
             }
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(c.s1))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(c.ol, lineWidth: 1))
         }
-        .padding(16)
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
     }
 
     private var list: some View {
@@ -409,7 +426,7 @@ private struct ClipboardHistoryWindowView: View {
                 .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
                 .disabled(history.items.isEmpty)
             }
-            Toggle(ClipboardHistoryText.row, isOn: Binding(get: { history.enabled }, set: { history.setEnabled($0) }))
+            Toggle(ClipboardHistoryText.row, isOn: Binding(get: { history.enabled }, set: { history.requestEnabled($0) }))
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .font(BrandFont.body(11))

@@ -180,7 +180,7 @@ final class DesignScreenshots: XCTestCase {
         model.remoteFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, true) })
         model.launchAtLogin = true
         model.receiveFolderPath = NSHomeDirectory() + "/Downloads/Continoid"
-        model.shortcutKeys = [.clipboard: "C", .call: "P", .link: "Off", .ping: "Off"]
+        model.shortcutKeys = [.clipboard: "C", .call: "P", .link: "Off"]
         model.mediaPlayer = .music
         model.pauseForCalls = true
         model.activityCount = 6

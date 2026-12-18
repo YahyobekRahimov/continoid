@@ -190,7 +190,7 @@ struct AutoUpdateSettingsRows: View {
     @Environment(\.brand) private var c
 
     var body: some View {
-        SettingsToggle(title: AutoUpdateText.title, subtitle: AutoUpdateText.subtitle, isOn: display.enabled, set: set)
+        SettingsToggle(title: AutoUpdateText.title, info: AutoUpdateText.subtitle, isOn: display.enabled, set: set)
             .disabled(!display.available)
         let lines = AutoUpdateText.statusLines(display)
         if !lines.isEmpty {

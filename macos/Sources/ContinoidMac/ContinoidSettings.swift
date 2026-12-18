@@ -104,7 +104,7 @@ final class ContinoidSettings: ObservableObject {
     @Published private(set) var reduceMotion: Bool
     /// Settings > General > Animate the menu bar panel: movement and fade (default) or fade only.
     @Published private(set) var panelMotion: MenuBarPanelMotion
-    /// Settings > General > Show icon in the menu bar. On by default; off leaves the Dock icon as the way in.
+    /// Settings > General > Show icon in the menu bar. On by default; off hides it without showing Continoid in the Dock.
     @Published private(set) var menuBarIconHidden: Bool
     /// Privacy > Unlock to reveal: Never (default), after the Mac wakes, or every time a phone
     /// window opens. This Mac only, never synced (RevealAuth.swift).

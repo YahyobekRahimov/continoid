@@ -8,6 +8,7 @@ struct SearchDoc: Equatable {
     var section: String?
     var page: String?
     var keywords: [String] = []
+    var intentAliases: [String] = []
 }
 
 /// A match: the row's index in the list searched, its score, and the character ranges to mark in its title and
@@ -67,18 +68,20 @@ enum SettingsSearch {
         let others: [Field]
         let subtitle: String
         let keywords: [String]
+        let intentAliases: [String]
     }
 
     private static func prepare(_ doc: SearchDoc) -> Prepared {
         let title = fold(doc.title)
         let subtitle = doc.subtitle.map(fold) ?? ""
-        let keywords = doc.keywords.map(fold).filter { !$0.isEmpty }
+        let intentAliases = doc.intentAliases.map(fold)
+        let keywords = (doc.keywords.map(fold) + intentAliases).filter { !$0.isEmpty }
         var others: [Field] = []
         if !subtitle.isEmpty { others.append(Field(subtitle, primary: false)) }
         if let section = doc.section.map(fold), !section.isEmpty { others.append(Field(section, primary: false)) }
         if let page = doc.page.map(fold), !page.isEmpty { others.append(Field(page, primary: false)) }
         others += keywords.map { Field($0, primary: false) }
-        return Prepared(title: Field(title, primary: true), others: others, subtitle: subtitle, keywords: keywords)
+        return Prepared(title: Field(title, primary: true), others: others, subtitle: subtitle, keywords: keywords, intentAliases: intentAliases)
     }
 
     private static func tokenScore(_ token: String, _ field: Field) -> Int {
@@ -135,6 +138,7 @@ enum SettingsSearch {
 
     private static func phraseBonus(_ query: String, _ p: Prepared) -> Int {
         let title = p.title.text
+        if p.intentAliases.contains(query) { return 1500 }
         if title == query { return 1200 }
         if title.hasPrefix(query) { return 900 }
         if title.contains(" " + query) { return 700 }
@@ -202,10 +206,11 @@ enum SettingsSearch {
     }
 
     /// For "No results": the `count` rows whose title, a title word or a synonym is the fewest edits away from the
-    /// query. Always offers `count` rows when there are that many.
+    /// query. Show only candidates close enough to plausibly be typos.
     static func closest(_ query: String, in docs: [SearchDoc], count: Int = 3) -> [Int] {
         let q = fold(query)
-        guard !q.isEmpty else { return [] }
+        guard (4...64).contains(q.count), count > 0 else { return [] }
+        let maximumDistance = q.count < 7 ? 1 : 2
         let ranked = docs.enumerated().map { index, doc -> (Int, Int) in
             let p = prepare(doc)
             var candidates = [p.title.text] + p.title.words
@@ -216,7 +221,7 @@ enum SettingsSearch {
         .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 < $1.0 }
         var seen = Set<String>()
         var out: [Int] = []
-        for (index, _) in ranked where seen.insert(docs[index].title).inserted {
+        for (index, distance) in ranked where distance <= maximumDistance && seen.insert(docs[index].title).inserted {
             out.append(index)
             if out.count == count { break }
         }

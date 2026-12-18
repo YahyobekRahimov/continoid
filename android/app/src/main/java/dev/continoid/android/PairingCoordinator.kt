@@ -1591,7 +1591,49 @@ class PairingCoordinator(
     }
 
     fun updateDeviceName(value: String) {
-        localDeviceName = value.trim().take(64).ifBlank { "Android device" }
+        val name = sanitizedPeerName(value, "Android device")
+        if (name == localDeviceName) return
+        localDeviceName = name
+        scope.launch {
+            registry.connectedIds().forEach { id ->
+                val current = registry.session(id) ?: return@forEach
+                if (!current.agent && registry.state(id)?.remoteDeviceName == true) {
+                    sendDeviceName(current)
+                }
+            }
+        }
+    }
+
+    private fun sendDeviceName(current: Session) {
+        if (!registry.isActive(current) || current.agent || registry.state(current.remoteDeviceId)?.remoteDeviceName != true) return
+        val name = sanitizedPeerName(localDeviceName, "Android device")
+        val payload = JSONObject()
+            .put("version", 1)
+            .put("deviceName", name)
+            .toString()
+            .toByteArray()
+        sendEncrypted(current, "device.name", payload)
+    }
+
+    private fun receiveDeviceName(current: Session, message: Message) {
+        if (current.agent || !registry.isActive(current) || message.sessionId != current.id) return
+        val messageId = message.messageId ?: return
+        if (!current.acceptMessageId(messageId)) return
+        val key = current.pairingKey ?: return
+        val plaintext = Crypto.decrypt(key, message.nonce ?: return, message.ciphertext ?: return) ?: return
+        val name = decodeDeviceNamePayload(plaintext) ?: return
+        val deviceId = current.remoteDeviceId
+        current.peerName = name
+        val sessionUpdated = registry.updatePeerName(deviceId, name)
+        val identityKey = current.remoteIdentityKey ?: trust.identityKey(deviceId)
+        val trustUpdated = if (identityKey != null) {
+            val previous = trust.trustedDevices.value.firstOrNull { it.id == deviceId }?.name
+            trust.save(deviceId, name, identityKey)
+            previous != name
+        } else {
+            false
+        }
+        if (sessionUpdated || trustUpdated) publish()
     }
 
     /** The session outgoing actions use: [deviceId] when given (null if it is not connected), else the selected device. */
@@ -4712,6 +4754,7 @@ class PairingCoordinator(
                 }
             }
             "device.lock" -> receiveDeviceLock(current, message)
+            "device.name" -> receiveDeviceName(current, message)
             "battery.update" -> receiveBattery(current, message)
             "files.accept" -> message.transferId?.let {
                 if (folderSender.ownsFile(it)) folderSender.handleOuter(current.remoteDeviceId, message.kind, it, message.sequence)
@@ -6081,6 +6124,7 @@ class PairingCoordinator(
         featureValues.put(LAN_FIRST_DRAFT2_FEATURE_KEY, true)
         // Draft, edition only: a Mac may control this phone inside a screen share, only while it has a grant here.
         featureValues.put(dev.continoid.android.control.PHONE_CONTROL_FEATURE_KEY, phoneControlAdvertised(current.remoteDeviceId))
+        featureValues.put(DEVICE_NAME_FEATURE_KEY, true)
         val payload = JSONObject()
             .put("version", 1)
             .put("features", featureValues)
@@ -6123,6 +6167,8 @@ class PairingCoordinator(
         current.peerCallerPhoto = !current.agent && current.envelopeKey != null && decodeFeatureFlag(plaintext, "caller_photos_draft1")
         val previouslySupportedPhoneMedia = registry.state(deviceId)?.remotePhoneMedia == true
         val previouslySupportedPhoneNetwork = registry.state(deviceId)?.remotePhoneNetwork == true
+        val previouslySupportedDeviceName = registry.state(deviceId)?.remoteDeviceName == true
+        val remoteDeviceName = !current.agent && decodeFeatureFlag(plaintext, DEVICE_NAME_FEATURE_KEY)
         current.peerFast = drafts[FILES_FAST_FEATURE_KEY] == true
         current.peerResume = drafts[FILES_RESUME_FEATURE_KEY] == true
         // Read outside the golden vectors' draft list, like LAN first.
@@ -6165,6 +6211,7 @@ class PairingCoordinator(
                 remotePhoneMedia = !current.agent && current.envelopeKey != null && drafts[PHONE_MEDIA_FEATURE_KEY] == true,
                 remoteNotificationsSnapshot = !current.agent && current.envelopeKey != null && drafts[NOTIFICATIONS_SNAPSHOT_FEATURE_KEY] == true,
                 remoteDiagnostics = !current.agent && current.envelopeKey != null && drafts[DIAGNOSTICS_FEATURE_KEY] == true,
+                remoteDeviceName = remoteDeviceName,
                 remoteAgentsMirror = !current.agent && drafts[dev.continoid.android.agents.AGENTS_MIRROR_FEATURE_KEY] == true,
                 remoteCodesDetect = current.agent && drafts[dev.continoid.android.agents.CODES_DETECT_FEATURE_KEY] == true,
                 battery = state.battery.takeIf { received[ContinoidFeature.BATTERY] != false },
@@ -6258,6 +6305,7 @@ class PairingCoordinator(
         if (connectAvailable(deviceId)) sendConnectAddresses(current)
         // Agents mirror: a Mac that speaks it hears the agents (and stops hearing them when it turns the key off).
         if (drafts[dev.continoid.android.agents.AGENTS_MIRROR_FEATURE_KEY] == true) agents.macReady(deviceId)
+        if (!previouslySupportedDeviceName && remoteDeviceName) sendDeviceName(current)
     }
 
     // MARK: Quiet media during calls (draft call_quiet_draft1)
@@ -7319,7 +7367,7 @@ class PairingCoordinator(
         }
         @Volatile var peerCallerPhoto = false
         var id = ""
-        var peerName = "Device"
+        @Volatile var peerName = "Device"
         var remoteDeviceId = ""
         var remoteIdentityKey: String? = null
         var initiatedLocally = false
@@ -8113,4 +8161,14 @@ private class PendingClipSend(val deviceId: String, val callback: (ClipboardSend
 
 private object ShareReceiveKinds {
     const val TEXT = "clipboard.share"
+}
+
+internal const val DEVICE_NAME_FEATURE_KEY = "device_name_draft1"
+
+internal fun decodeDeviceNamePayload(plaintext: ByteArray): String? {
+    val json = strictJsonObject(plaintext) ?: return null
+    if (jsonInteger(json.opt("version")) != 1L) return null
+    val rawName = json.opt("deviceName") as? String ?: return null
+    val name = sanitizedPeerName(rawName, "")
+    return name.ifEmpty { null }
 }

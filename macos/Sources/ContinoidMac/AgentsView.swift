@@ -200,7 +200,8 @@ struct AgentsOnPhoneCard: View {
         if let state = model.agents.phones[phoneID], !state.agents.isEmpty {
             let live = model.agents.live.contains(phoneID)
             SettingsCard(title: String(format: L10n.agents("mac.section", fallback: "Agents on %1$@"), phoneName),
-                         footnote: live ? note : String(format: L10n.agents("mac.lastKnown", fallback: "%1$@ is not connected. This is the last state it sent."), phoneName) + " " + note) {
+                         info: note,
+                         footnote: live ? nil : String(format: L10n.agents("mac.lastKnown", fallback: "%1$@ is not connected. This is the last state it sent."), phoneName)) {
                 ForEach(Array(state.agents.enumerated()), id: \.element.id) { index, agent in
                     AgentBlock(agent: agent, phoneID: phoneID, phoneName: phoneName, live: live, divider: index > 0,
                                startsOpen: index == 0, model: model, actions: actions)
@@ -399,37 +400,49 @@ private struct AgentPresence: View {
     }
 }
 
-/// Permissions and Activity, a capsule whose selection slides between them.
+/// Permissions and Activity as a native macOS segmented control (pure SwiftUI fallback for screenshots).
 private struct AgentTabs: View {
     @Binding var tab: AgentTab
     @Namespace private var selection
     @Environment(\.brand) private var c
     @Environment(\.brandReduceMotion) private var reduce
+    @Environment(\.snapshotRendering) private var snapshot
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(AgentTab.allCases, id: \.self) { item in
-                Button {
-                    withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { tab = item }
-                } label: {
-                    Text(item.title)
-                        .font(BrandFont.body(12, .semibold))
-                        .foregroundStyle(tab == item ? c.on : c.on2)
-                        .padding(.horizontal, 14)
-                        .frame(height: 26)
-                        .background {
-                            if tab == item {
-                                Capsule().fill(c.s1).matchedGeometryEffect(id: "tab", in: selection)
-                            }
-                        }
-                        .contentShape(Capsule())
+        if !snapshot {
+            Picker("", selection: $tab) {
+                ForEach(AgentTab.allCases, id: \.self) { item in
+                    Text(item.title).tag(item)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+        } else {
+            HStack(spacing: 2) {
+                ForEach(AgentTab.allCases, id: \.self) { item in
+                    Button {
+                        withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { tab = item }
+                    } label: {
+                        Text(item.title)
+                            .font(BrandFont.body(12, .semibold))
+                            .foregroundStyle(tab == item ? c.on : c.on2)
+                            .padding(.horizontal, 14)
+                            .frame(height: 26)
+                            .background {
+                                if tab == item {
+                                    Capsule().fill(c.s1).matchedGeometryEffect(id: "tab", in: selection)
+                                }
+                            }
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(tab == item ? .isSelected : [])
+                }
+            }
+            .padding(2)
+            .background(Capsule().fill(c.s3))
         }
-        .padding(2)
-        .background(Capsule().fill(c.s3))
     }
 }
 

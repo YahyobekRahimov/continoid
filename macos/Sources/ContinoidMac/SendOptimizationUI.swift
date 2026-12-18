@@ -10,11 +10,11 @@ import SwiftUI
 enum OptimizationLabel {
     /// The chip text for `options`, with the measured or estimated saving when known.
     static func chip(_ options: SendOptimization, saving: Double?) -> String {
-        if options.isOriginal { return L10n.text("chip.original", fallback: "Original") }
+        if options.isOriginal { return L10n.text("chip.unchanged", fallback: "Unchanged copies") }
         if options.imageMode == .original && options.videoMode == .original && options.folderMode == .asIs {
             return options.stripLocation && !options.stripCamera && !options.stripDates
-                ? L10n.text("chip.noLocation", fallback: "Original, no location")
-                : L10n.text("chip.noMetadata", fallback: "Original, metadata removed")
+                ? L10n.text("chip.fullSizeNoLocation", fallback: "Full size · remove photo location")
+                : L10n.text("chip.fullSizeNoMetadata", fallback: "Full size · remove photo metadata")
         }
         let base = L10n.text("chip.optimised", fallback: "Optimised")
         guard let saving, saving >= 0.01 else { return base }
@@ -105,73 +105,63 @@ struct SendOptimizationPopover: View {
             Text(L10n.text("chip.popover.title", fallback: "For this send"))
                 .font(BrandFont.heading(14))
                 .foregroundStyle(c.on)
-            HStack(spacing: 6) {
-                choice(L10n.text("chip.original", fallback: "Original"), selected: options.isOriginal) { change(.original) }
-                choice(L10n.text("chip.optimised", fallback: "Optimised"), selected: !options.isOriginal) {
-                    change(defaults.isOriginal || defaults.imageMode == .original ? .recommended : defaults)
-                }
-            }
-            if !options.isOriginal {
-                row(L10n.text("optimize.images", fallback: "Photos")) {
-                    menu(imageTitle(options)) {
-                        [PopUpMenuItem(title: L10n.text("optimize.images.original", fallback: "Original size"), checked: options.imageMode == .original) {
-                            var next = options; next.imageMode = .original; change(next)
-                        }] + SendOptimization.maxEdgeChoices.map { edge in
-                            PopUpMenuItem(title: edgeTitle(edge), checked: options.imageMode == .optimize && options.maxEdge == edge) {
-                                var next = options; next.imageMode = .optimize; next.maxEdge = edge; change(next)
-                            }
+            row(L10n.text("optimize.images", fallback: "Photos")) {
+                menu(imageTitle(options)) {
+                    [PopUpMenuItem(title: L10n.text("optimize.images.original", fallback: "Original size"), checked: options.imageMode == .original) {
+                        var next = options; next.imageMode = .original; change(next)
+                    }] + SendOptimization.maxEdgeChoices.map { edge in
+                        PopUpMenuItem(title: edgeTitle(edge), checked: options.imageMode == .optimize && options.maxEdge == edge) {
+                            var next = options; next.imageMode = .optimize; next.maxEdge = edge; change(next)
                         }
                     }
                 }
-                if options.imageMode == .optimize {
-                    row(L10n.text("optimize.format", fallback: "Format")) {
-                        menu("\(formatTitle(options.format)), \(options.quality)") {
-                            SendOptimization.ImageFormat.allCases.flatMap { format in
-                                SendOptimization.qualityChoices.map { quality in
-                                    PopUpMenuItem(title: "\(formatTitle(format)), \(String(format: L10n.text("optimize.quality.value", fallback: "quality %d"), quality))",
-                                                  checked: options.format == format && options.quality == quality) {
-                                        var next = options; next.format = format; next.quality = quality; change(next)
-                                    }
+            }
+            if options.imageMode == .optimize {
+                row(L10n.text("optimize.format", fallback: "Format")) {
+                    menu("\(formatTitle(options.format)), \(options.quality)") {
+                        SendOptimization.ImageFormat.allCases.flatMap { format in
+                            SendOptimization.qualityChoices.map { quality in
+                                PopUpMenuItem(title: "\(formatTitle(format)), \(String(format: L10n.text("optimize.quality.value", fallback: "quality %d"), quality))",
+                                              checked: options.format == format && options.quality == quality) {
+                                    var next = options; next.format = format; next.quality = quality; change(next)
                                 }
                             }
                         }
                     }
                 }
-                row(L10n.text("optimize.videos", fallback: "Videos")) {
-                    menu(videoTitle(options.videoMode)) {
-                        SendOptimization.VideoMode.allCases.map { mode in
-                            PopUpMenuItem(title: videoTitle(mode), checked: options.videoMode == mode) { var next = options; next.videoMode = mode; change(next) }
-                        }
-                    }
-                }
-                row(L10n.text("optimize.folders", fallback: "Folders")) {
-                    menu(folderTitle(options.folderMode)) {
-                        SendOptimization.FolderMode.allCases.map { mode in
-                            PopUpMenuItem(title: folderTitle(mode), checked: options.folderMode == mode) { var next = options; next.folderMode = mode; change(next) }
-                        }
-                    }
-                }
-                Toggle(isOn: Binding(get: { options.stripLocation }, set: { var next = options; next.stripLocation = $0; change(next) })) {
-                    Text(L10n.text("optimize.strip.location", fallback: "Remove location"))
-                        .font(BrandFont.body(12))
-                        .foregroundStyle(c.on)
-                }
-                .toggleStyle(BrandSwitchStyle(scale: 0.6))
             }
-            Text(L10n.text("chip.popover.note", fallback: "Originals stay as they are. Defaults are in Settings, Files."))
+            row(L10n.text("optimize.videos", fallback: "Videos")) {
+                menu(videoTitle(options.videoMode)) {
+                    SendOptimization.VideoMode.allCases.map { mode in
+                        PopUpMenuItem(title: videoTitle(mode), checked: options.videoMode == mode) { var next = options; next.videoMode = mode; change(next) }
+                    }
+                }
+            }
+            row(L10n.text("optimize.folders", fallback: "Folders")) {
+                menu(folderTitle(options.folderMode)) {
+                    SendOptimization.FolderMode.allCases.map { mode in
+                        PopUpMenuItem(title: folderTitle(mode), checked: options.folderMode == mode) { var next = options; next.folderMode = mode; change(next) }
+                    }
+                }
+            }
+            Toggle(isOn: Binding(get: { options.stripLocation }, set: { var next = options; next.stripLocation = $0; change(next) })) {
+                Text(L10n.text("optimize.strip.photoLocation", fallback: "Remove location from supported photos"))
+                    .font(BrandFont.body(12))
+                    .foregroundStyle(c.on)
+            }
+            .toggleStyle(BrandSwitchStyle(scale: 0.6))
+            Text(L10n.text("chip.popover.copyNote", fallback: "These choices apply to the sent copies. Source files stay as they are."))
                 .font(BrandFont.body(11))
                 .foregroundStyle(c.on2)
                 .fixedSize(horizontal: false, vertical: true)
+            if defaults != options {
+                Button(L10n.text("chip.useDefaults", fallback: "Use Settings defaults")) { change(defaults) }
+                    .buttonStyle(PillButtonStyle(kind: .outline, height: 24))
+            }
         }
         .padding(16)
         .frame(width: 300)
         .macWindowBackdrop(.popover)
-    }
-
-    private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .buttonStyle(PillButtonStyle(kind: selected ? .tonal : .neutral, height: 28))
-            .overlay(Capsule().strokeBorder(selected ? c.pri : Color.clear, lineWidth: 1.5))
     }
 
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -245,7 +235,7 @@ struct SendOptimizationSettings: View {
 
     var body: some View {
         SettingsCard(title: L10n.text("optimize.title", fallback: "Before sending"),
-                     footnote: L10n.text("optimize.note", fallback: "Copies are made on this Mac before sending; originals never change. The chip in the send sheet and the Tray changes this for one send.")) {
+                     info: L10n.text("optimize.note", fallback: "Copies are made on this Mac before sending; originals never change. The chip in the send sheet and the Tray changes this for one send.")) {
             SendPreviewView(state: preview)
                 .padding(.vertical, 10)
             SettingsRow(title: L10n.text("optimize.images", fallback: "Photos"), subtitle: nil) {
@@ -277,16 +267,16 @@ struct SendOptimizationSettings: View {
                 }
             }
             SettingsToggle(title: L10n.text("optimize.strip.location", fallback: "Remove location"),
-                           subtitle: L10n.text("optimize.strip.location.detail", fallback: "Where a photo was taken. On by default."),
+                           info: L10n.text("optimize.strip.location.detail", fallback: "Where a photo was taken. On by default."),
                            isOn: options.stripLocation) { var next = options; next.stripLocation = $0; change(next) }
             SettingsToggle(title: L10n.text("optimize.strip.camera", fallback: "Remove camera details"),
-                           subtitle: L10n.text("optimize.strip.camera.detail", fallback: "Make, model, lens and serial numbers."),
+                           info: L10n.text("optimize.strip.camera.detail", fallback: "Make, model, lens and serial numbers."),
                            isOn: options.stripCamera) { var next = options; next.stripCamera = $0; change(next) }
             SettingsToggle(title: L10n.text("optimize.strip.dates", fallback: "Remove dates"),
-                           subtitle: L10n.text("optimize.strip.dates.detail", fallback: "When it was taken. The phone's gallery sorts by this."),
+                           info: L10n.text("optimize.strip.dates.detail", fallback: "When it was taken. The phone's gallery sorts by this."),
                            isOn: options.stripDates) { var next = options; next.stripDates = $0; change(next) }
             SettingsRow(title: L10n.text("optimize.videos", fallback: "Videos"),
-                        subtitle: L10n.text("optimize.videos.detail", fallback: "HEVC with this Mac's hardware encoder")) {
+                        info: L10n.text("optimize.videos.detail", fallback: "HEVC with this Mac's hardware encoder")) {
                 ChoiceButton(value: videoTitle(options.videoMode)) {
                     SendOptimization.VideoMode.allCases.map { mode in
                         PopUpMenuItem(title: videoTitle(mode), checked: options.videoMode == mode) { var next = options; next.videoMode = mode; change(next) }

@@ -274,8 +274,8 @@ final class SendOptimizerTests: XCTestCase {
     // MARK: Chip
 
     func testChipLabels() {
-        XCTAssertEqual(OptimizationLabel.chip(.original, saving: nil), "Original")
-        XCTAssertEqual(OptimizationLabel.chip(.default, saving: nil), "Original, no location")
+        XCTAssertEqual(OptimizationLabel.chip(.original, saving: nil), "Unchanged copies")
+        XCTAssertEqual(OptimizationLabel.chip(.default, saving: nil), "Full size · remove photo location")
         XCTAssertEqual(OptimizationLabel.chip(.recommended, saving: 0.68), "Optimised \u{00B7} \u{2212}68%")
         XCTAssertEqual(OptimizationLabel.chip(.recommended, saving: 0.001), "Optimised")
         XCTAssertEqual(OptimizationLabel.saving(original: 100, optimized: 32), 0.68)

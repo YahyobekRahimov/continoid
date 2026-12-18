@@ -83,7 +83,7 @@ final class PermissionStateTests: XCTestCase {
     }
 
     func testEveryPermissionHasItsCopyAndExactSettingsPage() {
-        XCTAssertEqual(SetupPermission.allCases, [.localNetwork, .notifications, .bluetooth, .accessibility, .automation, .browserAutomation])
+        XCTAssertEqual(SetupPermission.allCases, [.localNetwork, .notifications, .bluetooth, .accessibility, .automation, .browserAutomation, .screenRecording, .contacts])
         XCTAssertEqual(SetupPermission.localNetwork.why, "Finds your phone and talks to it on this network.")
         XCTAssertEqual(SetupPermission.automation.without, "Media controls from the phone do nothing.")
         XCTAssertEqual(SetupPermission.bluetooth.explainerTitle, "Allow Bluetooth?")

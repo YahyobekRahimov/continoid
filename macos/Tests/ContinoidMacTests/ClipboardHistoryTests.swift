@@ -72,6 +72,19 @@ final class ClipboardHistoryTests: XCTestCase {
         XCTAssertTrue(history.items.isEmpty)
     }
 
+    func testDecliningDisablePreservesSavedClips() {
+        let history = makeHistory()
+        history.record(text: "keep this")
+        var confirmations = 0
+        history.requestEnabled(false) { confirmations += 1; return false }
+        XCTAssertTrue(history.enabled)
+        XCTAssertEqual(history.items.map(\.text), ["keep this"])
+        history.requestEnabled(false) { confirmations += 1; return true }
+        XCTAssertFalse(history.enabled)
+        XCTAssertTrue(history.items.isEmpty)
+        XCTAssertEqual(confirmations, 2)
+    }
+
     func testRecordDeduplicatesAndMovesToTop() {
         let history = makeHistory()
         let now = Date()

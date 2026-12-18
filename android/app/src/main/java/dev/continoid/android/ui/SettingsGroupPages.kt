@@ -12,13 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -51,9 +45,8 @@ import dev.continoid.android.ui.theme.ContinoidTheme
 import dev.continoid.android.ui.theme.ContinoidType
 
 /*
- * The six group pages. Each card follows SettingsCards.kt: header switch, the rows people use most, the Devices chips,
- * then More options. What sits where is the 26 Nov 2026 plan (outputs/continoid/settings-redesign/spec.md); the Mac's
- * groups hold the same cards.
+ * Each category contains one row per feature. The related controls, including per-device
+ * choices, are shown beneath that feature when expanded.
  */
 
 /** The cards a group's page shows in this state and build, in page order. */
@@ -70,8 +63,7 @@ internal fun cardsOn(group: SettingsGroup, state: SettingsState): List<SettingsC
 }
 
 /**
- * One group's page: its title on the page bar, then its cards. [focus] starts the page at that card with its More
- * options open (tests and screenshots; the app scrolls through search, which also highlights).
+ * One group's page. [focus] opens the requested card for section links and screenshots.
  */
 @Composable
 internal fun SettingsGroupPage(group: SettingsGroup, state: SettingsState, actions: SettingsActions, listState: LazyListState, focus: SettingsCard? = null) {
@@ -85,20 +77,7 @@ internal fun SettingsGroupPage(group: SettingsGroup, state: SettingsState, actio
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenCard provides focus?.key) {
         SettingsPage(stringResource(group.titleRes), actions.back, listState) {
             item(key = "${group.name}.top") {
-                if (cards.size >= 4) {
-                    // Jump straight to a feature, including those several screens below the fold.
-                    val scope = rememberCoroutineScope()
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(cards, key = { _, card -> card.key }) { index, card ->
-                            card.titleRes?.let { title ->
-                                AssistChip(
-                                    onClick = { scope.launch { listState.scrollToItem(index + 1) } },
-                                    label = { Text(stringResource(title)) },
-                                )
-                            }
-                        }
-                    }
-                }
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
             }
             cards.forEach { card -> item(key = card.key) { CardView(card, state, actions) } }
         }
@@ -134,7 +113,7 @@ private fun CardContent(card: SettingsCard, state: SettingsState, actions: Setti
             footer = { CodesFootnote(state.codes, actions.codes) },
         )
         SettingsCard.FOCUS -> FeatureCard(
-            SettingsCard.FOCUS, titleHeader(R.string.focus_section, ContinoidIcons.Bedtime, Tint.PURPLE), CardGap,
+            SettingsCard.FOCUS, titleHeader(R.string.focus_section), CardGap,
             rows = {
                 focusRows(
                     state = state.focus,
@@ -181,16 +160,13 @@ private fun ChoiceCard(card: SettingsCard, feature: ContinoidFeature, @StringRes
 }
 
 /** Space between cards. */
-private val CardGap = Modifier.padding(top = 16.dp)
+private val CardGap = Modifier.padding(top = 6.dp)
 
 /** The header of a feature's card: the feature's switch, with its sync mark. [detail] adds the switch's description. */
 @Composable
 private fun featureHeader(feature: ContinoidFeature, state: SettingsState, actions: SettingsActions, detail: Boolean = false): CardHeader {
-    val (icon, tint) = permissionVisual(feature)
     return CardHeader(
         title = featureSettingTitle(feature),
-        icon = icon,
-        tint = tint,
         detail = if (detail) globalFeatureDetail(feature) else null,
         switch = CardSwitch(state.featureOn(feature), { actions.setGlobal(feature, it) }, synced = syncKeyFor(feature)?.let(state.sync::syncs) == true),
     )
@@ -198,8 +174,8 @@ private fun featureHeader(feature: ContinoidFeature, state: SettingsState, actio
 
 /** A title-only header, for cards that hold settings but are not one feature. */
 @Composable
-private fun titleHeader(@StringRes title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Tint) =
-    CardHeader(stringResource(title), icon, tint)
+private fun titleHeader(@StringRes title: Int, detail: String? = null) =
+    CardHeader(stringResource(title), detail)
 
 private fun GroupScope.featureSync(feature: ContinoidFeature, state: SettingsState, actions: SettingsActions) =
     syncRows(syncKeyFor(feature), state.sync, actions.sync)
@@ -223,7 +199,7 @@ private fun ThisPhone(state: SettingsState, actions: SettingsActions) {
 private fun PairedCard(state: SettingsState, actions: SettingsActions) {
     val paired = state.rings.filter { it.trusted && it.deviceId != null }
     FeatureCard(
-        SettingsCard.PAIRED, titleHeader(R.string.devices_paired, ContinoidIcons.Devices, Tint.BLUE), CardGap,
+        SettingsCard.PAIRED, titleHeader(R.string.devices_paired, pluralStringResource(R.plurals.settings_group_devices_paired, paired.size, paired.size)), CardGap,
         rows = {
             paired.forEach { ring ->
                 row { shape ->
@@ -288,7 +264,7 @@ private fun AwayCard(state: SettingsState, actions: SettingsActions) {
     FeatureCard(
         SettingsCard.AWAY,
         CardHeader(
-            stringResource(R.string.settings_connect_away), ContinoidIcons.Public, Tint.BLUE,
+            stringResource(R.string.settings_connect_away),
             detail = stringResource(R.string.connect_away_detail),
             switch = CardSwitch(connect.on && available, actions.connect.setOn, enabled = available),
         ),
@@ -353,6 +329,7 @@ private fun ClipboardCard(state: SettingsState, actions: SettingsActions) {
                 )
             }
             syncRows(SyncKey.AUTO_CLIPBOARD, state.sync, actions.sync)
+            deviceChips(R.string.auto_clipboard_title, autoClipboardChips(state, actions.setDeviceAutoClipboard), title = R.string.auto_clipboard_title)
             row { shape ->
                 SwitchRow(
                     shape, stringResource(R.string.clipboard_files_title), stringResource(R.string.clipboard_files_detail),
@@ -362,9 +339,6 @@ private fun ClipboardCard(state: SettingsState, actions: SettingsActions) {
                 )
             }
             syncRows(SyncKey.CLIPBOARD_FILES, state.sync, actions.sync)
-            choiceChips(R.string.feature_clipboard, state, actions)
-        },
-        more = {
             row { shape -> EagerLimitRow(shape, state, actions) }
             row { shape ->
                 // A screenshot goes as an image offer, so it follows Copy images and files.
@@ -406,8 +380,7 @@ private fun ClipboardCard(state: SettingsState, actions: SettingsActions) {
                     )
                 }
             }
-            // Automatic clipboard for each device: only while Clipboard and Automatic clipboard are on for it.
-            deviceChips(R.string.auto_clipboard_title, autoClipboardChips(state, actions.setDeviceAutoClipboard), title = R.string.auto_clipboard_title)
+            choiceChips(R.string.feature_clipboard, state, actions)
         },
         footer = {
             Note(stringResource(R.string.auto_clipboard_explain), Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp))
@@ -424,13 +397,13 @@ private fun FilesCard(state: SettingsState, actions: SettingsActions) {
         SettingsCard.FILES, featureHeader(ContinoidFeature.FILES, state, actions), CardGap,
         rows = {
             featureSync(ContinoidFeature.FILES, state, actions)
-            if (folders) folderModeRows(state.folders, actions.folders, state.sync, actions.sync)
             if (filesOn) autoResumeRow(state.folders, actions.folders)
-            choiceChips(R.string.feature_files, state, actions)
-        },
-        more = {
-            if (folders) folderMoreRows(state.folders, actions.folders, state.sync, actions.sync)
+            if (folders) {
+                folderModeRows(state.folders, actions.folders, state.sync, actions.sync)
+                folderMoreRows(state.folders, actions.folders, state.sync, actions.sync)
+            }
             row { shape -> ShareWhenRow(shape, state, actions) }
+            choiceChips(R.string.feature_files, state, actions)
         },
         footer = {
             if (folders) {
@@ -479,7 +452,7 @@ private fun NotificationsCard(state: SettingsState, actions: SettingsActions) {
     FeatureCard(
         SettingsCard.NOTIFICATIONS,
         CardHeader(
-            stringResource(R.string.settings_forwarding_title), ContinoidIcons.Notifications, Tint.PURPLE,
+            stringResource(R.string.settings_forwarding_title),
             switch = CardSwitch(notificationsOn, { actions.setGlobal(ContinoidFeature.NOTIFICATIONS, it) }, synced = state.sync.syncs(SyncKey.NOTIFICATIONS)),
         ),
         CardGap,
@@ -662,7 +635,7 @@ private fun ActivityCard(state: SettingsState, actions: SettingsActions) {
 @Composable
 private fun UpdatesCard(state: SettingsState, actions: SettingsActions) {
     FeatureCard(
-        SettingsCard.UPDATES, titleHeader(R.string.settings_updates, ContinoidIcons.SystemUpdate, Tint.PURPLE), CardGap,
+        SettingsCard.UPDATES, titleHeader(R.string.settings_updates), CardGap,
         rows = {
             updatesRows(state.update, state.installedVersion, state.now, actions, state.updateAll.auto)
             row { shape ->
@@ -678,7 +651,7 @@ private fun UpdatesCard(state: SettingsState, actions: SettingsActions) {
 @Composable
 private fun GeneralCard(state: SettingsState, actions: SettingsActions) {
     FeatureCard(
-        SettingsCard.GENERAL, titleHeader(R.string.settings_general, ContinoidIcons.Settings, Tint.NEUTRAL), CardGap,
+        SettingsCard.GENERAL, titleHeader(R.string.settings_general, stringResource(R.string.settings_general_contents)), CardGap,
         rows = {
             row { shape ->
                 ListRow(
@@ -734,7 +707,7 @@ private fun GeneralCard(state: SettingsState, actions: SettingsActions) {
 private fun AboutCard(state: SettingsState, actions: SettingsActions) {
     var licences by rememberSaveable { mutableStateOf(false) }
     FeatureCard(
-        SettingsCard.ABOUT, titleHeader(R.string.settings_about, ContinoidIcons.Info, Tint.NEUTRAL), CardGap,
+        SettingsCard.ABOUT, titleHeader(R.string.settings_about), CardGap,
         rows = {
             row { shape ->
                 ListRow(
@@ -829,7 +802,7 @@ private fun SyncCard(state: SettingsState, actions: SettingsActions, modifier: M
     FeatureCard(
         SettingsCard.SYNC,
         CardHeader(
-            stringResource(R.string.settings_sync_title), ContinoidIcons.Sync, Tint.BLUE,
+            stringResource(R.string.settings_sync_title),
             detail = stringResource(R.string.settings_sync_detail),
             switch = CardSwitch(enabled, actions.sync.setEnabled),
         ),
@@ -858,7 +831,7 @@ private fun SyncCard(state: SettingsState, actions: SettingsActions, modifier: M
 @Composable
 private fun DeveloperCard(state: SettingsState, actions: SettingsActions) {
     FeatureCard(
-        SettingsCard.DEVELOPER, titleHeader(R.string.settings_developer, ContinoidIcons.DeveloperMode, Tint.PURPLE), CardGap,
+        SettingsCard.DEVELOPER, titleHeader(R.string.settings_developer, stringResource(R.string.settings_summary_developer)), CardGap,
         rows = {
             row { shape ->
                 ListRow(

@@ -13,6 +13,7 @@ struct PhoneFilesWindowView: View {
     let promises: PhoneFilePromises
     var quickLook: ([PhoneFileEntry]) -> Void = { _ in }
     var showInFinder: (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+    var openDevices: () -> Void = {}
     @Environment(\.brand) private var c
 
     static let size = CGSize(width: 1000, height: 660)
@@ -25,7 +26,7 @@ struct PhoneFilesWindowView: View {
             VStack(spacing: 0) {
                 PhoneFilesToolbar(model: model, quickLook: quickLook, showInFinder: showInFinder)
                 Rectangle().fill(c.olv).frame(height: 1)
-                PhoneFilesContent(model: model, promises: promises, quickLook: quickLook, showInFinder: showInFinder)
+                PhoneFilesContent(model: model, promises: promises, quickLook: quickLook, showInFinder: showInFinder, openDevices: openDevices)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 PhoneFilesStatusStrip(model: model)
             }
@@ -49,29 +50,12 @@ private struct PhoneFilesSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PopUpMenuButton(items: phoneItems) {
-                HStack(spacing: 10) {
-                    DeviceRingView(state: model.phone == nil ? .offline : .connected, platform: "android", size: 32)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(model.phone?.name ?? L10n.text("phonefiles.noPhone", fallback: "No phone connected"))
-                            .font(BrandFont.body(13, .semibold))
-                            .foregroundStyle(c.on)
-                            .lineLimit(1)
-                        Text(phoneDetail)
-                            .font(BrandFont.body(11))
-                            .foregroundStyle(c.on2)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    if model.phones.count > 1 {
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(c.on2)
-                    }
+            Group {
+                if model.phones.count > 1 {
+                    PopUpMenuButton(items: phoneItems) { phoneLabel }
+                } else {
+                    phoneLabel
                 }
-                .padding(.horizontal, 10)
-                .frame(height: 52)
-                .contentShape(Rectangle())
             }
             .padding(.top, 52)
             .padding(.bottom, 8)
@@ -95,6 +79,31 @@ private struct PhoneFilesSidebar: View {
         .padding(.horizontal, 10)
         .frame(maxHeight: .infinity, alignment: .top)
         .background { MacVibrancyView(material: .sidebar, blendingMode: .behindWindow).ignoresSafeArea() }
+    }
+
+    private var phoneLabel: some View {
+        HStack(spacing: 10) {
+            DeviceRingView(state: model.phone == nil ? .offline : .connected, platform: "android", size: 32)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.phone?.name ?? L10n.text("phonefiles.noPhone", fallback: "No phone connected"))
+                    .font(BrandFont.body(13, .semibold))
+                    .foregroundStyle(c.on)
+                    .lineLimit(1)
+                Text(phoneDetail)
+                    .font(BrandFont.body(11))
+                    .foregroundStyle(c.on2)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if model.phones.count > 1 {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(c.on2)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 52)
+        .contentShape(Rectangle())
     }
 
     private var phoneDetail: String {
@@ -171,6 +180,19 @@ private struct PhoneFilesToolbar: View {
         HStack(spacing: 8) {
             title
             Spacer(minLength: 8)
+            if model.canSearchFiles {
+                TextField(L10n.text("phonefiles.search.name", fallback: "Find by name"), text: $model.fileQuery)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(minWidth: 96, idealWidth: 142, maxWidth: 180)
+                    .help(model.section == .folders
+                          ? L10n.text("phonefiles.search.folder", fallback: "Search this folder")
+                          : L10n.text("phonefiles.search.shared", fallback: "Search the shared documents index"))
+                if !model.fileQuery.isEmpty {
+                    Button { model.fileQuery = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L10n.text("settings.search.clear", fallback: "Clear search"))
+                }
+            }
             if model.section == .folders, model.placeID != nil {
                 PopUpMenuButton(items: sortItems) {
                     HStack(spacing: 5) {
@@ -254,13 +276,15 @@ private struct PhoneFilesContent: View {
     let promises: PhoneFilePromises
     let quickLook: ([PhoneFileEntry]) -> Void
     let showInFinder: (URL) -> Void
+    let openDevices: () -> Void
     @Environment(\.brand) private var c
     @Environment(\.snapshotRendering) private var snapshot
 
     var body: some View {
         if model.phone == nil {
             PhoneFilesMessage(symbol: "smartphone", title: L10n.text("phonefiles.noPhone", fallback: "No phone connected"),
-                              detail: L10n.text("phonefiles.noPhone.detail", fallback: "Connect your phone to see its photos, documents and folders here."))
+                              detail: L10n.text("phonefiles.noPhone.detail", fallback: "Connect your phone to see its photos, documents and folders here."),
+                              button: L10n.text("devices.openSettings", fallback: "Open Device Settings"), action: openDevices)
         } else if model.phone?.browsable != true {
             PhoneFilesMessage(symbol: "lock", title: L10n.text("phonefiles.browseOff.title", fallback: "Browsing is off on this phone"),
                               detail: PhoneFilesText.notBrowsable(model.phoneName))
@@ -289,12 +313,23 @@ private struct PhoneFilesContent: View {
         let listing = model.currentListing
         if model.section == .folders, model.placeID == nil {
             PlacesGrid(model: model)
-        } else if let error = listing.error, listing.entries.isEmpty {
+        } else if let error = listing.error, model.currentEntries.isEmpty {
             PhoneFilesMessage(symbol: "exclamationmark.triangle", title: L10n.text("phonefiles.error.title", fallback: "Couldn't load this"),
                               detail: PhoneFilesText.error(error, phone: model.phoneName),
                               button: L10n.text("action.retry", fallback: "Retry"), action: model.refresh)
         } else if listing.entries.isEmpty, !listing.loaded {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if model.isSearchingFiles, model.currentEntries.isEmpty {
+            if model.hasMoreSearchPages {
+                VStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.text("phonefiles.search.loading", fallback: "Searching filenames…"))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                PhoneFilesMessage(symbol: "magnifyingglass",
+                                  title: L10n.text("phonefiles.search.empty", fallback: "No matching filenames"), detail: nil)
+            }
         } else if listing.entries.isEmpty {
             emptyState
         } else {
@@ -693,7 +728,10 @@ struct PhoneFileList: View {
                                     showsLocation: model.section != .folders, now: now, isLast: entry.id == entries.last?.id)
                                 .id(entry.id)
                         }
-                        if model.currentListing.loading, model.currentListing.loaded {
+                        if model.isSearchingFiles, model.currentListing.error != nil {
+                            Button(L10n.text("phonefiles.search.retry", fallback: "Retry loading more results"), action: model.loadMore)
+                                .padding(10)
+                        } else if model.hasMoreSearchPages || (model.currentListing.loading && model.currentListing.loaded) {
                             ProgressView().controlSize(.small).padding(10)
                         }
                     }
@@ -801,7 +839,7 @@ private struct FileRow: View {
         .overlay { if !snapshot { interaction } }
         .onAppear {
             model.thumbnails.appeared(entry)
-            if isLast { model.loadMore() }
+            if isLast && !model.isSearchingFiles { model.loadMore() }
         }
         .onDisappear { model.thumbnails.disappeared(entry) }
         .accessibilityElement(children: .combine)

@@ -52,6 +52,8 @@ data class DeviceLinkState(
     val remoteNotificationsSnapshot: Boolean = false,
     /** The Mac advertised diagnostics_draft1: it may ask for this phone's report. */
     val remoteDiagnostics: Boolean = false,
+    /** The peer advertised device_name_draft1: it sends and accepts encrypted device.name updates. */
+    val remoteDeviceName: Boolean = false,
     /** The session's tunnel route (Connect anywhere); null for a plain LAN session. */
     val connectRoute: dev.continoid.android.connect.ConnectRoute? = null,
     val battery: RemoteBatteryStatus? = null,
@@ -197,7 +199,7 @@ internal class SessionRegistry<S : Any>(private val localDeviceId: String) {
         onVerdict(verdict)
         if (!verdict.newWins) return Admission.Rejected
         // The survivor keeps what the device already reported (features, battery) until it updates.
-        entry.state = existing.state
+        entry.state = existing.state.copy(remoteDeviceName = false)
         active.remove(deviceId)
         active[deviceId] = entry
         Admission.Accepted(existing.session)
@@ -244,6 +246,13 @@ internal class SessionRegistry<S : Any>(private val localDeviceId: String) {
     fun update(deviceId: String, transform: (DeviceLinkState) -> DeviceLinkState): Boolean = synchronized(lock) {
         val entry = active[deviceId] ?: return false
         entry.state = transform(entry.state)
+        true
+    }
+
+    fun updatePeerName(deviceId: String, name: String): Boolean = synchronized(lock) {
+        val entry = active[deviceId] ?: return false
+        if (entry.peerName == name) return false
+        entry.peerName = name
         true
     }
 

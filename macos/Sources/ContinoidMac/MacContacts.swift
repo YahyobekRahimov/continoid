@@ -156,7 +156,7 @@ final class MacContactsStore: ObservableObject {
         return found
     }
 
-    private static func currentAccess() -> MacContactsAccess {
+    static func currentAccess() -> MacContactsAccess {
         switch CNContactStore.authorizationStatus(for: .contacts) {
         case .authorized: .authorized
         case .denied: .denied

@@ -188,6 +188,10 @@ struct SettingsSearchOutcome: Equatable {
     /// What Up, Down and Return move through: the results, or the closest rows.
     var choosable: [SettingsSearchRow] { isEmpty ? closest : rows }
 
+    func submittedRow(at index: Int) -> SettingsSearchRow? {
+        choosable.indices.contains(index) ? choosable[index] : rows.first
+    }
+
     static func run(_ query: String, entries: [SettingsSearchEntry]) -> SettingsSearchOutcome {
         let docs = entries.map(\.doc)
         let hits = SettingsSearch.search(query, in: docs)
@@ -335,6 +339,7 @@ struct SettingsSearchResultsList: View {
     private func heading(_ group: SettingsGroup) -> some View {
         HStack(spacing: 6) {
             Image(systemName: group.symbol)
+                .accessibilityHidden(true)
                 .font(.system(size: 11, weight: .semibold))
             Text(group.title)
                 .font(BrandFont.body(12, .semibold))

@@ -121,7 +121,7 @@ data class SearchResultEntry(
     val fallbackTitle: String? = null,
     /** The device whose chip or row it is, on a page that repeats a title per device. */
     val scope: String? = null,
-    /** The card (SettingsCard.key) whose More options hold the row. */
+    /** The feature card (SettingsCard.key) to expand before locating the row. */
     val expand: String? = null,
     /** The card the fallback switch sits in, when not the row's own. */
     val fallbackScope: String? = scope,
@@ -448,7 +448,7 @@ object SettingsSearchRegistry {
                 rowTitle = title,
                 fallbackTitle = entry.revealedBy?.let(context::getString),
                 scope = entry.place.card?.key,
-                expand = entry.place.card?.takeIf { entry.place.more }?.key,
+                expand = entry.place.card?.key,
                 fallbackScope = (entry.revealedIn ?: entry.place.card)?.key,
             )
         }
@@ -495,6 +495,8 @@ object SettingsSearchRegistry {
                 rowTitle = title,
                 fallbackTitle = fallback?.let(context::getString),
                 scope = scope,
+                expand = card.key,
+                fallbackScope = card.key,
             )
         }
         return listOfNotNull(
@@ -560,7 +562,7 @@ object SettingsSearchRegistry {
                 route = cardPage.route,
                 rowTitle = title,
                 scope = device.id,
-                expand = choice.card.takeIf { choice.more }?.key,
+                expand = choice.card.key,
             )
         }
     }

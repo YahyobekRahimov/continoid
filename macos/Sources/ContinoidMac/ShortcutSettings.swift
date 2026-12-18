@@ -1,8 +1,9 @@
+import AppKit
 import Carbon
 import SwiftUI
 
 enum ShortcutAction: String, CaseIterable, Identifiable {
-    case clipboard, call, link, ping
+    case clipboard, call, link
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
     var defaultKey: String { switch self { case .clipboard: "C"; case .call: "P"; default: "Off" } }
@@ -10,7 +11,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
 
 @MainActor
 final class ShortcutSettings: ObservableObject {
-    static let keys: [(String, UInt32)] = [
+    nonisolated static let keys: [(String, UInt32)] = [
         ("A", 0), ("B", 11), ("C", 8), ("D", 2), ("E", 14), ("F", 3), ("G", 5), ("H", 4),
         ("I", 34), ("J", 38), ("K", 40), ("L", 37), ("M", 46), ("N", 45), ("O", 31),
         ("P", 35), ("Q", 12), ("R", 15), ("S", 1), ("T", 17), ("U", 32), ("V", 9),
@@ -50,5 +51,18 @@ final class ShortcutSettings: ObservableObject {
             if !hotkey.isRegistered { error = "A shortcut is in use by another app. Choose a different key or add Shift." }
             registered.append(hotkey)
         }
+    }
+
+    nonisolated static func prefix(shift: Bool) -> String {
+        shift ? "\u{2303}\u{2325}\u{21E7}" : "\u{2303}\u{2325}"
+    }
+
+    nonisolated static func label(for key: String, shift: Bool) -> String? {
+        guard key != "Off", keys.contains(where: { $0.0 == key }) else { return nil }
+        return prefix(shift: shift) + key
+    }
+
+    nonisolated static func menuModifiers(shift: Bool) -> NSEvent.ModifierFlags {
+        shift ? [.control, .option, .shift] : [.control, .option]
     }
 }

@@ -160,8 +160,14 @@ final class TrayStore: ObservableObject {
     /// Empties the Tray; the removed items can come back with `restore` until `purge` runs.
     @discardableResult
     func clear() -> [TrayItem] {
-        let removed = items
-        items = []
+        take(Set(items.map(\.id)))
+    }
+
+    @discardableResult
+    func take(_ ids: Set<String>) -> [TrayItem] {
+        let removed = items.filter { ids.contains($0.id) }
+        guard !removed.isEmpty else { return [] }
+        items.removeAll { ids.contains($0.id) }
         save()
         return removed
     }
@@ -205,19 +211,28 @@ final class TrayStore: ObservableObject {
         var urls: [URL] = []
         var texts: [String] = []
         for item in selection ?? items {
-            switch item.kind {
-            case .data:
-                guard let url = url(for: item) else { continue }
-                if forSending, let data = try? Data(contentsOf: url), let copy = DroppedData.write(data, ext: url.pathExtension, name: item.name) {
-                    urls.append(copy)
-                } else {
-                    urls.append(url)
-                }
-            case .file, .folder: if let url = url(for: item) { urls.append(url) }
-            case .text, .link: if let text = item.text { texts.append(text) }
+            switch sendable(item, forSending: forSending) {
+            case let .files(files): urls += files
+            case let .text(text): texts.append(text)
+            case .none, .image, .link: break
             }
         }
         return (urls, texts)
+    }
+
+    func sendable(_ item: TrayItem, forSending: Bool) -> DropPayload? {
+        switch item.kind {
+        case .data, .file, .folder:
+            guard let url = url(for: item), FileManager.default.fileExists(atPath: url.path) else { return nil }
+            if item.kind == .data, forSending {
+                guard let data = try? Data(contentsOf: url),
+                      let copy = DroppedData.write(data, ext: url.pathExtension, name: item.name) else { return nil }
+                return .files([copy])
+            }
+            return .files([url])
+        case .text, .link:
+            return item.text.map(DropPayload.text)
+        }
     }
 
     // MARK: Storage

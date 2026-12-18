@@ -122,6 +122,25 @@ struct PanelModel {
     var updateAll = UpdateAllDisplay()
     /// The pairing file could not be loaded; phones wait until Try again succeeds.
     var pairingStoreIssue: PairingStoreIssue?
+    var shortcutKeys: [ShortcutAction: String] = [:]
+    var shortcutShift = false
+
+    func shortcutKey(for action: ShortcutAction) -> String? {
+        guard let key = shortcutKeys[action],
+              ShortcutSettings.keys.contains(where: { $0.0 == key }) else { return nil }
+        return key
+    }
+
+    func shortcutLabel(for action: ShortcutAction) -> String? {
+        shortcutKey(for: action).flatMap { ShortcutSettings.label(for: $0, shift: shortcutShift) }
+    }
+
+    func helpWithShortcut(_ help: String?, for action: ShortcutAction, fallbackTitle: String? = nil) -> String? {
+        guard let label = shortcutLabel(for: action) else { return help }
+        if let help, !help.isEmpty { return "\(help) (\(label))" }
+        if let fallbackTitle { return "\(fallbackTitle) (\(label))" }
+        return label
+    }
 
     var connectedName: String? {
         if case let .connected(_, name) = state { return name }
@@ -637,26 +656,59 @@ private struct DeviceChip: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if ring.platform == "macos" {
-                Image(systemName: "laptopcomputer").font(.title).accessibilityHidden(true)
+            DeviceIdentityView(
+                name: ring.name,
+                platform: ring.platform,
+                connected: ring.state == .connected,
+                showChevron: ring.state == .connected || ring.canRetry,
+                detailStatus: ringStatusDetail(ring, now: now),
+                shortStatus: ringStatusText(ring),
+                battery: battery
+            )
+            if selected {
+                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentColor)
+            }
+        }
+        .frame(height: 52)
+        .padding(.horizontal, 10)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Device icon, name, connection status dot, route/detail, and battery row shared by the menu bar panel and Settings.
+struct DeviceIdentityView: View {
+    let name: String
+    let platform: String?
+    let connected: Bool
+    var showChevron = false
+    let detailStatus: String
+    let shortStatus: String
+    let battery: RemoteBatteryStatus?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if platform == "macos" {
+                Image(systemName: "laptopcomputer")
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(connected ? Color.primary : .secondary)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
             } else {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .strokeBorder(lineWidth: 1.6)
-                    .frame(width: 18, height: 32)
-                    .overlay(alignment: .top) {
-                        Circle().frame(width: 2, height: 2).padding(.top, 3)
-                    }
-                    .foregroundStyle(ring.state == .connected ? Color.primary : .secondary)
-                    .frame(width: 23)
+                Image(systemName: "smartphone")
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(connected ? Color.primary : .secondary)
+                    .frame(width: 24)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 5) {
-                    Text(ring.name)
+                    Text(name)
                         .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.88)
-                    if ring.state == .connected || ring.canRetry {
+                    if showChevron {
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.secondary)
@@ -664,12 +716,12 @@ private struct DeviceChip: View {
                     }
                 }
                 HStack(spacing: 5) {
-                    if ring.state == .connected {
+                    if connected {
                         Circle().fill(.green).frame(width: 6, height: 6)
                     }
                     ViewThatFits(in: .horizontal) {
-                        Text(ringStatusDetail(ring, now: now))
-                        Text(ringStatusText(ring))
+                        Text(detailStatus)
+                        Text(shortStatus)
                     }
                     if let battery {
                         if let network = networkLabel(battery), battery.network != "wifi" {
@@ -693,15 +745,7 @@ private struct DeviceChip: View {
                 .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            if selected {
-                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.accentColor)
-            }
         }
-        .frame(height: 52)
-        .padding(.horizontal, 10)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func batteryText(_ battery: RemoteBatteryStatus) -> String {
@@ -934,7 +978,7 @@ private struct LiveCards: View {
                         detail: silenceCardDetail(entry.state, now: model.now, monotonicNow: model.monotonicNow),
                         monospacedDigits: entry.state.silenceRemainingMs != nil
                     ) {
-                        Button(L10n.text("action.restore", fallback: "Restore")) {
+                        Button(entry.state.silenceOffTitle) {
                             actions.setPhoneSilence(entry.deviceID, false, .silent, nil)
                         }
                         .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
@@ -1668,11 +1712,11 @@ func dndMenuItems(for deviceID: String?, active: Bool, actions: PanelActions) ->
     return items
 }
 
-func silenceMenuItems(for deviceID: String?, ringerMode: PhoneRingerMode, actions: PanelActions) -> [PopUpMenuItem] {
-    if ringerMode != .normal {
+func silenceMenuItems(for deviceID: String?, state: PhoneQuietState?, actions: PanelActions) -> [PopUpMenuItem] {
+    if let state, state.isSilenced {
         var items: [PopUpMenuItem] = [
             PopUpMenuItem(
-                title: L10n.text("quick.silence.restore", fallback: "Restore Ringer"), symbol: "bell",
+                title: state.silenceOffTitle, symbol: "bell",
                 action: { actions.setPhoneSilence(deviceID, false, .silent, nil) }
             ),
             .separator,
@@ -1763,7 +1807,7 @@ private struct SendBar: View {
                 .modifier(PanelDialogButton(prominent: true))
                 .controlSize(.regular)
                 .disabled(!canSendClipboard)
-                .help(L10n.text("send.help", fallback: "Send the clipboard"))
+                .help(model.helpWithShortcut(L10n.text("send.help", fallback: "Send the clipboard"), for: .clipboard) ?? "")
                 .accessibilityLabel(L10n.text("send.label", fallback: "Send clipboard"))
         }
         .padding(.horizontal, 11)
@@ -1836,6 +1880,7 @@ struct ContinoidPanel: View {
     @ObservedObject var camera: PhoneCamera
     @ObservedObject var phoneScreen: PhoneScreen
     @ObservedObject var phoneMedia: PhoneMediaRemote
+    @ObservedObject var shortcuts: ShortcutSettings
     @ObservedObject var presentation: MenuBarPanelPresentation
     let onOpenSettings: () -> Void
     @State private var now = Date()
@@ -1855,6 +1900,7 @@ struct ContinoidPanel: View {
         camera = pairing.camera
         phoneScreen = pairing.phoneScreen
         phoneMedia = pairing.phoneMedia
+        shortcuts = pairing.shortcuts
         self.presentation = presentation
         self.onOpenSettings = onOpenSettings
     }
@@ -1962,6 +2008,8 @@ struct ContinoidPanel: View {
         model.updateAll = updateAll.display(now: now)
         model.appVersion = updater.shortVersion
         model.pairingStoreIssue = pairing.pairingStoreIssue
+        model.shortcutKeys = shortcuts.keys
+        model.shortcutShift = shortcuts.useShift
         return model
     }
 

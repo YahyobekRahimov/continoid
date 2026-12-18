@@ -81,6 +81,11 @@ final class PhoneMediaRemote: ObservableObject {
         }
     }
 
+    func updateDeviceName(_ deviceName: String, for deviceID: String) {
+        if names[deviceID] != nil { names[deviceID] = deviceName }
+        if selectedDeviceID == deviceID { self.deviceName = deviceName }
+    }
+
     func send(_ command: PhoneMediaCommand) {
         sendCommand(command)
     }

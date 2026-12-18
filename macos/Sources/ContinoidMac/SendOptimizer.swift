@@ -77,6 +77,31 @@ struct VideoPreset: Equatable {
 enum SendOptimizer {
     // MARK: Entry
 
+    private static func isImage(_ type: UTType) -> Bool {
+        switch type.identifier {
+        case "public.jpeg", "public.png", "public.heic", "public.heif", "public.tiff", "com.microsoft.bmp": true
+        default: type.conforms(to: .image)
+        }
+    }
+
+    /// Resource metadata can be generic on a downloaded or damaged file. Recognise common photo formats by
+    /// extension as well, so an unreadable photo cannot bypass an explicit metadata-removal choice.
+    private static func contentType(_ url: URL, reported: UTType?) -> UTType? {
+        if let reported, isImage(reported) { return reported }
+        let ext = url.pathExtension.lowercased()
+        let photoType: UTType? = switch ext {
+        case "jpeg", "jpg", "jpe": .jpeg
+        case "png": .png
+        case "heic": .heic
+        case "heif": .heif
+        case "tif", "tiff": .tiff
+        case "bmp": .bmp
+        default: UTType(filenameExtension: ext)
+        }
+        if let photoType, isImage(photoType) { return photoType }
+        return reported ?? photoType
+    }
+
     /// Optimises one file or folder. Returns the source untouched when nothing applies.
     static func optimize(_ url: URL, with options: SendOptimization, cache: URL = cacheDirectory(),
                          cancel: OptimizerCancel = OptimizerCancel()) async throws -> OptimizedItem {
@@ -87,8 +112,8 @@ enum SendOptimizer {
             guard options.folderMode == .zip else { return untouched }
             return try zipFolder(url, cache: cache, cancel: cancel)
         }
-        guard let type = values?.contentType ?? UTType(filenameExtension: url.pathExtension) else { return untouched }
-        if type.conforms(to: .image), options.imageMode == .optimize || options.stripsMetadata {
+        guard let type = contentType(url, reported: values?.contentType) else { return untouched }
+        if isImage(type), options.imageMode == .optimize || options.stripsMetadata {
             return try optimizeImage(url, type: type, options: options, cache: cache, original: original, cancel: cancel)
         }
         if type.conforms(to: .movie) || type.conforms(to: .video), options.videoMode != .original {
@@ -97,14 +122,26 @@ enum SendOptimizer {
         return untouched
     }
 
+    /// Prepare a send without silently substituting the source for a photo whose metadata must be removed.
+    static func outputForSending(_ url: URL, with options: SendOptimization, cache: URL,
+                                 cancel: OptimizerCancel = OptimizerCancel()) async throws -> URL {
+        let item = try await optimize(url, with: options, cache: cache, cancel: cancel)
+        if options.stripsMetadata, item.output == url,
+           let type = contentType(url, reported: (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType),
+           isImage(type), imageKind(type: type) != .untouched {
+            throw SendOptimizerError.encodeFailed
+        }
+        return item.output
+    }
+
     /// Whether `url` would change under `options` (cheap: type only), so a send with nothing to do skips the
     /// preparation step altogether.
     static func mightChange(_ url: URL, with options: SendOptimization) -> Bool {
         if options.isOriginal { return false }
         let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .contentTypeKey])
         if values?.isDirectory == true { return options.folderMode == .zip }
-        guard let type = values?.contentType ?? UTType(filenameExtension: url.pathExtension) else { return false }
-        if type.conforms(to: .image) { return (options.imageMode == .optimize || options.stripsMetadata) && imageKind(type: type) != .untouched }
+        guard let type = contentType(url, reported: values?.contentType) else { return false }
+        if isImage(type) { return (options.imageMode == .optimize || options.stripsMetadata) && imageKind(type: type) != .untouched }
         if type.conforms(to: .movie) || type.conforms(to: .video) { return options.videoMode != .original }
         return false
     }

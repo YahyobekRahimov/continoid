@@ -80,17 +80,19 @@ struct SetupWindowView: View {
                     .transition(reduce ? .opacity : .offset(y: 16).combined(with: .opacity))
                     .zIndex(1)
             }
-            if flow.confirmLeave {
-                SetupLeaveDialog(keepGoing: { send(.keepGoing) }, leave: setup.leave)
-                    .transition(.opacity)
-                    .zIndex(2)
-            }
             // Escape: the same as Android's system back.
             Button("", action: escape)
                 .keyboardShortcut(.cancelAction)
                 .opacity(0)
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
+        }
+        .alert(L10n.setup("setup.leave.title", fallback: "Leave setup?"),
+               isPresented: Binding(get: { flow.confirmLeave }, set: { if !$0 { send(.keepGoing) } })) {
+            Button(L10n.setup("setup.leave.leave", fallback: "Leave"), role: .destructive, action: setup.leave)
+            Button(L10n.setup("setup.leave.stay", fallback: "Keep going"), role: .cancel) { send(.keepGoing) }
+        } message: {
+            Text(L10n.setup("setup.leave.body", fallback: "Your choices so far are kept."))
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .overlay(alignment: .topLeading) {
@@ -123,12 +125,12 @@ struct SetupWindowView: View {
                                   send: send, more: { morePane = $0 })
             }
         case .switches:
-            SetupSwitchesView(flow: flow, facts: facts, send: send, more: { morePane = $0 })
+            SetupSwitchesView(flow: flow, facts: facts, connect: model.connect, send: send, more: { morePane = $0 })
         case .permissions:
             SetupPermissionsView(flow: flow, facts: facts, model: model, setup: setup, send: send)
         case .summary:
             SetupSummaryView(flow: flow, facts: facts, model: model, actions: actions, setup: setup, send: send, change: { morePane = $0 })
-        case .done: SetupDoneView(flow: flow, setup: setup)
+        case .done: SetupDoneView(model: model, setup: setup)
         }
     }
 
@@ -504,9 +506,12 @@ private struct SetupPairing: View {
         VStack(alignment: .leading, spacing: 10) {
             switch model.pairingFlow {
             case .idle, .connected:
-                TailscaleSetupCard(display: model.tailscaleSetup, actions: actions)
-                PairNewCard(model: model, actions: actions)
                 SetupPairFromPhoneLine()
+                PairNewCard(model: model, actions: actions, showsAddress: false)
+                DisclosureGroup(L10n.setup("setup.pair.other", fallback: "Pair over Tailscale")) {
+                    TailscaleSetupCard(display: model.tailscaleSetup, actions: actions)
+                    PairAddressRow(actions: actions)
+                }
             default:
                 SettingsCard {
                     VStack(alignment: .leading, spacing: 12) {
@@ -559,36 +564,58 @@ private struct SetupPairedBadge: View {
 
 // MARK: - Done
 
+struct QuickSetupReadiness: Equatable {
+    let paired: Bool
+    let localNetworkAllowed: Bool
+    let notificationsAllowed: Bool
+
+    var needsPairing: Bool { !paired }
+    var ready: Bool { paired && localNetworkAllowed && notificationsAllowed }
+
+    init(_ model: SettingsModel) {
+        paired = !model.trustedDevices.isEmpty
+        localNetworkAllowed = model.setup.permissions.first(where: { $0.permission == .localNetwork })?.system == .allowed
+        notificationsAllowed = model.notificationsAuthorized
+    }
+}
+
 private struct SetupDoneView: View {
-    let flow: SetupFlow
+    let model: SettingsModel
     let setup: SetupActions
     @Environment(\.brand) private var c
 
     var body: some View {
-        VStack(spacing: 0) {
+        let readiness = QuickSetupReadiness(model)
+        return VStack(spacing: 0) {
             Spacer(minLength: 0)
             ZStack {
                 Circle().fill(c.tg).frame(width: 88, height: 88)
-                Image(systemName: "checkmark")
+                Image(systemName: readiness.ready ? "checkmark" : "list.bullet")
                     .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(c.tgi)
             }
             .padding(.bottom, 22)
-            Text(L10n.setup("setup.done.title", fallback: "You\u{2019}re set"))
+            Text(readiness.ready ? L10n.setup("setup.done.title", fallback: "You\u{2019}re set")
+                 : L10n.setup("setup.done.pending.title", fallback: "Setup choices saved"))
                 .font(BrandFont.heading(30))
                 .foregroundStyle(c.on)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 10)
-            Text(L10n.setup("setup.done.body", fallback: "The Essentials are on: clipboard when you click Send, and your phone\u{2019}s notifications. Connect away from home is on too. Everything else stays off until you turn it on in Settings."))
+            Text(readiness.needsPairing
+                 ? L10n.setup("setup.done.pending.pair", fallback: "Pair an Android phone to send your clipboard and use phone features.")
+                 : (model.menuBarIconHidden
+                    ? L10n.setup("setup.done.settings", fallback: "Start opens Continoid Settings. The menu-bar icon is hidden.")
+                    : L10n.setup("setup.done.panel", fallback: "Start opens Continoid from its icon in the Mac menu bar.")))
                 .font(BrandFont.body(14))
                 .foregroundStyle(c.on2)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 460)
-            if !flow.skipped.isEmpty {
-                let names = SetupPermission.allCases.filter { flow.skipped.contains($0) }.map(\.name)
-                Text(String(format: L10n.setup("setup.done.skipped", fallback: "Skipped: %@. Allow it any time in Settings > Privacy > Permissions."),
-                            ListFormatter.localizedString(byJoining: names)))
+            let needed = [(SetupPermission.localNetwork, readiness.localNetworkAllowed),
+                          (.notifications, readiness.notificationsAllowed)].filter { !$0.1 }.map { $0.0.name }
+            if !needed.isEmpty {
+                Text(String(format: L10n.setup("setup.done.permissions", fallback: "Still needs permission: %@. Open Settings → Privacy → Permissions."),
+                            ListFormatter.localizedString(byJoining: needed)))
                     .font(BrandFont.body(13))
                     .foregroundStyle(c.on2)
                     .multilineTextAlignment(.center)
@@ -596,7 +623,17 @@ private struct SetupDoneView: View {
                     .frame(maxWidth: 460)
                     .padding(.top, 14)
             }
+            if !model.menuBarIconHidden, readiness.needsPairing {
+                Text(L10n.setup("setup.done.panel", fallback: "Start opens Continoid from its icon in the Mac menu bar."))
+                    .font(BrandFont.body(13))
+                    .foregroundStyle(c.on2)
+                    .padding(.top, 14)
+            }
             HStack(spacing: 12) {
+                if readiness.needsPairing {
+                    Button(L10n.setup("setup.step.pair", fallback: "Pair a phone")) { setup.send(.back) }
+                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 36))
+                }
                 Button(L10n.setup("setup.done.openSettings", fallback: "Open Settings"), action: setup.openSettings)
                     .buttonStyle(PillButtonStyle(kind: .outline, height: 36))
                 Button(L10n.setup("setup.done.start", fallback: "Start"), action: setup.start)
@@ -794,6 +831,7 @@ private struct SetupIntroView: View {
     let send: (SetupEvent) -> Void
     @State private var text: String
     @State private var picked: Set<String>
+    @State private var ignored: Set<String> = []
     @Environment(\.brand) private var c
     @Environment(\.snapshotRendering) private var snapshot
 
@@ -805,7 +843,9 @@ private struct SetupIntroView: View {
         _picked = State(initialValue: picked)
     }
 
-    private var chosen: [(id: String, key: String)] { SetupBundles.answers(picked: picked, typed: SetupTyped.match(text)) }
+    private var chosen: [(id: String, key: String)] {
+        SetupBundles.answers(picked: picked, typed: SetupTyped.match(text)).filter { !ignored.contains($0.id) }
+    }
 
     private var chosenMap: [String: String] { Dictionary(chosen.map { ($0.id, $0.key) }, uniquingKeysWith: { _, last in last }) }
 
@@ -839,9 +879,10 @@ private struct SetupIntroView: View {
                 .foregroundStyle(c.on2)
             SetupWrap(spacing: 8, lineSpacing: 8) {
                 ForEach(SetupBundles.all) { bundle in
-                    let on = picked.contains(bundle.id)
+                    let on = picked.contains(bundle.id) && bundle.answers.contains { !ignored.contains($0.id) }
                     Button {
                         if on { picked.remove(bundle.id) } else { picked.insert(bundle.id) }
+                        ignored.subtract(bundle.answers.map(\.id))
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: on ? "checkmark" : "plus").font(.system(size: 10, weight: .bold))
@@ -879,6 +920,7 @@ private struct SetupIntroView: View {
                         .textFieldStyle(.plain)
                         .lineLimit(2...3)
                         .foregroundStyle(c.on)
+                        .onChange(of: text) { _ in ignored.removeAll() }
                 }
             }
             .font(BrandFont.body(14))
@@ -895,13 +937,13 @@ private struct SetupIntroView: View {
     }
 
     /// What each pick means, in plain words: a feature on or off, a follow-up's answer, Focus, updates.
-    private var items: [(String, String)] {
+    private var items: [(id: String, title: String, value: String)] {
         chosen.compactMap { id, key in
             if let feature = SetupFeatures.feature(id) {
-                return (feature.title, key == SetupAnswerKey.no ? L10n.setup("setup.intro.off", fallback: "Stays off") : L10n.setup("setup.intro.on", fallback: "On"))
+                return (id, feature.title, key == SetupAnswerKey.no ? L10n.setup("setup.intro.off", fallback: "Stays off") : L10n.setup("setup.intro.on", fallback: "On"))
             }
-            if let question = SetupQuestions.question(id), let answer = question.answer(key) { return (question.summary, answer.label) }
-            if let label = SetupQuestions.typedOnlyLabel(id, key) { return (label.title, label.value) }
+            if let question = SetupQuestions.question(id), let answer = question.answer(key) { return (id, question.summary, answer.label) }
+            if let label = SetupQuestions.typedOnlyLabel(id, key) { return (id, label.title, label.value) }
             return nil
         }
     }
@@ -911,18 +953,22 @@ private struct SetupIntroView: View {
         if !items.isEmpty {
             SettingsCard(title: L10n.setup("setup.intro.matched", fallback: "Continoid will set these. Nothing changes until you continue.")) {
                 VStack(alignment: .leading, spacing: 7) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    ForEach(items, id: \.id) { item in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(c.tgi)
-                            (Text(item.0).foregroundColor(c.on) + Text("  " + item.1).foregroundColor(c.on2))
+                            (Text(item.title).foregroundColor(c.on) + Text("  " + item.value).foregroundColor(c.on2))
                                 .font(BrandFont.body(13))
                                 .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button(L10n.text("action.remove", fallback: "Remove")) { ignored.insert(item.id) }
+                                .buttonStyle(PillButtonStyle(kind: .outline, height: 24))
+                                .accessibilityLabel(String(format: L10n.setup("setup.intro.remove", fallback: "Remove %@ from setup"), item.title))
                         }
                     }
                 }
                 .padding(.vertical, 8)
             }
-        } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        } else if ignored.isEmpty && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text(L10n.setup("setup.intro.nothing", fallback: "Nothing matched. Try words like notifications, photos, calls or clipboard."))
                 .font(BrandFont.body(13))
                 .foregroundStyle(c.on2)
@@ -1051,6 +1097,7 @@ private struct SetupQuestionView: View {
 private struct SetupSwitchesView: View {
     let flow: SetupFlow
     let facts: SetupFacts
+    let connect: ConnectDisplay
     let send: (SetupEvent) -> Void
     let more: (SettingsPane) -> Void
 
@@ -1065,7 +1112,10 @@ private struct SetupSwitchesView: View {
                              context: L10n.setup("setup.switches.body", fallback: "Turn on what you need. The rest stays off until you want it."))
                 SettingsCard {
                     ForEach(Array(features.enumerated()), id: \.element.id) { index, feature in
-                        SettingsToggle(title: feature.title, subtitle: feature.detail, divider: index > 0,
+                        SettingsToggle(title: feature.title,
+                                       subtitle: feature.id == "away"
+                                            ? connectStatusText(connect, enabled: effective.on(.connectAway))
+                                            : feature.detail, divider: index > 0,
                                        isOn: SetupFeatures.isOn(feature, effective)) { send(.setSwitch(feature.id, $0)) }
                     }
                 }
@@ -1304,47 +1354,7 @@ private struct SetupSummaryView: View {
     }
 }
 
-// MARK: - Leave setup? and More options
-
-/// "Leave setup?" over the window: the close button or Escape mid-way.
-private struct SetupLeaveDialog: View {
-    let keepGoing: () -> Void
-    let leave: () -> Void
-    @Environment(\.brand) private var c
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(c.isDark ? 0.45 : 0.25)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: keepGoing)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(L10n.setup("setup.leave.title", fallback: "Leave setup?"))
-                    .font(BrandFont.heading(20))
-                    .foregroundStyle(c.on)
-                    .accessibilityAddTraits(.isHeader)
-                Text(L10n.setup("setup.leave.body", fallback: "Your choices so far are kept."))
-                    .font(BrandFont.body(14))
-                    .foregroundStyle(c.on2)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
-                    Spacer()
-                    Button(L10n.setup("setup.leave.leave", fallback: "Leave"), action: leave)
-                        .buttonStyle(PillButtonStyle(kind: .outline, height: 34))
-                    Button(L10n.setup("setup.leave.stay", fallback: "Keep going"), action: keepGoing)
-                        .buttonStyle(PillButtonStyle(kind: .gradient, height: 34))
-                        .keyboardShortcut(.defaultAction)
-                }
-                .padding(.top, 10)
-            }
-            .padding(24)
-            .frame(width: 380)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(c.s1))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(c.ol, lineWidth: 1))
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-        }
-    }
-}
+// MARK: - More options
 
 /// More options and Change in Settings: the live Settings page, over setup. Done (or Escape) returns.
 private struct SetupMorePanel: View {

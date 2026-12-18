@@ -27,7 +27,7 @@ final class CallPolicyScreenshots: XCTestCase {
         model.rings = deviceRings(trusted: model.trustedDevices, peers: [], state: model.state)
         model.globalFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, true) })
         model.remoteFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, true) })
-        model.shortcutKeys = [.clipboard: "C", .call: "P", .link: "Off", .ping: "Off"]
+        model.shortcutKeys = [.clipboard: "C", .call: "P", .link: "Off"]
         model.otherAppCallPolicy = .ask
         return model
     }

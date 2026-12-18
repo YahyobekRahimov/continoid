@@ -1,6 +1,5 @@
 package dev.continoid.android.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -34,7 +33,7 @@ fun LoggingCard(
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     FeatureCard(
         SettingsCard.LOGGING,
-        CardHeader(stringResource(R.string.settings_logging), ContinoidIcons.BugReport, Tint.NEUTRAL),
+        CardHeader(stringResource(R.string.settings_logging)),
         modifier,
         rows = {
             row { shape ->

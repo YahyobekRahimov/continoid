@@ -77,8 +77,8 @@ struct ContinoidApp: App {
             pairing?.sendAutomaticScreenshot(url)
         }
         MenuBarHost.start(discovery: discovery, pairing: pairing, settings: settings, updater: updater, openSettings: settingsWindow.show)
-        // With the icon hidden (Settings > General), the Dock icon is the way back in: show it once the app is
-        // running, and let a click on it open Settings.
+        // With the icon hidden (Settings > General), Continoid stays out of the Dock; reopening the app from
+        // Finder or Spotlight opens Settings.
         appDelegate.configure(onDidFinishLaunching: { MenuBarHost.setIconHidden(settings.menuBarIconHidden) },
                               onReopen: { settingsWindow.show() })
         SetupCenter.shared.configure(discovery: discovery, pairing: pairing, settings: settings, updater: updater,
@@ -91,11 +91,61 @@ struct ContinoidApp: App {
         // SwiftUI at launch as an empty "Continoid Settings" window (seen in the 0.8 launch smoke).
         MenuBarExtra("Continoid", systemImage: "link.circle", isInserted: .constant(false)) { EmptyView() }
             .commands {
+                CommandGroup(replacing: .appSettings) {
+                    Button(L10n.text("panel.settings.help", fallback: "Settings") + "…") {
+                        settingsWindow.show()
+                    }
+                    .keyboardShortcut(",", modifiers: .command)
+                }
+                CommandGroup(after: .appInfo) {
+                    Button(L10n.text("settings.search.checkUpdates", fallback: "Check for updates") + "…") {
+                        updater.checkForUpdates()
+                    }
+                    .disabled(!updater.isAvailable)
+                }
                 CommandGroup(replacing: .newItem) {
+                    Button(L10n.text("panel.sendFiles", fallback: "Send files") + "…") {
+                        TrayController.show(pairing: pairing, chooseFiles: true)
+                    }
+                    .keyboardShortcut("o", modifiers: .command)
+                    Divider()
                     Button(L10n.text("action.closeWindow", fallback: "Close Window")) {
                         ContinoidWindows.closeKeyWindow()
                     }
                     .keyboardShortcut("w", modifiers: .command)
+                }
+                CommandGroup(after: .windowList) {
+                    Divider()
+                    Button(L10n.text("sms.window", fallback: "Messages")) {
+                        MessagesWindowController.show(pairing: pairing)
+                    }
+                    Button(L10n.text("calls.window", fallback: "Calls")) {
+                        CallsWindowController.show(pairing: pairing)
+                    }
+                    Button(L10n.text("transfers.window.title", fallback: "Transfers")) {
+                        pairing.showFileTransferWindow()
+                    }
+                    Button(L10n.text("phonefiles.window", fallback: "Phone files")) {
+                        PhoneFilesWindowController.show(pairing: pairing, phoneID: nil)
+                    }
+                    Button(L10n.text("clipboardHistory.title", fallback: "Clipboard history")) {
+                        ClipboardHistoryWindowController.show(pairing: pairing)
+                    }
+                    Button(L10n.text("tray.title", fallback: "Tray")) {
+                        TrayController.show(pairing: pairing)
+                    }
+                }
+                CommandGroup(replacing: .help) {
+                    Button(L10n.text("about.guides.open", fallback: "Continoid User Guide")) {
+                        NSWorkspace.shared.open(Edition.userGuideURL)
+                    }
+                    Button(L10n.text("about.guides.trouble", fallback: "Troubleshooting")) {
+                        NSWorkspace.shared.open(Edition.troubleshootingURL)
+                    }
+                    Divider()
+                    Button(L10n.text("updates.releaseNotes", fallback: "Release Notes")) {
+                        NSWorkspace.shared.open(SettingsLinks.releases)
+                    }
                 }
             }
     }
@@ -109,11 +159,17 @@ enum MenuBarHost {
 
     static func closePanel() { status?.close() }
 
-    /// Settings > General > Show icon in the menu bar. An agent app with no icon would have no way in, so hiding
-    /// it puts Continoid's icon in the Dock instead; clicking that opens Settings (ContinoidAppDelegate).
+    static func openPanelAfterSetup() {
+        status?.open(byDrag: false)
+    }
+
+    /// Settings > General > Show icon in the menu bar. Continoid never moves to the Dock; reopening the app
+    /// from Finder or Spotlight opens Settings (ContinoidAppDelegate).
     static func setIconHidden(_ hidden: Bool) {
         status?.isIconHidden = hidden
-        NSApp.setActivationPolicy(hidden ? .regular : .accessory)
+        if NSApp.activationPolicy() != .accessory {
+            NSApp.setActivationPolicy(.accessory)
+        }
     }
 
     static func start(discovery: BonjourDiscovery, pairing: PairingCoordinator, settings: ContinoidSettings, updater: AppUpdater,

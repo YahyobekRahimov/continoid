@@ -1,4 +1,5 @@
 import Foundation
+import Vision
 import XCTest
 @testable import ContinoidMac
 
@@ -64,6 +65,19 @@ final class UpdateLogicTests: XCTestCase {
         let feed = try UpdateFeeds.parse(feedJSON(), expectedChannel: .beta, appID: appID, assetURLPrefix: prefix)
         XCTAssertEqual(feed.macos?.build, 262_981_315)
         XCTAssertNil(feed.android)
+    }
+
+    func testAndroidDownloadCodeEncodesTheStableAPK() throws {
+        let url = try XCTUnwrap(AndroidDownload.apkURL(from: fixture("stable.json")))
+        XCTAssertEqual(url.absoluteString, prefix + "v1.1.0/Continoid-1.1.0-Android.apk")
+        XCTAssertNil(try AndroidDownload.apkURL(from: fixture("beta.json")))
+
+        let image = try XCTUnwrap(QRCodeImage.make(for: url))
+        let pixels = try XCTUnwrap(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        try VNImageRequestHandler(cgImage: pixels).perform([request])
+        XCTAssertEqual(request.results?.first?.payloadStringValue, url.absoluteString)
     }
 
     func testRejectsInvalidFeeds() {

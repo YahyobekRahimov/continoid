@@ -38,7 +38,7 @@ final class SetupScreenshots: XCTestCase {
         model.rings = deviceRings(trusted: [], peers: [peer(phoneID, "OnePlus 11"), peer(tabletID, "Pixel Tablet")], state: .idle)
         model.globalFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, $0 != .media && $0 != .remoteInput) })
         model.receiveFolderPath = NSHomeDirectory() + "/Downloads/Continoid"
-        model.shortcutKeys = [.clipboard: "C", .call: "P", .link: "Off", .ping: "Off"]
+        model.shortcutKeys = [.clipboard: "C", .call: "P", .link: "Off"]
         model.channel = .stable
         model.automaticallyChecks = true
         model.updatesAvailable = true
@@ -106,7 +106,10 @@ final class SetupScreenshots: XCTestCase {
         try setup("setup-quick-pair-done", flow: flow, model: pairedModel)
 
         flow.send(.skip)
-        try setup("setup-done", flow: flow, model: firstRunModel)
+        var pending = firstRunModel
+        pending.notificationsAuthorized = false
+        pending.setup.permissions = statuses([.localNetwork: .allowed], needs: PermissionNeeds())
+        try setup("setup-done", flow: flow, model: pending)
 
         try questionPath()
     }

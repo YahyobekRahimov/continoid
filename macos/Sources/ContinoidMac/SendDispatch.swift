@@ -13,6 +13,23 @@ final class SendHandle {
     private(set) var cancelled = false
     /// Cancels work that has not reached the transfer queue yet (optimisation).
     var cancelPreparation: (() -> Void)?
+    private var queueResult: Bool?
+    private var queueObservers: [(Bool) -> Void] = []
+
+    func whenQueued(_ observe: @escaping (Bool) -> Void) {
+        if let queueResult { observe(queueResult) } else { queueObservers.append(observe) }
+    }
+
+    func finishedQueuing(_ accepted: Bool) {
+        guard queueResult == nil else { return }
+        cancelPreparation = nil
+        queueResult = accepted
+        let observers = queueObservers
+        queueObservers = []
+        observers.forEach { $0(accepted) }
+    }
+
+    var canCancelFiles: Bool { cancelPreparation != nil || !transferIDs.isEmpty }
 
     init(deviceID: String, payloads: [DropPayload]) {
         self.deviceID = deviceID
@@ -33,12 +50,17 @@ final class SendHandle {
     /// True when something was still in flight to stop.
     @discardableResult
     func cancel(in pairing: PairingCoordinator) -> Bool {
+        cancel(isActive: { pairing.fileTransfers[$0]?.active == true }, stop: pairing.cancelFileTransfer)
+    }
+
+    func cancel(isActive: (String) -> Bool, stop: (String) -> Void) -> Bool {
         cancelled = true
+        let preparing = cancelPreparation != nil
         cancelPreparation?()
-        cancelPreparation = nil
-        let live = transferIDs.filter { pairing.fileTransfers[$0]?.active == true }
-        live.forEach { pairing.cancelFileTransfer(id: $0) }
-        return !live.isEmpty
+        if preparing { finishedQueuing(false) }
+        let live = transferIDs.filter(isActive)
+        live.forEach(stop)
+        return preparing || !live.isEmpty
     }
 
     var itemCount: Int { payloads.reduce(0) { $0 + $1.itemCount } }
@@ -88,12 +110,14 @@ enum SendDispatcher {
             }
         }
         for text in texts where pairing.sendText(text, to: deviceID) { sent = true }
+        if handle.cancelPreparation == nil { handle.finishedQueuing(sent) }
         return sent ? handle : nil
     }
 
     private static func sendTexts(_ texts: [String], handle: SendHandle, pairing: PairingCoordinator) -> SendHandle? {
         var sent = false
         for text in texts where pairing.sendText(text, to: handle.deviceID) { sent = true }
+        handle.finishedQueuing(sent)
         return sent ? handle : nil
     }
 }
@@ -126,8 +150,17 @@ enum SendPreparation {
                     outputs.append(url)
                     continue
                 }
-                let item = try? await SendOptimizer.optimize(url, with: options, cache: cache, cancel: cancel)
-                outputs.append(item?.output ?? url)
+                do {
+                    outputs.append(try await SendOptimizer.outputForSending(url, with: options, cache: cache, cancel: cancel))
+                } catch {
+                    await MainActor.run {
+                        if !cancel.isCancelled {
+                            pairing.showPreparationRow(id: UUID().uuidString, name: url.lastPathComponent,
+                                status: L10n.text("optimize.row.failed", fallback: "Could not prepare this file. The original was not sent."),
+                                active: false)
+                        }
+                    }
+                }
                 done += 1
                 let step = done
                 await MainActor.run {
@@ -141,11 +174,20 @@ enum SendPreparation {
             await MainActor.run {
                 if pairing.fileTransfers[rowID]?.active == false { cancel.cancel() }
                 pairing.removePreparationRow(id: rowID)
-                guard !cancel.isCancelled, !handle.cancelled else { return }
-                let before = Set(pairing.fileTransfers.keys)
-                if pairing.sendDroppedFiles(finished, to: handle.deviceID) {
-                    handle.started(Set(pairing.fileTransfers.keys).subtracting(before))
+                guard !cancel.isCancelled, !handle.cancelled, !finished.isEmpty else {
+                    handle.finishedQueuing(false)
+                    return
                 }
+                let before = Set(pairing.fileTransfers.keys)
+                let queued = pairing.sendDroppedFiles(finished, to: handle.deviceID)
+                if queued {
+                    handle.started(Set(pairing.fileTransfers.keys).subtracting(before))
+                } else {
+                    pairing.showPreparationRow(id: rowID, name: name,
+                        status: pairing.fileTransferStatus.map(StatusText.localized)
+                            ?? L10n.text("sendsheet.failed", fallback: "Could not send. Check the connection."), active: false)
+                }
+                handle.finishedQueuing(queued)
             }
         }
     }

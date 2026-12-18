@@ -13,22 +13,23 @@ struct UpdatesPane: View {
                 .settingsSearchAnchor(SettingsSearchRegistry.checkForUpdates)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
-                    Text(L10n.text("updates.channel", fallback: "Release channel"))
-                        .font(BrandFont.body(13, .medium))
-                        .foregroundStyle(c.on)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 6) {
+                        Text(L10n.text("updates.channel", fallback: "Release channel"))
+                            .font(BrandFont.body(13, .medium))
+                            .foregroundStyle(c.on)
+                        SettingsInfoButton(
+                            title: L10n.text("updates.channel", fallback: "Release channel"),
+                            text: L10n.text("updates.channel.note", fallback: "Switching to a steadier channel waits for its next release; nothing is downgraded.")
+                        )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     ChannelPicker(selected: model.channel, onSelect: actions.setChannel)
                         .frame(width: 282)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.channel.detail)
-                        .font(BrandFont.body(12))
-                        .foregroundStyle(c.on)
-                    Text(L10n.text("updates.channel.note", fallback: "Switching to a steadier channel waits for its next release; nothing is downgraded."))
-                        .font(BrandFont.body(12))
-                        .foregroundStyle(c.on2)
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                Text(model.channel.detail)
+                    .font(BrandFont.body(12))
+                    .foregroundStyle(c.on2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 12)
             .overlay(alignment: .top) { Rectangle().fill(c.olv).frame(height: 1) }
@@ -45,7 +46,7 @@ struct UpdatesPane: View {
                 .settingsSearchAnchor(L10n.text("updateAll.devices", fallback: "Your devices"))
             SettingsToggle(
                 title: L10n.text("updates.remoteStart", fallback: "Let paired devices start updates on this Mac"),
-                subtitle: L10n.text("updates.remoteStart.detail", fallback: "Only starts Continoid\u{2019}s own signed update from this Mac\u{2019}s channel."),
+                info: L10n.text("updates.remoteStart.detail", fallback: "Only starts Continoid\u{2019}s own signed update from this Mac\u{2019}s channel."),
                 isOn: model.remoteStartUpdates && model.updatesAvailable,
                 set: actions.setRemoteStartUpdates
             )
@@ -318,45 +319,57 @@ struct UpdatesCard<Content: View>: View {
     }
 }
 
-/// Stable, Beta, Nightly as one segmented control drawn in SwiftUI.
+/// Stable, Beta, Nightly as a native macOS segmented control (pure SwiftUI fallback for screenshots).
 private struct ChannelPicker: View {
     let selected: UpdateChannel
     let onSelect: (UpdateChannel) -> Void
     @Environment(\.brand) private var c
     @Environment(\.brandReduceMotion) private var reduce
+    @Environment(\.snapshotRendering) private var snapshot
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(UpdateChannel.allCases) { channel in
-                let on = channel == selected
-                Button {
-                    withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { onSelect(channel) }
-                } label: {
-                    HStack(spacing: 6) {
-                        if on {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
-                        }
-                        Text(channel.title)
-                    }
-                    .font(BrandFont.body(13, .semibold))
-                    .foregroundStyle(on ? c.on : c.on2)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 30)
-                    .background {
-                        if on {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(c.isDark ? Color(hex: 0x2A3242) : c.s1)
-                                .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
-                        }
-                    }
-                    .contentShape(Rectangle())
+        if !snapshot {
+            Picker(L10n.text("updates.channel", fallback: "Release channel"),
+                   selection: Binding(get: { selected }, set: { onSelect($0) })) {
+                ForEach(UpdateChannel.allCases) { channel in
+                    Text(channel.title).tag(channel)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        } else {
+            HStack(spacing: 2) {
+                ForEach(UpdateChannel.allCases) { channel in
+                    let on = channel == selected
+                    Button {
+                        withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { onSelect(channel) }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if on {
+                                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
+                            }
+                            Text(channel.title)
+                        }
+                        .font(BrandFont.body(13, .semibold))
+                        .foregroundStyle(on ? c.on : c.on2)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(c.isDark ? Color(hex: 0x2A3242) : c.s1)
+                                    .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(3)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(c.s3))
         }
-        .padding(3)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(c.s3))
     }
 }
 

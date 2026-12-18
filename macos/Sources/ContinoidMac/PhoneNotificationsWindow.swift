@@ -22,14 +22,18 @@ final class PhoneNotificationsWindowController: NSObject, NSWindowDelegate {
     private func showWindow(pairing: PairingCoordinator, deviceID: String, name: String?) {
         self.pairing = pairing
         let view = PhoneNotificationsWindowView(pairing: pairing, deviceID: deviceID, name: name)
-        let hosting = NSHostingController(rootView: BrandRoot(reduceMotion: false) { view })
+        let hosting = NSHostingController(rootView: BrandRoot(reduceMotion: UserDefaults.standard.bool(forKey: "settings.reduceMotion")) { view })
         if let window = controller?.window {
+            window.subtitle = name ?? ""
             window.contentViewController = hosting
         } else {
             let window = NSWindow(contentViewController: hosting)
             window.title = L10n.text("phoneNotifications.title", fallback: "On the phone now")
-            window.styleMask = [.titled, .closable, .resizable]
+            window.subtitle = name ?? ""
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 420, height: 480))
+            window.minSize = NSSize(width: 360, height: 340)
+            window.setFrameAutosaveName("ContinoidPhoneNotificationsWindow")
             window.isReleasedWhenClosed = false
             window.delegate = self
             controller = NSWindowController(window: window)
@@ -54,31 +58,6 @@ private struct PhoneNotificationsWindowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(name.map {
-                    String(format: L10n.text("phoneNotifications.from", fallback: "On %@"), $0)
-                } ?? L10n.text("phoneNotifications.title", fallback: "On the phone now"))
-                    .font(BrandFont.heading(15))
-                    .foregroundStyle(c.on)
-                    .lineLimit(1)
-                Spacer()
-                if pairing.screenAvailable(for: deviceID) {
-                    Button(L10n.text("phoneNotifications.screen", fallback: "Show screen…")) {
-                        _ = pairing.showPhoneScreen(with: deviceID)
-                    }
-                    .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
-                }
-                Button(L10n.text("phoneNotifications.refresh", fallback: "Refresh")) {
-                    RevealAuth.shared.require(
-                        L10n.text("phoneNotifications.unlock", fallback: "Show your phone’s notifications")
-                    ) { pairing.requestPhoneNotifications(deviceID: deviceID) }
-                }
-                .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                .disabled(!pairing.phoneNotificationsAvailable(for: deviceID) || pairing.phoneNotificationsState == .waiting)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            Divider().opacity(0.4)
             switch pairing.phoneNotificationsState {
             case let .received(snapshot):
                 if snapshot.items.isEmpty {
@@ -108,7 +87,26 @@ private struct PhoneNotificationsWindowView: View {
                 empty(L10n.text("phoneNotifications.timeout", fallback: "The phone didn’t respond. Try Refresh."))
             }
         }
-        .background { MacFloatingGlassBackdrop(cornerRadius: 0) }
+        .macWindowBackdrop(.underWindowBackground)
+        .toolbar {
+            ToolbarItemGroup(placement: .automatic) {
+                if pairing.screenAvailable(for: deviceID) {
+                    Button {
+                        _ = pairing.showPhoneScreen(with: deviceID)
+                    } label: {
+                        Label(L10n.text("phoneNotifications.screen", fallback: "Show screen…"), systemImage: "iphone.and.arrow.forward")
+                    }
+                }
+                Button {
+                    RevealAuth.shared.require(
+                        L10n.text("phoneNotifications.unlock", fallback: "Show your phone’s notifications")
+                    ) { pairing.requestPhoneNotifications(deviceID: deviceID) }
+                } label: {
+                    Label(L10n.text("phoneNotifications.refresh", fallback: "Refresh"), systemImage: "arrow.clockwise")
+                }
+                .disabled(!pairing.phoneNotificationsAvailable(for: deviceID) || pairing.phoneNotificationsState == .waiting)
+            }
+        }
     }
 
     private func row(_ item: PhoneNotificationItem) -> some View {

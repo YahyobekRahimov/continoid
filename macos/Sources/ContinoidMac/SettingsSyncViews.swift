@@ -18,16 +18,18 @@ struct SettingsSyncCard: View {
 
     var body: some View {
         FeatureCard(card: .sync,
-                    detail: L10n.text("settings.sync.detail", fallback: "Keeps settings and features the same on your devices. Permissions, pairing and folders stay on each device."),
                     toggle: CardToggle(title: L10n.text("settings.sync", fallback: "Sync settings with paired devices"),
-                                       isOn: model.settingsSyncEnabled, set: actions.setSettingsSync)) {
+                                       isOn: model.settingsSyncEnabled, set: actions.setSettingsSync),
+                    info: L10n.text("settings.sync.detail", fallback: "Keeps settings and features the same on your devices. Permissions, pairing and folders stay on each device.")) {
             SettingsRow(title: L10n.text("sync.choose.title", fallback: "What syncs"),
                         subtitle: syncedCountText) {
                 Button(L10n.text("sync.choose", fallback: "Choose what syncs\u{2026}")) { choosing = true }
                     .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
             }
             .disabled(!model.settingsSyncEnabled)
-            DeviceChoicesRow(feature: SettingsCardID.sync.title, chips: DeviceChoices.settingsSync(model, actions))
+            if model.showsDeviceChoices {
+                DeviceChoicesRow(feature: SettingsCardID.sync.title, chips: DeviceChoices.settingsSync(model, actions))
+            }
         }
         .sheet(isPresented: $choosing) {
             BrandRoot(reduceMotion: model.reduceMotion) {
@@ -43,41 +45,79 @@ struct SettingsSyncCard: View {
     }
 }
 
-/// Choose what syncs: one check per setting. An unchecked setting stays on this Mac.
+/// Choose what syncs. Edits stay in the sheet until Done.
 struct SyncChoicesView: View {
-    let model: SettingsModel
     let actions: SettingsActions
     let done: () -> Void
+    @State private var selected: Set<SyncKey>
     @Environment(\.brand) private var c
+
+    init(model: SettingsModel, actions: SettingsActions, done: @escaping () -> Void) {
+        self.actions = actions
+        self.done = done
+        _selected = State(initialValue: Set(SyncKey.listedOnMac).subtracting(model.syncExcluded))
+    }
+
+    static let groups: [(SettingsGroup, [SyncKey])] = [
+        (.devices, [.connectAway]),
+        (.sharing, [.featureClipboard, .autoClipboard, .clipboardFiles, .featureFiles, .folderDestination,
+                               .folderConflict, .folderIncludeHidden, .folderIncludeSystem, .featureMedia, .featureLinks, .handoffTakeover]),
+        (.phone, [.featureNotifications, .featureSms, .featureCalls, .codesEnabled, .codesEmail, .focusShare,
+                             .focusFollow, .featureBattery, .featureFindDevice, .featurePing, .featureCamera]),
+        (.control, [.featureRemoteInput, .featureMacActions, .featureScreen]),
+        (.privacy, [.activityPreviews]),
+        (.app, [.reduceMotion, .updatesAutoAll])
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L10n.text("sync.choose.heading", fallback: "Choose what syncs"))
                 .font(BrandFont.heading(20))
                 .foregroundStyle(c.on)
-            Text(L10n.text("sync.choose.detail", fallback: "Checked settings stay the same on your devices. An unchecked one stays as it is on this Mac and is not sent."))
+                .accessibilityAddTraits(.isHeader)
+            Text(L10n.text("sync.choose.pending", fallback: "Choose the settings to share with paired devices, then click Done."))
                 .font(BrandFont.body(12))
                 .foregroundStyle(c.on2)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(SyncKey.listedOnMac, id: \.self) { key in
-                    Toggle(isOn: Binding(get: { !model.syncExcluded.contains(key) }, set: { actions.setSyncs(key, $0) })) {
-                        Text(key.name).font(BrandFont.body(13)).foregroundStyle(c.on)
-                    }
-                    .toggleStyle(.checkbox)
-                }
+            HStack {
+                Button(L10n.text("sync.choose.all", fallback: "Select all")) { selected = Set(SyncKey.listedOnMac) }
+                Button(L10n.text("sync.choose.none", fallback: "Select none")) { selected.removeAll() }
             }
+            .buttonStyle(PillButtonStyle(kind: .outline, height: 26))
+            BoundedScroll {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Self.groups, id: \.0) { group, keys in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(group.title).font(BrandFont.body(12, .semibold))
+                                .foregroundStyle(c.on2).accessibilityAddTraits(.isHeader)
+                            ForEach(keys.filter { SyncKey.listedOnMac.contains($0) }, id: \.self) { key in
+                                Toggle(isOn: Binding(get: { selected.contains(key) }, set: { on in
+                                    if on { selected.insert(key) } else { selected.remove(key) }
+                                })) {
+                                    Text(key.name).font(BrandFont.body(13)).foregroundStyle(c.on)
+                                }
+                                .toggleStyle(.checkbox)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 280)
             HStack {
                 Spacer()
-                Button(L10n.text("action.done", fallback: "Done"), action: done)
-                    .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                    .keyboardShortcut(.defaultAction)
+                Button(L10n.text("action.cancel", fallback: "Cancel"), action: done)
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
+                Button(L10n.text("action.done", fallback: "Done")) {
+                    actions.setSyncSelection(selected)
+                    done()
+                }
+                .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
-        .frame(width: 400, alignment: .leading)
-        // Escape closes it too: the choices are saved as they change.
-        .onExitCommand(perform: done)
+        .frame(width: 420, alignment: .leading)
         .macWindowBackdrop(.underWindowBackground)
     }
 }
@@ -90,11 +130,12 @@ struct SyncStatusLine: View {
     let actions: SettingsActions
     /// What Allow does, when the row has its own consent step (Codes from messages); else the Permissions pane.
     var allow: (() -> Void)?
+    var showLocalWaiting = true
     @Environment(\.brand) private var c
 
     var body: some View {
         let status = model.syncs(key) ? (model.syncStatus[key] ?? SyncRowStatus()) : SyncRowStatus()
-        if status.localWaiting {
+        if status.localWaiting, showLocalWaiting {
             line(L10n.text("sync.status.waiting", fallback: "On, waiting for permission"), warning: true,
                  button: L10n.text("sync.status.allow", fallback: "Allow")) { if let allow { allow() } else { actions.allowPermission(key) } }
         }

@@ -28,7 +28,7 @@ struct SpeedTestCard: View {
 
     var body: some View {
         SettingsCard(title: L10n.text("speed.title", fallback: "Transfer speed"),
-                     footnote: L10n.text("speed.note", fallback: "About 7 seconds of test data each way over your real connection, encrypted like your files. Nothing is saved on either device.")) {
+                     info: L10n.text("speed.note", fallback: "About 7 seconds of test data each way over your real connection, encrypted like your files. Nothing is saved on either device.")) {
             SettingsRow(title: L10n.text("speed.run", fallback: "Test transfer speed"), subtitle: subtitle, divider: false) {
                 if phones.count > 1, !running {
                     ChoiceButton(value: target?.name ?? "") {

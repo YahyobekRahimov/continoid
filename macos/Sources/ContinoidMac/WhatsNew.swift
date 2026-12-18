@@ -150,7 +150,7 @@ struct WhatsNewView: View {
         }
         .padding(.horizontal, 32)
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(c.bg)
+        .macWindowBackdrop(.underWindowBackground)
     }
 }
 

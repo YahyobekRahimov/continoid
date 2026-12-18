@@ -147,6 +147,7 @@ fun HomeScreen(
 ) {
     MainPage(if (activityPage) MainTab.ACTIVITY else MainTab.DEVICES, actions.selectTab, actions = {
         if (!activityPage) {
+            BarIconButton(ContinoidIcons.Add, stringResource(R.string.devices_pair_new), actions.addDevice)
             BarIconButton(ContinoidIcons.Refresh, stringResource(R.string.look_again), actions.lookForDevices, enabled = !state.rediscovering)
         }
     }) {
@@ -176,11 +177,9 @@ private fun DevicesPage(state: HomeState, actions: HomeActions, deviceName: (Act
     val tracker = remember { ArrivalTracker() }
     tracker.update(state.live.map { it.key })
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
-        item(key = "send") {
-            val target = state.target
-            if (target != null && recipients.any { it.deviceId == target.deviceId }) {
-                SendCard(target, recipients, state, actions)
-            } else {
+        val target = state.target?.takeIf { selected -> recipients.any { it.deviceId == selected.deviceId } }
+        if (target == null && recipients.isEmpty()) {
+            item(key = "pair") {
                 Card(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -201,22 +200,19 @@ private fun DevicesPage(state: HomeState, actions: HomeActions, deviceName: (Act
         }
         if (paired.isNotEmpty()) {
             item(key = "paired") {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel(stringResource(R.string.devices_paired), Modifier.weight(1f))
-                    if (recipients.isNotEmpty()) {
-                        TextButton(onClick = actions.addDevice) {
-                            Icon(ContinoidIcons.Add, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.ring_add))
-                        }
-                    }
-                }
+                SectionLabel(stringResource(R.string.devices_paired), Modifier.padding(top = 12.dp, bottom = 8.dp))
             }
             deviceRows(paired, actions)
         }
         if (nearby.isNotEmpty()) {
             item(key = "nearby") { SectionLabel(stringResource(R.string.ring_nearby), Modifier.padding(top = 24.dp, bottom = 8.dp)) }
             deviceRows(nearby, actions)
+        }
+        if (target != null) {
+            item(key = "send") {
+                Spacer(Modifier.height(16.dp))
+                SendCard(target, recipients, state, actions)
+            }
         }
         if (recent.isNotEmpty()) {
             item(key = "recent") {

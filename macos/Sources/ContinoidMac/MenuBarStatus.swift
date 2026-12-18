@@ -60,9 +60,9 @@ enum MenuBarPanelMotion: String, CaseIterable {
 @MainActor
 enum MenuBarPanelMover {
     static let key = "continoid.panelMotion"
-    static let hiddenScale: CGFloat = 0.97
-    static let hiddenRise: CGFloat = 6
-    static let entrance = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
+    static let hiddenScale: CGFloat = 0.90
+    static let hiddenRise: CGFloat = 12
+    static let entrance = CAMediaTimingFunction(controlPoints: 0.22, 0.61, 0.36, 1)
     static let exit = CAMediaTimingFunction(controlPoints: 0.4, 0, 1, 1)
 
     /// Scaled about the top edge at `pivotX` and raised toward the menu bar.
@@ -190,8 +190,8 @@ final class MenuBarStatusController: NSObject, NSWindowDelegate {
     var currentEvent: () -> NSEvent? = { NSApp.currentEvent }
     var pointerLocation: () -> NSPoint = { NSEvent.mouseLocation }
     var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
-    static let openingDuration: TimeInterval = 0.18
-    static let closingDuration: TimeInterval = 0.12
+    static let openingDuration: TimeInterval = 0.22
+    static let closingDuration: TimeInterval = 0.14
     /// The saved entrance style (movement by default).
     var panelMotion: () -> MenuBarPanelMotion = { MenuBarPanelMotion.stored() }
     /// The layer that moves: the whole panel content, as one surface.
@@ -259,7 +259,7 @@ final class MenuBarStatusController: NSObject, NSWindowDelegate {
         statusItem.button?.image = MenuBarMark.image(connected: connected)
     }
 
-    /// Settings > General > Show icon in the menu bar. The app stays reachable from the Dock while it is off.
+    /// Settings > General > Show icon in the menu bar. Reopening Continoid from Finder or Spotlight opens Settings while it is off.
     var isIconHidden: Bool {
         get { !statusItem.isVisible }
         set { statusItem.isVisible = !newValue }

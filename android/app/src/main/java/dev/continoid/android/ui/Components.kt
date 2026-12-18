@@ -139,8 +139,8 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Rows in a group: 16 dp outer corners, 4 dp inner, 2 dp apart. */
-fun groupShape(index: Int, count: Int, outer: Dp = 16.dp, inner: Dp = 4.dp): Shape = when {
+/** Expressive segmented surfaces with generous outer corners and tight inner corners. */
+fun groupShape(index: Int, count: Int, outer: Dp = 24.dp, inner: Dp = 6.dp): Shape = when {
     count == 1 -> RoundedCornerShape(outer)
     index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
     index == count - 1 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
@@ -194,6 +194,7 @@ fun ListRow(
     searchTitle: String? = null,
     /** A card header's larger title; rows use the standard one. */
     titleStyle: androidx.compose.ui.text.TextStyle? = null,
+    containerColor: Color? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = ContinoidTheme.colors
@@ -202,7 +203,7 @@ fun ListRow(
             .fillMaxWidth()
             .heightIn(min = if (compact) 56.dp else 64.dp)
             .clip(shape)
-            .background(colors.surface1)
+            .background(containerColor ?: colors.surface1)
             .settingsSearchHighlight(searchTitle ?: title, shape, searchable)
             .then(
                 if (onClick != null) {

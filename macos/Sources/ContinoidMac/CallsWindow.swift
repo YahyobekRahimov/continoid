@@ -84,6 +84,7 @@ struct CallsActions {
     var selectPhone: (String) -> Void = { _ in }
     var turnOn: () -> Void = {}
     var openSettings: () -> Void = {}
+    var openDevices: () -> Void = {}
     var openContactsSettings: () -> Void = {}
     var enableMacContacts: () -> Void = {}
     var dismissNotice: () -> Void = {}
@@ -139,7 +140,7 @@ enum CallsWindowController {
                                                   styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView])
             created.titlebarHeaderHeight = 52
             created.isReleasedWhenClosed = false
-            created.minSize = NSSize(width: 680, height: 460)
+            created.minSize = NSSize(width: 680, height: 500)
             if !created.setFrameUsingName("ContinoidCallsWindow") { created.center() }
             created.setFrameAutosaveName("ContinoidCallsWindow")
             created.delegate = delegate
@@ -289,6 +290,7 @@ private struct CallsLiveView: View {
             pairing.setCallsWindow(enabled: true, for: phoneID)
         }
         actions.openSettings = { pairing.openSettingsPane?(.calls) }
+        actions.openDevices = { pairing.openSettingsPane?(.devices) }
         actions.openContactsSettings = {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Contacts") {
                 NSWorkspace.shared.open(url)
@@ -408,7 +410,7 @@ struct CallsView: View {
                     .transition(.opacity)
             }
         }
-        .frame(minWidth: 680, minHeight: 460)
+        .frame(minWidth: 680, minHeight: 500)
         .macWindowBackdrop(.underWindowBackground)
         .opacity(shown ? 1 : 0)
         .scaleEffect(shown || reduce ? 1 : 0.98)
@@ -466,7 +468,12 @@ private struct DialPad: View {
                 }
                 if model.showsSims { SimPicker(model: model, actions: actions) }
                 CallButton(model: model, actions: actions)
-                    .padding(.top, 6)
+                    .padding(.top, 4)
+                Label(String(format: L10n.text("calls.audio.destination", fallback: "Audio on %@ or its earbuds"), model.phoneName),
+                      systemImage: "speaker.wave.2")
+                    .font(BrandFont.body(11, .medium))
+                    .foregroundStyle(c.on2)
+                    .multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 22)
@@ -805,9 +812,9 @@ private struct CallsList: View {
             .transition(.opacity)
     }
 
-    private var footer: some View {
-        ZStack {
-            if let notice = model.notice {
+    @ViewBuilder private var footer: some View {
+        if let notice = model.notice {
+            VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Image(systemName: notice.good ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                         .foregroundStyle(notice.good ? c.good : c.warn)
@@ -819,21 +826,13 @@ private struct CallsList: View {
                 }
                 .id(notice.id)
                 .transition(reduce ? .opacity : .asymmetric(insertion: .opacity.combined(with: .offset(y: 8)), removal: .opacity))
-            } else {
-                HStack(spacing: 8) {
-                    Image(systemName: "speaker.wave.2").foregroundStyle(c.on2)
-                    Text(String(format: L10n.text("calls.audio", fallback: "Call audio stays on %@ or its earbuds."), model.phoneName))
-                        .font(BrandFont.body(12)).foregroundStyle(c.on2).lineLimit(2)
-                    Spacer(minLength: 0)
-                }
-                .transition(.opacity)
             }
+            .padding(.horizontal, 20)
+            .frame(height: 46)
+            .background(.ultraThinMaterial)
+            .overlay(Rectangle().fill(c.ol).frame(height: 1), alignment: .top)
+            .animation(BrandMotion.animation(BrandMotion.small, reduce: reduce), value: model.notice?.id)
         }
-        .padding(.horizontal, 20)
-        .frame(height: 46)
-        .background(.ultraThinMaterial)
-        .overlay(Rectangle().fill(c.ol).frame(height: 1), alignment: .top)
-        .animation(BrandMotion.animation(BrandMotion.small, reduce: reduce), value: model.notice?.id)
     }
 }
 
@@ -1084,7 +1083,10 @@ private struct CallsStateCard: View {
                 .buttonStyle(PillButtonStyle(kind: .tonal, height: 32))
         case .loading:
             ProgressView().controlSize(.small)
-        case .noPhone, .ready:
+        case .noPhone:
+            Button(L10n.text("devices.openSettings", fallback: "Open Device Settings"), action: actions.openDevices)
+                .buttonStyle(PillButtonStyle(kind: .tonal, height: 32))
+        case .ready:
             EmptyView()
         }
     }

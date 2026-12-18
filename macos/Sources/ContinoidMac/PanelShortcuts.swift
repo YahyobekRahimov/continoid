@@ -156,14 +156,18 @@ struct PanelCommands {
         let id = model.resolvedTargetDeviceID
         let filesEnabled = model.isConnected && model.available.contains(.files)
         func command(_ title: String? = nil, enabled: Bool = true, active: Bool = false,
-                     help: String? = nil, submenu: [PopUpMenuItem]? = nil,
+                     help: String? = nil, shortcutAction: ShortcutAction? = nil, submenu: [PopUpMenuItem]? = nil,
                      action: @escaping () -> Void = {}) -> PopUpMenuItem {
             let available = shortcut.isAvailable(in: model)
+            let baseHelp = shortcutAction.flatMap { model.helpWithShortcut(help, for: $0, fallbackTitle: title ?? shortcut.title) } ?? help
             let hint = !available && !model.isConnected
                 ? L10n.text("shortcuts.offline", fallback: "Connect your phone to use this action")
-                : help
+                : baseHelp
+            let menuKey = shortcutAction.flatMap { model.shortcutKey(for: $0)?.lowercased() } ?? ""
+            let menuModifiers: NSEvent.ModifierFlags = menuKey.isEmpty ? [] : ShortcutSettings.menuModifiers(shift: model.shortcutShift)
             return PopUpMenuItem(title: title ?? shortcut.title, checked: available && active, enabled: available && enabled,
-                                 symbol: shortcut.symbol, help: hint, submenu: submenu, action: action)
+                                 symbol: shortcut.symbol, help: hint, key: menuKey, modifiers: menuModifiers,
+                                 submenu: submenu, action: action)
         }
         switch shortcut {
         case .files:
@@ -199,10 +203,13 @@ struct PanelCommands {
         case .link:
             let tabTitle = model.browserName.map { String(format: L10n.text("quick.link.tab", fallback: "Send the Current %@ Tab"), $0) }
                 ?? L10n.text("quick.link.tab.none", fallback: "Send the Current Browser Tab")
+            let linkKey = model.shortcutKey(for: .link)?.lowercased() ?? ""
+            let linkModifiers: NSEvent.ModifierFlags = linkKey.isEmpty ? [] : ShortcutSettings.menuModifiers(shift: model.shortcutShift)
             return command(enabled: model.available.contains(.links),
                            help: L10n.text("quick.link.help", fallback: "Open the copied link or the current browser tab on another device"),
                            submenu: [
-                            PopUpMenuItem(title: L10n.text("quick.link.copied", fallback: "Send the Copied Link"), symbol: "doc.on.clipboard", action: actions.sendLink),
+                            PopUpMenuItem(title: L10n.text("quick.link.copied", fallback: "Send the Copied Link"),
+                                          symbol: "doc.on.clipboard", key: linkKey, modifiers: linkModifiers, action: actions.sendLink),
                             PopUpMenuItem(title: tabTitle, enabled: model.browserName != nil, symbol: "macwindow", action: actions.sendBrowserTab),
                            ])
         case .notifications:
@@ -237,10 +244,10 @@ struct PanelCommands {
                 return command(enabled: ready, active: active, help: L10n.text("quick.dnd.help", fallback: "Turn Do Not Disturb on or off on your phone"),
                                submenu: dndMenuItems(for: id, active: active, actions: actions))
             }
-            let mode = model.targetQuietState?.ringerMode ?? .normal
-            return command(enabled: ready, active: mode != .normal,
+            let state = model.targetQuietState
+            return command(enabled: ready, active: state?.isSilenced == true,
                            help: L10n.text("quick.silence.help", fallback: "Silence the phone ringer or switch it to vibrate"),
-                           submenu: silenceMenuItems(for: id, ringerMode: mode, actions: actions))
+                           submenu: silenceMenuItems(for: id, state: state, actions: actions))
         case .media:
             var items = model.mediaChoices.map { player in
                 PopUpMenuItem(title: player.menuTitle, checked: player == model.mediaPlayer) { actions.setPlayer(player) }

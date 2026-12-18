@@ -305,7 +305,17 @@ struct PhoneQuietState: Equatable {
         self.receivedUptime = receivedUptime
     }
 
-    var isSilenced: Bool { ringerMode != .normal }
+    var isSilenced: Bool {
+        // Android can report a silent ringer while DND is active. Require a separate
+        // Continoid silence request before treating that combination as another mode.
+        ringerMode == .vibrate || (ringerMode == .silent && (!dndActive || silenceOwned))
+    }
+
+    var silenceOffTitle: String {
+        silenceOwned
+            ? L10n.text("quick.silence.restore", fallback: "Restore Ringer")
+            : L10n.text("action.turnOff", fallback: "Turn Off")
+    }
     var hasActiveTimer: Bool {
         (dndActive && dndRemainingMs != nil) || (isSilenced && silenceRemainingMs != nil)
     }

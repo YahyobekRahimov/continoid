@@ -36,7 +36,8 @@ enum PhoneFilesWindowController {
                                         backing: .buffered, defer: false)
         let root = PhoneFilesLiveView(model: model, promises: promises,
                                       quickLook: { [weak window] entries in quickLook(entries, model: model, window: window) },
-                                      showInFinder: { NSWorkspace.shared.activateFileViewerSelecting([$0]) })
+                                      showInFinder: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
+                                      openDevices: { [weak pairing] in pairing?.openSettingsPane?(.devices) })
         let hosting = NSHostingController(rootView: root)
         hosting.sizingOptions = []
         window.contentViewController = hosting
@@ -111,11 +112,13 @@ private struct PhoneFilesLiveView: View {
     let promises: PhoneFilePromises
     let quickLook: ([PhoneFileEntry]) -> Void
     let showInFinder: (URL) -> Void
+    let openDevices: () -> Void
     @AppStorage("settings.reduceMotion") private var reduceMotion = false
 
     var body: some View {
         BrandRoot(reduceMotion: reduceMotion) {
-            PhoneFilesWindowView(model: model, promises: promises, quickLook: quickLook, showInFinder: showInFinder)
+            PhoneFilesWindowView(model: model, promises: promises, quickLook: quickLook, showInFinder: showInFinder,
+                                 openDevices: openDevices)
         }
         .ignoresSafeArea()
     }

@@ -81,8 +81,17 @@ final class PhoneFilesModel: ObservableObject {
         didSet {
             if oldValue[.media]?.entries != listings[.media]?.entries { mediaRevision &+= 1 }
             if oldValue[section]?.entries != listings[section]?.entries { pruneSelection() }
+            if isSearchingFiles { scheduleSearchPage() }
         }
     }
+    @Published var fileQuery = "" {
+        didSet {
+            guard fileQuery != oldValue else { return }
+            clearSelection()
+            scheduleSearchPage()
+        }
+    }
+    private var searchPage: DispatchWorkItem?
     /// Bumps whenever the Photos and Videos entries change: the grid rebuilds its day sections only then.
     private(set) var mediaRevision = 0
     @Published private(set) var placeID: String?
@@ -169,7 +178,10 @@ final class PhoneFilesModel: ObservableObject {
 
     func select(phone id: String?, force: Bool = false) {
         guard force || id != phoneID else { return }
-        if id != phoneID { lastPhoneName = nil }
+        if id != phoneID {
+            lastPhoneName = nil
+            fileQuery = ""
+        }
         generation += 1
         phoneID = id
         defaults.set(id, forKey: Keys.phone)
@@ -234,7 +246,32 @@ final class PhoneFilesModel: ObservableObject {
 
     var currentListing: PhoneListing { listing(section) }
 
-    var currentEntries: [PhoneFileEntry] { currentListing.entries }
+    var canSearchFiles: Bool {
+        phone?.browsable == true && (section == .files || (section == .folders && placeID != nil))
+    }
+
+    private var searchText: String { fileQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var isSearchingFiles: Bool { canSearchFiles && !searchText.isEmpty }
+    var hasMoreSearchPages: Bool {
+        isSearchingFiles && currentListing.error == nil && (currentListing.loading || currentListing.nextCursor != nil)
+    }
+
+    var currentEntries: [PhoneFileEntry] {
+        guard isSearchingFiles else { return currentListing.entries }
+        let query = searchText
+        return currentListing.entries.filter { $0.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
+    private func scheduleSearchPage() {
+        searchPage?.cancel()
+        guard hasMoreSearchPages, currentListing.canLoadMore else { return }
+        let pending = DispatchWorkItem { [weak self] in
+            guard let self, self.hasMoreSearchPages else { return }
+            self.loadMore()
+        }
+        searchPage = pending
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: pending)
+    }
 
     var writable: Bool {
         if section == .folders, placeID != nil, listing(.folders).loaded { return listing(.folders).writable }
@@ -242,6 +279,7 @@ final class PhoneFilesModel: ObservableObject {
     }
 
     private func sectionChanged() {
+        fileQuery = ""
         defaults.set(section.rawValue, forKey: Keys.section)
         clearSelection()
         thumbnails.stop()
@@ -285,7 +323,7 @@ final class PhoneFilesModel: ObservableObject {
             switch result {
             case let .success(page):
                 next.entries = reset ? page.entries : next.entries + page.entries.filter { entry in !next.entries.contains { $0.id == entry.id } }
-                next.nextCursor = page.nextCursor
+                next.nextCursor = page.nextCursor == cursor ? nil : page.nextCursor
                 next.access = page.access
                 next.indexing = page.indexing
                 next.writable = page.writable
@@ -327,6 +365,7 @@ final class PhoneFilesModel: ObservableObject {
     var place: PhonePlace? { info?.places.first { $0.id == placeID } }
 
     func open(place id: String?) {
+        fileQuery = ""
         placeID = id
         path = []
         section = .folders
@@ -342,6 +381,7 @@ final class PhoneFilesModel: ObservableObject {
     /// Breadcrumb: -1 is the place itself.
     func goTo(depth: Int) {
         guard depth < path.count - 1 || depth == -1 else { return }
+        fileQuery = ""
         path = depth < 0 ? [] : Array(path.prefix(depth + 1))
         rememberLocation()
         clearSelection()
@@ -350,6 +390,7 @@ final class PhoneFilesModel: ObservableObject {
 
     func enter(_ entry: PhoneFileEntry) {
         guard entry.isDirectory, case let .place(placeId, folder, name) = entry.ref else { return }
+        fileQuery = ""
         placeID = placeId
         path = (folder.isEmpty ? [] : folder.split(separator: "/").map(String.init)) + [name]
         section = .folders
@@ -1036,6 +1077,7 @@ final class PhoneFilesModel: ObservableObject {
 
     /// Window closed: requests stop, caches stay.
     func stop() {
+        fileQuery = ""
         thumbnails.stop()
         prefetch.cancelAll()
     }

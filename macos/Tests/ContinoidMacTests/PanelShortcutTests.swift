@@ -115,6 +115,42 @@ final class PanelShortcutTests: XCTestCase {
         XCTAssertTrue(instructed)
     }
 
+    @MainActor func testSilenceControlsDistinguishDndFromIndependentRingerModes() throws {
+        var model = phone
+        model.phoneQuietAvailability = ["phone": .ready]
+        var actions = PanelActions()
+        var requestedActive: Bool?
+        actions.setPhoneSilence = { _, active, _, _ in requestedActive = active }
+
+        let turnOff = L10n.text("action.turnOff", fallback: "Turn Off")
+        let restore = L10n.text("quick.silence.restore", fallback: "Restore Ringer")
+        let turnOn = L10n.text("quick.silence.onIndefinite", fallback: "Silence Phone (Until Turned Off)")
+        let cases: [(dnd: Bool, mode: PhoneRingerMode, owned: Bool, silenced: Bool, title: String)] = [
+            (true, .silent, false, false, turnOn),
+            (true, .silent, true, true, restore),
+            (true, .vibrate, false, true, turnOff),
+            (false, .silent, false, true, turnOff),
+            (false, .vibrate, true, true, restore),
+            (false, .normal, false, false, turnOn),
+        ]
+        for scenario in cases {
+            let state = PhoneQuietState(status: PhoneQuietStatusPacket(
+                dndAccess: true, dndActive: scenario.dnd, dndOwned: false, dndRemainingMs: nil,
+                ringerMode: scenario.mode, silenceOwned: scenario.owned, silenceRemainingMs: nil
+            ))
+            model.phoneQuietStates = [PhoneQuietDisplay(deviceID: "phone", deviceName: "Phone", state: state)]
+            let item = PanelCommands(model: model, actions: actions, trayCount: 0, glance: nil,
+                                     toggleGlance: { _ in }).item(.silence)
+            XCTAssertEqual(state.isSilenced, scenario.silenced)
+            XCTAssertEqual(item.checked, scenario.silenced)
+            let first = try XCTUnwrap(item.submenu?.first)
+            XCTAssertEqual(first.title, scenario.title)
+            requestedActive = nil
+            first.action()
+            XCTAssertEqual(requestedActive, !scenario.silenced)
+        }
+    }
+
     @MainActor func testRetryKeepsPinnedRowsThroughFeatureHandshakeAndRepeatedDrops() throws {
         let layout = try XCTUnwrap(PanelShortcuts(rawValue: "files,messages,lock,calls,link"))
         var connected = phone
@@ -321,5 +357,48 @@ final class PanelShortcutTests: XCTestCase {
         XCTAssertLessThan(try center(.messages).x, try center(.calls).x)
         try drag(.calls, onto: .messages)
         XCTAssertEqual(defaults.string(forKey: key), "files,lock,link,calls,messages")
+    }
+
+    @MainActor func testCommandShortcutsShowModifiersInMenusAndTooltips() throws {
+        var model = phone
+        model.shortcutKeys = [.clipboard: "C", .link: "L", .call: "Off"]
+        model.shortcutShift = false
+
+        let commands = PanelCommands(model: model, actions: PanelActions(), trayCount: 0, glance: nil, toggleGlance: { _ in })
+        let pingItem = commands.item(.ping)
+        XCTAssertEqual(pingItem.key, "", "Ping has no keyboard shortcut")
+        XCTAssertEqual(pingItem.modifiers, [])
+        XCTAssertFalse(pingItem.help?.contains("\u{2303}") == true, "Ping has no keyboard shortcut in its tooltip")
+
+        let linkItem = commands.item(.link)
+        let copiedLinkItem = try XCTUnwrap(linkItem.submenu?.first)
+        XCTAssertEqual(copiedLinkItem.key, "l")
+        XCTAssertEqual(copiedLinkItem.modifiers, [.control, .option])
+
+        let menu = PopUpMenuPresenter.menu([linkItem, pingItem])
+        XCTAssertEqual(menu.items[0].submenu?.items.first?.keyEquivalent, "l")
+        XCTAssertEqual(menu.items[0].submenu?.items.first?.keyEquivalentModifierMask, [.control, .option])
+        XCTAssertEqual(menu.items[1].keyEquivalent, "")
+        XCTAssertEqual(menu.items[1].keyEquivalentModifierMask, [])
+
+        XCTAssertEqual(model.helpWithShortcut("Send the clipboard", for: .clipboard), "Send the clipboard (\u{2303}\u{2325}C)")
+
+        model.shortcutShift = true
+        let shiftedCommands = PanelCommands(model: model, actions: PanelActions(), trayCount: 0, glance: nil, toggleGlance: { _ in })
+        let shiftedLink = try XCTUnwrap(shiftedCommands.item(.link).submenu?.first)
+        XCTAssertEqual(shiftedLink.key, "l")
+        XCTAssertEqual(shiftedLink.modifiers, [.control, .option, .shift])
+        let shiftedPing = shiftedCommands.item(.ping)
+        XCTAssertEqual(shiftedPing.key, "")
+        XCTAssertEqual(shiftedPing.modifiers, [])
+        XCTAssertEqual(model.helpWithShortcut("Send the clipboard", for: .clipboard), "Send the clipboard (\u{2303}\u{2325}\u{21E7}C)")
+
+        model.shortcutKeys = [.clipboard: "Off", .link: "Off", .call: "Off"]
+        let offCommands = PanelCommands(model: model, actions: PanelActions(), trayCount: 0, glance: nil, toggleGlance: { _ in })
+        XCTAssertEqual(offCommands.item(.ping).key, "")
+        XCTAssertEqual(offCommands.item(.ping).modifiers, [])
+        XCTAssertEqual(offCommands.item(.link).submenu?.first?.key, "")
+        XCTAssertEqual(offCommands.item(.link).submenu?.first?.modifiers, [])
+        XCTAssertEqual(model.helpWithShortcut("Send the clipboard", for: .clipboard), "Send the clipboard")
     }
 }

@@ -388,6 +388,12 @@ struct FolderConflictView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     countdown
                 }
+                if state.choices.contains(.merge) {
+                    Text(L10n.text("folders.conflict.merge.detail", fallback: "Merge keeps both files with unique names. Replace Files overwrites matching files. Save As keeps the incoming folder separate."))
+                        .font(BrandFont.body(12))
+                        .foregroundStyle(c.on2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             HStack(spacing: 8) {
                 Button(L10n.text("action.cancel", fallback: "Cancel")) { answer(.cancel) }
@@ -547,24 +553,32 @@ struct FolderExpandedDetails: View {
     }
 }
 
-/// A checkbox drawn in SwiftUI, so it looks the same in the app and in screenshots.
+/// A checkbox: native macOS checkbox in the live app, pure SwiftUI in screenshots.
 struct BrandCheckboxStyle: ToggleStyle {
     @Environment(\.brand) private var c
+    @Environment(\.snapshotRendering) private var snapshot
 
     func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(configuration.isOn ? c.pri : Color.clear)
-                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(configuration.isOn ? c.pri : c.on2, lineWidth: 1.5))
-                    .overlay(Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(c.onpri).opacity(configuration.isOn ? 1 : 0))
-                    .frame(width: 15, height: 15)
-                configuration.label.foregroundStyle(c.on)
+        if !snapshot {
+            Toggle(isOn: configuration.$isOn) {
+                configuration.label
             }
-            .contentShape(Rectangle())
+            .toggleStyle(.checkbox)
+        } else {
+            Button { configuration.isOn.toggle() } label: {
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(configuration.isOn ? c.pri : Color.clear)
+                        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(configuration.isOn ? c.pri : c.on2, lineWidth: 1.5))
+                        .overlay(Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(c.onpri).opacity(configuration.isOn ? 1 : 0))
+                        .frame(width: 15, height: 15)
+                    configuration.label.foregroundStyle(c.on)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isOn ? L10n.text("action.on", fallback: "On") : L10n.text("action.off", fallback: "Off"))
+            .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
         }
-        .buttonStyle(.plain)
-        .accessibilityValue(configuration.isOn ? L10n.text("action.on", fallback: "On") : L10n.text("action.off", fallback: "Off"))
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }

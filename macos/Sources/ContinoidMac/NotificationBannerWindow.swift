@@ -139,16 +139,16 @@ struct NotificationBannerView: View {
                     Button(L10n.text("sms.send", fallback: "Send")) {
                         submitReply(activeReply)
                     }
-                    .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
+                    .buttonStyle(PillButtonStyle(kind: .accent, height: 28))
                     .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .onExitCommand {
                     resetReply()
                 }
             } else if !item.actions.isEmpty {
-                BannerActionFlowLayout(spacing: 8, rowSpacing: 6) {
+                BannerActionFlowLayout(spacing: 12, rowSpacing: 6) {
                     ForEach(item.actions) { action in
-                        Button(action.title) {
+                        Button {
                             if action.allowsReply {
                                 replyingAction = action
                                 onHover(true)
@@ -157,14 +157,16 @@ struct NotificationBannerView: View {
                             } else {
                                 onAction(action, nil)
                             }
+                        } label: {
+                            Text(action.title).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(PillButtonStyle(kind: buttonKind(for: action), height: 26))
+                        .buttonStyle(PillButtonStyle(kind: .accent, height: 26, horizontalPadding: 10))
                         .help(action.title)
                     }
                 }
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 12)
         .padding(.vertical, 12)
         .frame(width: Self.width, alignment: .leading)
         .background { MacFloatingGlassBackdrop(cornerRadius: 18) }
@@ -194,10 +196,6 @@ struct NotificationBannerView: View {
         onHover(hovering)
     }
 
-    private func buttonKind(for action: NotificationBannerAction) -> PillKind {
-        if case .copyCode = action.kind { return .tonal }
-        return .neutral
-    }
 }
 
 /// Lays banner actions out in rows: three email actions fit on one line across the full banner
@@ -250,10 +248,14 @@ struct BannerActionFlowLayout: Layout {
         for row in rows(for: subviews, width: bounds.width) {
             let gaps = CGFloat(max(0, row.indices.count - 1)) * spacing
             let natural = row.widths.reduce(0, +) + gaps
-            let extra = max(0, bounds.width - natural) / CGFloat(max(1, row.indices.count))
+            // Equal-width pills with equal gaps and equal edge padding. A row whose labels cannot fit
+            // those widths keeps its natural widths instead of truncating them.
+            let equalWidth = (bounds.width - gaps) / CGFloat(max(1, row.indices.count))
+            let equal = row.widths.allSatisfy { $0 <= equalWidth + 0.5 }
+            let extra = equal ? 0 : max(0, bounds.width - natural) / CGFloat(max(1, row.indices.count))
             var x = bounds.minX
             for (position, index) in row.indices.enumerated() {
-                let itemWidth = row.widths[position] + extra
+                let itemWidth = equal ? equalWidth : row.widths[position] + extra
                 subviews[index].place(
                     at: CGPoint(x: x, y: y), anchor: .topLeading,
                     proposal: ProposedViewSize(width: itemWidth, height: row.height)

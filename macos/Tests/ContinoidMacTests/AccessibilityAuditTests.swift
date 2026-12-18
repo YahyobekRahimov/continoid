@@ -154,8 +154,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let reviewed: [String: Int] = [
             "MessagesWindow.swift": 2, // conversation rows and search hits: button role; Up and Down open conversations
             "CallsWindow.swift": 2, // recents rows: Up and Down move, Return calls (CallsWindow keyDown)
-            "TransfersWindowView.swift": 3, // items: the arrow keys select, Return opens, Space previews; the backdrop tap is Escape's twin
-            "SetupWindow.swift": 1, // the backdrop behind Leave setup?: its buttons and Escape do the same
+            "TransfersWindowView.swift": 2, // items: the arrow keys select, Return opens, Space previews
             "SettingsWindow.swift": 1, // the hidden developer-settings counter on the version line
         ]
         var found: [String: Int] = [:]

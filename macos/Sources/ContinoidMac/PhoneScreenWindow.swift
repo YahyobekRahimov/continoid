@@ -111,19 +111,19 @@ struct PhoneScreenWindowContent<Video: View>: View {
             PhoneScreenHeader(model: model, stop: stop)
             ZStack {
                 Color.black
-                video
-                if !model.hasFrame && model.endedMessage == nil {
-                    Text(L10n.text("screen.window.waiting", fallback: "Waiting for the first frame\u{2026}"))
-                        .font(BrandFont.body(13))
-                        .foregroundStyle(Color.white.opacity(0.7))
-                }
                 if let message = model.endedMessage {
-                    Color.black.opacity(0.55)
                     Text(message)
                         .font(BrandFont.body(14, .medium))
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(24)
+                } else {
+                    video
+                    if !model.hasFrame {
+                        Text(L10n.text("screen.window.waiting", fallback: "Waiting for the first frame\u{2026}"))
+                            .font(BrandFont.body(13))
+                            .foregroundStyle(Color.white.opacity(0.7))
+                    }
                 }
             }
             if model.controllable {

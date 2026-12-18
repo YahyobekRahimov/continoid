@@ -170,7 +170,7 @@ final class MacScreenShareTests: XCTestCase {
     /// phone without one reads Off as before 26 Nov; the switch has its own tests below.
     private func make(displays custom: MacDisplayProviding? = nil, unattended: Bool = false) {
         let grants = MacScreenGrants(directory: directory)
-        if !unattended { XCTAssertTrue(grants.setUnattended(false)) }
+        XCTAssertTrue(grants.setUnattended(unattended))
         let synthetic = custom == nil ? SyntheticDisplays() : nil
         syntheticDisplays = synthetic
         displays = custom ?? synthetic
@@ -263,7 +263,9 @@ final class MacScreenShareTests: XCTestCase {
 
     func testGrantsAreBoundToTheKeyAndPrivate() throws {
         let grants = MacScreenGrants(directory: directory)
-        XCTAssertTrue(grants.unattended, "Unattended access is on by default")
+        XCTAssertFalse(grants.unattended, "Unattended access requires an explicit choice")
+        XCTAssertEqual(grants.mode(for: phone, identityKey: identity), .off)
+        XCTAssertTrue(grants.setUnattended(true))
         XCTAssertEqual(grants.mode(for: phone, identityKey: identity), .always)
         XCTAssertTrue(grants.setUnattended(false))
         XCTAssertEqual(grants.mode(for: phone, identityKey: identity), .off)
@@ -322,7 +324,7 @@ final class MacScreenShareTests: XCTestCase {
         grants.set(.off, for: phone, identityKey: identity)
         grants.set(.ask, for: "phone-2", identityKey: other)
         XCTAssertEqual(grants.mode(for: phone, identityKey: identity), .off, "an explicit Off is kept, not removed")
-        XCTAssertEqual(grants.mode(for: "phone-3", identityKey: other), .always, "Default follows the switch")
+        XCTAssertEqual(grants.mode(for: "phone-3", identityKey: other), .off, "Default follows the switch")
         grants.setUnattended(false)
         grants.setUnattended(true)
         let reloaded = MacScreenGrants(directory: directory)
@@ -341,7 +343,7 @@ final class MacScreenShareTests: XCTestCase {
     }
 
     func testAMissingFileIsTheDefaultsAndAnUnreadableOneGrantsNothing() throws {
-        XCTAssertTrue(MacScreenGrants(directory: directory).unattended, "no file yet: on")
+        XCTAssertFalse(MacScreenGrants(directory: directory).unattended, "no file yet: off")
         let grants = MacScreenGrants(directory: directory)
         grants.set(.always, for: phone, identityKey: identity)
         try FileManager.default.removeItem(at: grants.fileURL)

@@ -266,6 +266,7 @@ struct MessagesActions {
     var copyCode: (SmsMessage) -> Void = { _ in }
     var searchContacts: (String) -> Void = { _ in }
     var turnOn: () -> Void = {}
+    var openDevices: () -> Void = {}
     // Managing conversations: each takes the conversations it applies to.
     var markRead: ([Int]) -> Void = { _ in }
     var markUnread: ([Int]) -> Void = { _ in }
@@ -504,6 +505,7 @@ private struct MessagesLiveView: View {
 
     private var actions: MessagesActions {
         var actions = MessagesActions()
+        actions.openDevices = { pairing.openSettingsPane?(.devices) }
         actions.selectPhone = { id in
             guard phones.contains(where: { $0.id == id }) else { return }
             selection.selectPhone(id)
@@ -878,7 +880,8 @@ struct MessagesView: View {
         case .noPhone:
             PhoneFilesMessage(symbol: "iphone.slash",
                               title: L10n.text("sms.noPhone.title", fallback: "Connect your phone"),
-                              detail: L10n.text("sms.noPhone.detail", fallback: "Your conversations show here while your phone is connected."))
+                              detail: L10n.text("sms.noPhone.detail", fallback: "Your conversations show here while your phone is connected."),
+                              button: L10n.text("devices.openSettings", fallback: "Open Device Settings"), action: actions.openDevices)
         case let .phoneOff(name):
             PhoneFilesMessage(symbol: "message.badge",
                               title: String(format: L10n.text("sms.phoneOff.title", fallback: "Turn on Text messages on %@"), name),

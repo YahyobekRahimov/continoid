@@ -122,7 +122,7 @@
 "setup.done.title" = "You’re set";
 "setup.feature.away.detail" = "Reach your devices from any network, with no VPN on the phone.";
 "setup.intro.apply" = "Turn these on and continue";
-"setup.intro.body" = "Pick what brought you here or type it in your own words. Everything else stays off until you turn it on, except Connect away from home.";
+"setup.intro.body" = "Pick what brought you here or type it in your own words. Review the proposed choices before continuing.";
 "setup.intro.bundles" = "What brought you here?";
 "setup.intro.matched" = "Continoid will set these. Nothing changes until you continue.";
 "setup.intro.nothing" = "Nothing matched. Try words like notifications, photos, calls or clipboard.";
@@ -184,7 +184,7 @@
 "setup.q.pair.title" = "Let’s connect your phone";
 "setup.q.updates.summary" = "Updates";
 "setup.quick.badge" = "Recommended";
-"setup.quick.detail" = "Turns on the Essentials: pair your phone, clipboard when you click Send, and your phone’s notifications. Everything else stays off.";
+"setup.quick.detail" = "Pair an Android phone and set up clipboard sharing and phone notifications. You can skip steps and finish them later.";
 "setup.quick.title" = "Get started quickly";
 "setup.section.calls" = "Calls";
 "setup.section.clipboard" = "Clipboard";
@@ -215,7 +215,7 @@
 "setup.switches.eyebrow" = "Everything else";
 "setup.switches.title" = "Anything else you want on?";
 "setup.welcome.body" = "Your phone and your Mac, working together on your own network: clipboard, files, notifications, calls and more.";
-"setup.welcome.later" = "You can run setup again from Settings > General.";
+"setup.welcome.later" = "Run setup again in Settings → App → General → More options.";
 "setup.welcome.title" = "Welcome to Continoid";
 "setup.window" = "Set up Continoid";
 "whatsNew.fullNotes" = "Full release notes";
@@ -243,7 +243,25 @@
 "setup.a.updates.earlyAuto" = "Early, all devices update automatically";
 "setup.a.updates.newestAuto" = "Newest every day, all devices update automatically";
 "setup.summary.sync" = "Settings stay the same on your devices";
-"setup.summary.sync.detail" = "Change what syncs any time in Settings > General.";
+"setup.summary.sync.detail" = "Change what syncs in Settings → App → Sync settings.";
 "setup.summary.handoff" = "Let Continoid handle copy and paste";
-"setup.summary.handoff.detail" = "Turns off Apple Handoff on this Mac, so it does not clash with Continoid when you copy. Change it any time in Settings > Clipboard.";
+"setup.summary.handoff.detail" = "Turns off Apple Handoff on this Mac. Change it in Settings → Sharing → Clipboard.";
 "setup.summary.codesModelUnavailable" = "On-device code reading needs Apple Intelligence or an installed Gemma model.";
+
+"permissions.manage.named" = "Manage %@";
+"reset.action.delete.named" = "Delete %@";
+"permission.screenRecording" = "Screen Recording";
+"permission.contacts" = "Contacts";
+"permission.screenRecording.why" = "Lets a phone you allow view this Mac’s screen.";
+"permission.contacts.why" = "Lets the Calls window search contacts stored on this Mac.";
+"permission.screenRecording.without" = "Phones cannot view this Mac’s screen.";
+"permission.contacts.without" = "You can still dial a number or use contacts from the phone.";
+"setup.feature.away.service" = "Connect over the internet when a Continoid service is configured. Same Wi-Fi and private networks work independently.";
+"setup.bundle.away.service" = "Use the configured Continoid service when away from your local network.";
+"setup.pair.other" = "Pair over Tailscale";
+"setup.done.pending.title" = "Setup choices saved";
+"setup.done.pending.pair" = "Pair an Android phone to send your clipboard and use phone features.";
+"setup.done.panel" = "Start opens Continoid from its icon in the Mac menu bar.";
+"setup.done.permissions" = "Still needs permission: %@. Open Settings → Privacy → Permissions.";
+"setup.intro.remove" = "Remove %@ from setup";
+"setup.done.settings" = "Start opens Continoid Settings. The menu-bar icon is hidden.";

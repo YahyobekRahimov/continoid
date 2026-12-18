@@ -44,13 +44,14 @@ struct LocalAgentCodesCard: View {
     }
 
     var body: some View {
-        SettingsCard(title: LocalAgentCodesText.title, footnote: LocalAgentCodesText.footnote) {
-            LocalAgentCodeSwitch(isOn: options.enabled, set: { on in
+        SettingsCard(title: LocalAgentCodesText.title, info: LocalAgentCodesText.footnote) {
+            SettingsToggle(title: LocalAgentCodesText.toggle, info: LocalAgentCodesText.detail, divider: false,
+                           isOn: options.enabled, set: { on in
                 var next = options
                 next.enabled = on
                 set(next)
             })
-            SettingsRow(title: LocalAgentCodesText.lifetime, subtitle: LocalAgentCodesText.lifetimeDetail) {
+            SettingsRow(title: LocalAgentCodesText.lifetime, info: LocalAgentCodesText.lifetimeDetail) {
                 HStack(spacing: 6) {
                     TextField(LocalAgentCodesText.minutes, text: $minutes)
                         .textFieldStyle(.plain)
@@ -67,7 +68,7 @@ struct LocalAgentCodesCard: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                RowText(title: LocalAgentCodesText.blocked, subtitle: LocalAgentCodesText.blockedDetail)
+                RowText(title: LocalAgentCodesText.blocked, info: LocalAgentCodesText.blockedDetail)
                 TextEditor(text: $blocked)
                     .font(BrandFont.body(12))
                     .foregroundStyle(c.on)
@@ -110,52 +111,5 @@ struct LocalAgentCodesCard: View {
         next.blockedSenders = rules
         set(next)
         minutes = String(value)
-    }
-}
-
-/// A keyboard-focusable button with a fixed-size thumb. Only its position and press state animate.
-private struct LocalAgentCodeSwitch: View {
-    let isOn: Bool
-    let set: (Bool) -> Void
-    @Environment(\.brand) private var c
-    @Environment(\.brandReduceMotion) private var reduce
-    @FocusState private var focused: Bool
-    @State private var hovered = false
-
-    var body: some View {
-        Button { set(!isOn) } label: {
-            HStack(spacing: 12) {
-                RowText(title: LocalAgentCodesText.toggle, subtitle: LocalAgentCodesText.detail)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(isOn ? c.switchOn : c.switchOff)
-                    Circle().fill(isOn ? c.switchThumb : c.on2)
-                        .animation(nil, value: isOn) // Color changes instantly; only offset animates.
-                        .frame(width: 20, height: 20)
-                        .offset(x: isOn ? 20 : 2)
-                        .animation(reduce ? nil : BrandMotion.small, value: isOn)
-                }
-                .frame(width: 42, height: 24)
-            }
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(LocalCodePressStyle())
-        .focused($focused)
-        .onHover { hovered = $0 }
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? c.tbi : hovered ? c.olv : .clear, lineWidth: focused ? 2 : 1))
-        .accessibilityLabel(LocalAgentCodesText.toggle)
-        .accessibilityHint(LocalAgentCodesText.detail)
-        .switchAccessibility(isOn: isOn)
-        .settingsSearchAnchor(LocalAgentCodesText.toggle)
-    }
-}
-
-private struct LocalCodePressStyle: ButtonStyle {
-    @Environment(\.brandReduceMotion) private var reduce
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .scaleEffect(configuration.isPressed && !reduce ? 0.99 : 1)
-            .animation(reduce ? nil : BrandMotion.small, value: configuration.isPressed)
     }
 }

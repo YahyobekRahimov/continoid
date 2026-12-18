@@ -208,4 +208,9 @@
     <string name="codes_picker_title">С каким Mac связать телефон?</string>
     <string name="codes_picker_body">Android связывает телефон с одним Mac поблизости. Коды затем приходят на каждый Mac, который их читает.</string>
     <string name="codes_picker_link">Связать</string>
+    <string name="setup_get_started">Начать</string>
+    <string name="setup_customize">Настроить вручную</string>
+    <string name="setup_quick_permissions">Разрешения</string>
+    <string name="setup_quick_permissions_body">Предоставьте нужные разрешения. Их можно изменить позже в настройках.</string>
+    <string name="setup_finish">Завершить настройку</string>
 </resources>

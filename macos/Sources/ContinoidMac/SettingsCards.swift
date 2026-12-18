@@ -53,11 +53,11 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 /// One card: a feature, or a part of the app (This Mac, Permissions, About).
 enum SettingsCardID: String, CaseIterable, Identifiable {
     // Devices
-    case thisMac, pairedDevices, pair, tailscale, away, battery, find, ping
+    case thisMac, pairedDevices, pair, tailscale, away
     // Sharing
     case clipboard, files, media, links
     // Phone
-    case notifications, codes, focus, messages, calls, callsWindow, callQuiet
+    case notifications, codes, focus, messages, calls, callsWindow, callQuiet, battery, find, ping
     // Control
     case remoteControl, macScreen, phoneScreen, macActions
     // Privacy
@@ -69,9 +69,9 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
 
     var group: SettingsGroup {
         switch self {
-        case .thisMac, .pairedDevices, .pair, .tailscale, .away, .battery, .find, .ping: .devices
+        case .thisMac, .pairedDevices, .pair, .tailscale, .away: .devices
         case .clipboard, .files, .media, .links: .sharing
-        case .notifications, .codes, .focus, .messages, .calls, .callsWindow, .callQuiet: .phone
+        case .notifications, .codes, .focus, .messages, .calls, .callsWindow, .callQuiet, .battery, .find, .ping: .phone
         case .remoteControl, .macScreen, .phoneScreen, .macActions: .control
         case .activity, .permissions, .revealAuth, .logging, .reset: .privacy
         case .updates, .general, .sync, .about, .developer: .app
@@ -241,9 +241,12 @@ struct FeatureCard<Content: View, More: View>: View {
     var toggle: CardToggle?
     /// The header's search anchor when it has no switch (Pair a new device, Permissions).
     var headerAnchor: String?
+    /// Full explanation shown in an `i` popover beside the card's title.
+    var info: String?
     /// Under the card, or at the end of More options when there is one.
     var footnote: String?
     private let hasMore: Bool
+    private let showMore: Bool
     private let content: Content
     private let more: More
     @State private var expanded = false
@@ -253,13 +256,16 @@ struct FeatureCard<Content: View, More: View>: View {
     @Environment(\.settingsSearchHighlight) private var highlight
 
     init(card: SettingsCardID, title: String? = nil, detail: String? = nil, toggle: CardToggle? = nil, headerAnchor: String? = nil,
-         footnote: String? = nil, @ViewBuilder content: () -> Content, @ViewBuilder more: () -> More) {
+         info: String? = nil, footnote: String? = nil, showMore: Bool = true,
+         @ViewBuilder content: () -> Content, @ViewBuilder more: () -> More) {
         self.card = card
         self.title = title
         self.detail = detail
         self.toggle = toggle
         self.headerAnchor = headerAnchor
+        self.info = info
         self.footnote = footnote
+        self.showMore = showMore
         self.content = content()
         self.more = more()
         hasMore = true
@@ -269,11 +275,12 @@ struct FeatureCard<Content: View, More: View>: View {
     private var name: String { title ?? card.title }
 
     var body: some View {
+        let displaysMore = hasMore && showMore
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 content
-                if hasMore {
+                if displaysMore {
                     // Opened everywhere (setup's More options): no disclosure to show.
                     if !expandAll { disclosure }
                     if open {
@@ -287,11 +294,11 @@ struct FeatureCard<Content: View, More: View>: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 4)
-            .padding(.bottom, hasMore ? 0 : 6)
+            .padding(.bottom, displaysMore ? 0 : 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .macGlassSurface(cornerRadius: 16, material: .ultraThinMaterial)
             .environment(\.settingsCardFlat, true)
-            if !hasMore, let footnote {
+            if !displaysMore, let footnote {
                 Text(footnote)
                     .font(BrandFont.body(12))
                     .foregroundStyle(c.on2)
@@ -307,30 +314,50 @@ struct FeatureCard<Content: View, More: View>: View {
 
     @ViewBuilder private var header: some View {
         if let toggle {
-            Button {
-                withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { toggle.set(!toggle.isOn) }
-            } label: {
-                HStack(spacing: 12) {
-                    headerText(synced: toggle.synced)
-                    CardSwitchTrack(isOn: toggle.isOn)
+            HStack(spacing: 12) {
+                HStack(spacing: 6) {
+                    Button {
+                        withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { toggle.set(!toggle.isOn) }
+                    } label: {
+                        headerText(synced: toggle.synced)
+                            .padding(.vertical, 10)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!toggle.enabled)
+                    .opacity(toggle.enabled ? 1 : 0.45)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(name))
+                    .modifier(OptionalHint(text: toggle.title == name ? nil : toggle.title))
+                    .switchAccessibility(isOn: toggle.isOn)
+                    .settingsSearchAnchor(toggle.title)
+                    if let info, !info.isEmpty {
+                        SettingsInfoButton(title: name, text: info)
+                    }
                 }
-                .padding(.vertical, 10)
-                .contentShape(Rectangle())
+                Spacer(minLength: 0)
+                Button {
+                    withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { toggle.set(!toggle.isOn) }
+                } label: {
+                    CardSwitchTrack(isOn: toggle.isOn)
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!toggle.enabled)
+                .opacity(toggle.enabled ? 1 : 0.45)
+                .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .disabled(!toggle.enabled)
-            .opacity(toggle.enabled ? 1 : 0.45)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(name))
-            .modifier(OptionalHint(text: toggle.title == name ? nil : toggle.title))
-            .switchAccessibility(isOn: toggle.isOn)
-            .settingsSearchAnchor(toggle.title)
         } else {
-            HStack(spacing: 12) { headerText(synced: false) }
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                .modifier(OptionalAnchor(title: headerAnchor))
+            HStack(spacing: 6) {
+                headerText(synced: false)
+                if let info, !info.isEmpty {
+                    SettingsInfoButton(title: name, text: info)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 10)
+            .modifier(OptionalAnchor(title: headerAnchor))
         }
     }
 
@@ -342,6 +369,7 @@ struct FeatureCard<Content: View, More: View>: View {
                     Text(name)
                         .font(BrandFont.body(15, .semibold))
                         .foregroundStyle(c.on)
+                        .accessibilityAddTraits(toggle == nil ? .isHeader : [])
                     if synced { SyncedMark() }
                 }
                 if let detail {
@@ -351,7 +379,6 @@ struct FeatureCard<Content: View, More: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -391,16 +418,18 @@ struct FeatureCard<Content: View, More: View>: View {
 extension FeatureCard where More == EmptyView {
     /// A card with nothing more to show.
     init(card: SettingsCardID, title: String? = nil, detail: String? = nil, toggle: CardToggle? = nil, headerAnchor: String? = nil,
-         footnote: String? = nil, @ViewBuilder content: () -> Content) {
+         info: String? = nil, footnote: String? = nil, @ViewBuilder content: () -> Content) {
         self.card = card
         self.title = title
         self.detail = detail
         self.toggle = toggle
         self.headerAnchor = headerAnchor
+        self.info = info
         self.footnote = footnote
         self.content = content()
         more = EmptyView()
         hasMore = false
+        showMore = false
     }
 }
 

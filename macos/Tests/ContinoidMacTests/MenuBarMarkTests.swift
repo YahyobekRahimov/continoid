@@ -75,4 +75,15 @@ final class MenuBarIconVisibilityTests: XCTestCase {
         settings.setMenuBarIconHidden(false)
         XCTAssertFalse(ContinoidSettings().menuBarIconHidden)
     }
+
+    func testHidingTheIconDoesNotMoveContinoidIntoTheDock() {
+        let app = NSApplication.shared
+        let previousPolicy = app.activationPolicy()
+        defer { _ = app.setActivationPolicy(previousPolicy) }
+
+        MenuBarHost.setIconHidden(true)
+        XCTAssertEqual(app.activationPolicy(), .accessory, "hiding the menu bar icon must not put Continoid in the Dock")
+        MenuBarHost.setIconHidden(false)
+        XCTAssertEqual(app.activationPolicy(), .accessory)
+    }
 }

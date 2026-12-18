@@ -1,25 +1,23 @@
 package dev.continoid.android.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,14 +25,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.continoid.android.R
@@ -119,11 +120,15 @@ fun SetupScreen(state: SetupUiState, actions: SetupActions) {
     // A granted permission or a new pairing ticks its quick step (also when setup was left and resumed).
     QuickStep.entries.forEach { step ->
         val done = state.stepDone(step)
-        LaunchedEffect(step, done) { if (done && state.flow.outcomes[step] != StepOutcome.DONE) actions.event(SetupEvent.StepDone(step)) }
+        LaunchedEffect(step, done, state.flow.path) {
+            if (state.flow.path == SetupPath.QUICK && done && state.flow.outcomes[step] != StepOutcome.DONE) {
+                actions.event(SetupEvent.StepDone(step))
+            }
+        }
     }
     when (val screen = state.flow.screen) {
         SetupScreen.Welcome -> WelcomePage(state, actions)
-        is SetupScreen.Quick -> QuickStepPage(screen.step, state, actions)
+        is SetupScreen.Quick -> if (screen.step == QuickStep.PAIR) QuickPairPage(state, actions) else QuickPermissionsPage(state, actions)
         SetupScreen.Intro, is SetupScreen.Question, SetupScreen.Switches, SetupScreen.Permissions, SetupScreen.Summary -> QuestionPath(state, actions)
         is SetupScreen.Done -> DonePage(screen.path, state, actions)
     }
@@ -135,92 +140,38 @@ fun SetupScreen(state: SetupUiState, actions: SetupActions) {
 @Composable
 private fun WelcomePage(state: SetupUiState, actions: SetupActions) {
     ScreenBackdrop {
-        LazyColumn(Modifier.align(Alignment.TopCenter).capWidth().fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 32.dp)) {
-            item(key = "header") {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .statusBarsPadding().padding(bottom = 28.dp),
-                ) {
-                    if (state.rerun) {
-                        Row(Modifier.height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BarIconButton(ContinoidIcons.ArrowBack, stringResource(R.string.action_back), actions.exit)
-                        }
-                    } else {
-                        Spacer(Modifier.height(40.dp))
-                    }
-                    Column(Modifier.padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DeviceGlyph(RingStyle.SAME_WIFI, ContinoidIcons.Devices, 68.dp, iconSize = 36.dp)
-                        Text(
-                            stringResource(R.string.setup_welcome_title),
-                            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
-                            color = ContinoidTheme.colors.onSurface,
-                            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-                        )
-                        Text(stringResource(R.string.setup_welcome_body), style = ContinoidType.bodyText, color = ContinoidTheme.colors.onSurfaceVariant)
-                    }
+        Column(Modifier.align(Alignment.Center).capWidth().fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            if (state.rerun) {
+                BarIconButton(ContinoidIcons.ArrowBack, stringResource(R.string.action_back), actions.exit)
+            }
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(28.dp)
+                    .then(Modifier.verticalScroll(rememberScrollState())),
+                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            ) {
+                DeviceGlyph(RingStyle.SAME_WIFI, ContinoidIcons.Devices, 88.dp, iconSize = 44.dp)
+                Text(
+                    stringResource(R.string.setup_welcome_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(R.string.setup_welcome_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = ContinoidTheme.colors.onSurfaceVariant,
+                )
+                if (state.rerun) Note(stringResource(R.string.setup_run_again_detail))
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PrimaryButton(
+                    stringResource(R.string.setup_get_started), null,
+                    { actions.event(SetupEvent.ChooseQuick) }, modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = { actions.event(SetupEvent.ChooseAdvanced) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.setup_customize))
                 }
             }
-            item(key = "quick") {
-                ChoiceCard(
-                    title = stringResource(R.string.setup_quick_title),
-                    badge = stringResource(R.string.setup_quick_badge),
-                    body = stringResource(R.string.setup_quick_body),
-                    icon = ContinoidIcons.Bolt,
-                    highlighted = true,
-                    onClick = { actions.event(SetupEvent.ChooseQuick) },
-                    modifier = Modifier.padding(top = 24.dp),
-                )
-            }
-            item(key = "advanced") {
-                ChoiceCard(
-                    title = stringResource(R.string.setup_advanced_title),
-                    badge = null,
-                    body = stringResource(R.string.setup_advanced_body),
-                    icon = ContinoidIcons.Settings,
-                    highlighted = false,
-                    onClick = { actions.event(SetupEvent.ChooseAdvanced) },
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            if (state.rerun) {
-                item(key = "note") { Note(stringResource(R.string.setup_run_again_detail), Modifier.padding(start = 32.dp, end = 32.dp, top = 16.dp)) }
-            }
         }
-    }
-}
-
-/** A Welcome choice: the whole card is the button. */
-@Composable
-private fun ChoiceCard(
-    title: String,
-    badge: String?,
-    body: String,
-    icon: ImageVector,
-    highlighted: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = ContinoidTheme.colors
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (highlighted) colors.scheme.secondaryContainer else colors.surface1)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(icon, null, tint = if (highlighted) colors.scheme.onSecondaryContainer else colors.primary, modifier = Modifier.size(28.dp))
-        val foreground = if (highlighted) colors.scheme.onSecondaryContainer else colors.onSurface
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (badge != null) Text(badge, style = ContinoidType.smallStrong, color = foreground)
-            Text(title, style = ContinoidType.rowTitle, color = foreground)
-            Text(body, style = ContinoidType.itemBody, color = if (highlighted) foreground else colors.onSurfaceVariant)
-        }
-        Icon(ContinoidIcons.ChevronRight, null, tint = foreground, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -230,7 +181,6 @@ private fun SetupFrame(
     title: String,
     position: Pair<Int, Int>?,
     onBack: () -> Unit,
-    header: (@Composable () -> Unit)? = null,
     footer: @Composable () -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
@@ -246,120 +196,141 @@ private fun SetupFrame(
                     )
                 }
             }
-            header?.invoke()
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp), content = content)
+            LazyColumn(
+                Modifier.weight(1f).align(Alignment.CenterHorizontally).capWidth().fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 24.dp), content = content,
+            )
             Box(
-                Modifier.fillMaxWidth().background(ContinoidTheme.colors.background).navigationBarsPadding()
+                Modifier.align(Alignment.CenterHorizontally).capWidth().fillMaxWidth()
+                    .background(ContinoidTheme.colors.background).navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             ) { footer() }
         }
     }
 }
 
-/** Skip or Back on the left, the main action on the right. */
 @Composable
-private fun SetupFooter(
-    secondary: String?,
-    onSecondary: () -> Unit,
-    primary: String?,
-    onPrimary: () -> Unit,
-    middle: String? = null,
-    onMiddle: () -> Unit = {},
-) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (secondary != null) OutlinePillButton(secondary, null, onSecondary)
-        Spacer(Modifier.weight(1f))
-        if (middle != null) {
-            Text(
-                middle,
-                style = ContinoidType.label,
-                color = ContinoidTheme.colors.primary,
-                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onMiddle)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-            )
-        }
-        if (primary != null) PrimaryButton(primary, null, onPrimary, height = 48.dp, textStyle = ContinoidType.label)
-    }
-}
-
-@Composable
-private fun QuickStepPage(step: QuickStep, state: SetupUiState, actions: SetupActions) {
-    val done = state.stepDone(step)
-    val title = when (step) {
-        QuickStep.PAIR -> stringResource(R.string.setup_pair_title)
-        QuickStep.NOTIFICATION_ACCESS -> stringResource(R.string.perm_notification_access_name)
-        QuickStep.BATTERY -> stringResource(R.string.perm_battery_name)
-    }
-    val (why, without) = when (step) {
-        QuickStep.PAIR -> stringResource(R.string.setup_pair_why) to stringResource(R.string.setup_pair_without)
-        QuickStep.NOTIFICATION_ACCESS ->
-            permissionWhy(PermissionKind.NOTIFICATION_ACCESS, sdkInt = state.facts.sdkInt) to permissionWithout(PermissionKind.NOTIFICATION_ACCESS)
-        QuickStep.BATTERY -> permissionWhy(PermissionKind.BATTERY) to permissionWithout(PermissionKind.BATTERY)
-    }
-    val (icon, tint) = when (step) {
-        QuickStep.PAIR -> ContinoidIcons.LaptopMac to Tint.BLUE
-        QuickStep.NOTIFICATION_ACCESS -> ContinoidIcons.Notifications to Tint.PURPLE
-        QuickStep.BATTERY -> ContinoidIcons.Bolt to Tint.GREEN
-    }
-    val allow: (() -> Unit)? = when (step) {
-        QuickStep.PAIR -> null
-        // Allow was tapped: if Continoid is back with nothing granted, Android may be blocking it (restricted settings).
-        QuickStep.NOTIFICATION_ACCESS -> ({
-            actions.event(SetupEvent.Asked(setOf(PermissionKind.NOTIFICATION_ACCESS)))
-            actions.allowNotificationAccess()
-        })
-        QuickStep.BATTERY -> actions.allowBattery
-    }
-    if (step == QuickStep.PAIR) HoldPairing(actions)
+private fun QuickPairPage(state: SetupUiState, actions: SetupActions) {
+    val done = state.stepDone(QuickStep.PAIR)
+    HoldPairing(actions)
     SetupFrame(
         title = stringResource(R.string.setup_title),
         position = state.flow.position,
         onBack = { actions.event(SetupEvent.Back) },
         footer = {
-            SetupFooter(
-                secondary = if (done) null else stringResource(if (step == QuickStep.PAIR) R.string.setup_pair_later else R.string.setup_skip),
-                onSecondary = { actions.event(SetupEvent.Skip) },
-                primary = when {
-                    done -> stringResource(R.string.setup_next)
-                    allow != null -> stringResource(R.string.setup_allow)
-                    else -> null
-                },
-                onPrimary = { if (done || allow == null) actions.event(SetupEvent.Next) else allow() },
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PrimaryButton(
+                    stringResource(if (done) R.string.setup_next else R.string.devices_pair_new),
+                    null, if (done) ({ actions.event(SetupEvent.Next) }) else actions.addDevice,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!done) TextButton(
+                    onClick = { actions.event(SetupEvent.Skip) }, modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.setup_pair_later)) }
+            }
+        },
+    ) {
+        item(key = "heading") {
+            SetupHeading(R.string.setup_pair_title, R.string.setup_pair_why, ContinoidIcons.LaptopMac)
+        }
+        if (done) item(key = "paired") {
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                state.pairedNames.forEach { name ->
+                    StatusPill(stringResource(R.string.setup_pair_done, name), ContinoidIcons.Check, Tint.GREEN)
+                }
+            }
+        }
+        pairRows(state, actions)
+    }
+}
+
+/** Permissions are independent, so users can grant any of them in any order and finish once. */
+@Composable
+private fun QuickPermissionsPage(state: SetupUiState, actions: SetupActions) {
+    val access = state.settings.notificationAccessEnabled
+    val battery = state.settings.batteryExempt
+    SetupFrame(
+        title = stringResource(R.string.setup_title),
+        position = state.flow.position,
+        onBack = { actions.event(SetupEvent.Back) },
+        footer = {
+            PrimaryButton(
+                stringResource(R.string.setup_finish), null,
+                { actions.event(SetupEvent.FinishQuickPermissions) }, modifier = Modifier.fillMaxWidth(),
             )
         },
     ) {
-        item(key = "step") { StepCard(title, why, without, icon, tint, done, Modifier.padding(top = 20.dp)) }
-        when (step) {
-            QuickStep.PAIR -> pairRows(state, actions)
-            QuickStep.BATTERY -> state.oem?.let { checklist ->
-                item(key = "oem") { OemChecklistCard(checklist, actions.openOemStep, actions.settings.openUrl, Modifier.padding(top = 16.dp)) }
-            }
-            QuickStep.NOTIFICATION_ACCESS -> if (RestrictedSettings.mayBeBlocked(PermissionKind.NOTIFICATION_ACCESS, state.facts.sdkInt, PermissionKind.NOTIFICATION_ACCESS in state.flow.asked, done)) {
-                item(key = "restricted") {
-                    RestrictedSettingsHint(PermissionKind.NOTIFICATION_ACCESS, actions.openAppInfo, Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+        item(key = "heading") {
+            SetupHeading(R.string.setup_quick_permissions, R.string.setup_quick_permissions_body, ContinoidIcons.Shield)
+        }
+        item(key = "permissions") {
+            RowGroup {
+                row { shape ->
+                    QuickPermissionRow(shape, PermissionKind.NOTIFICATION_ACCESS, ContinoidIcons.Notifications, access) {
+                        actions.event(SetupEvent.Asked(setOf(PermissionKind.NOTIFICATION_ACCESS)))
+                        actions.allowNotificationAccess()
+                    }
                 }
+                row { shape ->
+                    QuickPermissionRow(shape, PermissionKind.POST_NOTIFICATIONS, ContinoidIcons.Notifications, state.settings.appNotificationsEnabled, actions.settings.appNotifications)
+                }
+                row { shape -> QuickPermissionRow(shape, PermissionKind.BATTERY, ContinoidIcons.Bolt, battery, actions.allowBattery) }
+            }
+        }
+        if (RestrictedSettings.mayBeBlocked(PermissionKind.NOTIFICATION_ACCESS, state.facts.sdkInt, PermissionKind.NOTIFICATION_ACCESS in state.flow.asked, access)) {
+            item(key = "restricted") {
+                RestrictedSettingsHint(PermissionKind.NOTIFICATION_ACCESS, actions.openAppInfo, Modifier.padding(16.dp))
+            }
+        }
+        state.oem?.let { checklist ->
+            item(key = "oem") {
+                var expanded by rememberSaveable { mutableStateOf(false) }
+                RowGroup(Modifier.padding(top = 16.dp)) {
+                    row { shape ->
+                        val disclosureState = stringResource(if (expanded) R.string.settings_expanded else R.string.settings_collapsed)
+                        ListRow(
+                            shape, stringResource(R.string.oem_title, oemVendorName(checklist.vendor)),
+                            null, ContinoidIcons.Settings, Tint.NEUTRAL,
+                            onClick = { expanded = !expanded },
+                            modifier = Modifier.semantics {
+                                stateDescription = disclosureState
+                            },
+                        ) { Icon(ContinoidIcons.ChevronRight, null, modifier = Modifier.graphicsLayer { rotationZ = if (expanded) 90f else 0f }) }
+                    }
+                }
+                if (expanded) OemChecklistCard(checklist, actions.openOemStep, actions.settings.openUrl, Modifier.padding(top = 4.dp))
             }
         }
     }
 }
 
-/** The step's title, the one-line why and without-it, and the Done check once granted. */
 @Composable
-private fun StepCard(title: String, why: String, without: String, icon: ImageVector, tint: Tint, done: Boolean, modifier: Modifier = Modifier) {
-    val colors = ContinoidTheme.colors
-    Column(
-        modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.surface1).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+private fun SetupHeading(title: Int, detail: Int, icon: ImageVector) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DeviceGlyph(RingStyle.SAME_WIFI, icon, 64.dp, iconSize = 32.dp)
+        Text(stringResource(title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(stringResource(detail), style = MaterialTheme.typography.bodyLarge, color = ContinoidTheme.colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun QuickPermissionRow(
+    shape: androidx.compose.ui.graphics.Shape,
+    kind: PermissionKind,
+    icon: ImageVector,
+    granted: Boolean,
+    onAllow: () -> Unit,
+) {
+    ListRow(
+        shape, permissionName(kind),
+        if (kind == PermissionKind.NOTIFICATION_ACCESS) stringResource(R.string.perm_notification_access_why) else permissionWhy(kind),
+        icon, if (granted) Tint.GREEN else Tint.NEUTRAL,
+        onClick = if (granted) null else onAllow,
+        onClickLabel = if (granted) null else stringResource(R.string.setup_allow),
+        role = Role.Button,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            IconTile(icon, if (done) Tint.GREEN else tint, size = 52.dp, corner = 18.dp, iconSize = 28.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, style = ContinoidType.cardTitle, color = colors.onSurface, modifier = Modifier.semantics { heading() })
-                if (done) StatusPill(stringResource(R.string.setup_done_check), ContinoidIcons.Check, Tint.GREEN)
-            }
-        }
-        Text(stringResource(R.string.setup_why, why), style = ContinoidType.bodyText, color = colors.onSurface, modifier = Modifier.padding(top = 4.dp))
-        Text(stringResource(R.string.setup_without, without), style = ContinoidType.bodyText, color = colors.onSurfaceVariant)
+        if (granted) Icon(ContinoidIcons.Check, stringResource(R.string.setup_status_allowed), tint = ContinoidTheme.colors.good)
+        else Icon(ContinoidIcons.ChevronRight, stringResource(R.string.setup_allow), tint = ContinoidTheme.colors.primary)
     }
 }
 
@@ -392,30 +363,42 @@ private fun LazyListScope.pairRows(state: SetupUiState, actions: SetupActions) {
     if (!state.stepDone(QuickStep.PAIR) || state.pairingRequest != null || state.armedSeconds > 0) {
         item(key = "pair.ready") { SetupPairingReady(state, actions, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
     }
-    item(key = "pair.label") { SectionLabel(stringResource(R.string.setup_pair_nearby), Modifier.padding(top = 24.dp, bottom = 8.dp)) }
-    item(key = "pair.list") {
-        val colors = ContinoidTheme.colors
-        if (state.nearby.isEmpty()) {
-            Note(stringResource(R.string.setup_pair_searching), Modifier.padding(horizontal = 32.dp))
-        } else {
-            RowGroup {
-                state.nearby.forEach { mac ->
-                    row { shape ->
-                        ListRow(
-                            shape, mac.name,
-                            stringResource(if (mac.paired) R.string.home_paired else R.string.ring_nearby),
-                            null, Tint.NEUTRAL,
-                            onClick = if (mac.paired) null else ({ actions.pair(mac) }),
-                            leading = { DeviceGlyph(if (mac.paired) RingStyle.SAME_WIFI else RingStyle.NEARBY, ContinoidIcons.LaptopMac, 40.dp, iconSize = 18.dp) },
-                        ) {
-                            if (mac.paired) {
-                                Icon(ContinoidIcons.Check, null, tint = colors.onTintGreen)
-                            } else {
-                                TonalPillButton(stringResource(R.string.setup_pair_action), { actions.pair(mac) })
+    if (state.nearby.isNotEmpty() || !state.stepDone(QuickStep.PAIR)) {
+        item(key = "pair.label") { SectionLabel(stringResource(R.string.setup_pair_nearby), Modifier.padding(top = 24.dp, bottom = 8.dp)) }
+        item(key = "pair.list") {
+            val colors = ContinoidTheme.colors
+            if (state.nearby.isEmpty()) {
+                Note(stringResource(R.string.setup_pair_searching), Modifier.padding(horizontal = 32.dp))
+            } else {
+                RowGroup {
+                    state.nearby.forEach { mac ->
+                        row { shape ->
+                            ListRow(
+                                shape, mac.name,
+                                stringResource(if (mac.paired) R.string.home_paired else R.string.ring_nearby),
+                                null, Tint.NEUTRAL,
+                                onClick = if (mac.paired) null else ({ actions.pair(mac) }),
+                                leading = { DeviceGlyph(if (mac.paired) RingStyle.SAME_WIFI else RingStyle.NEARBY, ContinoidIcons.LaptopMac, 40.dp, iconSize = 18.dp) },
+                            ) {
+                                if (mac.paired) {
+                                    Icon(ContinoidIcons.Check, null, tint = colors.onTintGreen)
+                                } else {
+                                    Icon(ContinoidIcons.ChevronRight, null, tint = colors.primary)
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+    item(key = "pair.more") {
+        RowGroup(Modifier.padding(top = 12.dp)) {
+            if (state.stepDone(QuickStep.PAIR)) row { shape ->
+                ListRow(shape, stringResource(R.string.devices_pair_new), null, ContinoidIcons.Add, Tint.BLUE, onClick = actions.addDevice) { Chevron() }
+            }
+            row { shape ->
+                ListRow(shape, stringResource(R.string.look_again), null, ContinoidIcons.Refresh, Tint.NEUTRAL, onClick = actions.lookForDevices) { Chevron() }
             }
         }
     }
@@ -430,12 +413,12 @@ private fun DonePage(path: SetupPath, state: SetupUiState, actions: SetupActions
         position = null,
         onBack = { actions.event(SetupEvent.Back) },
         footer = {
-            SetupFooter(
-                secondary = stringResource(R.string.setup_open_settings),
-                onSecondary = actions.openSettings,
-                primary = stringResource(R.string.setup_start),
-                onPrimary = actions.start,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PrimaryButton(stringResource(R.string.setup_start), null, actions.start, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = actions.openSettings, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.setup_open_settings))
+                }
+            }
         },
     ) {
         item(key = "done") {

@@ -219,8 +219,7 @@ class SettingsSearchDriftTest {
     }
 
     /**
-     * Every entry lands on a row a person can see: drawn with every card closed, or (an entry that names its card's
-     * More options) drawn only once that card's More options open.
+     * Every entry lands on a visible row or a feature card that can be expanded.
      */
     @Test fun everyEntryResolvesToAVisibleOrDisclosedRow() {
         val open = drawAll(expanded = true)
@@ -232,10 +231,9 @@ class SettingsSearchDriftTest {
             val shown = closed[entry.route.key].orEmpty().filter { it.searchable }.map { it.id() }
             val inMore = open[entry.route.key].orEmpty().filter { it.searchable }.map { it.id() }
             when {
-                entry.expand == null && entry.id() !in shown -> problems += "${entry.id} (\"${entry.rowTitle}\") is not on its page with More options closed"
-                entry.expand != null && entry.id() in shown -> problems += "${entry.id} names More options of ${entry.expand}, but it is shown without them"
-                entry.expand != null && entry.id() !in inMore -> problems += "${entry.id} is not in ${entry.expand}'s More options"
-                entry.expand != null -> disclosed++
+                entry.id() !in inMore -> problems += "${entry.id} is missing from its expanded page"
+                entry.id() !in shown && entry.expand == null -> problems += "${entry.id} is hidden without a disclosure target"
+                entry.id() !in shown -> disclosed++
             }
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
@@ -302,14 +300,14 @@ class SettingsSearchDriftTest {
         assertTrue(on.any { it.id.startsWith("developer.") })
     }
 
-    /** Results for rows inside More options name their card, so the card opens them; others name none. */
+    /** Feature results name the card that must open before locating the row. */
     @Test fun moreOptionsRowsOpenTheirCard() {
         val entries = SettingsSearchRegistry.resolve(context, developerMenu = true, sync = SyncUiState(), devices = devices).associateBy { it.id }
         assertEquals("clipboard", entries.getValue("clipboard.eager").expand)
         assertEquals("logging", entries.getValue("privacy.logCalls").expand)
         assertEquals("clipboard", entries.getValue("device.work.1").expand)
-        assertNull(entries.getValue("clipboard.auto").expand)
-        assertNull(entries.getValue("device.work.0").expand)
+        assertEquals("clipboard", entries.getValue("clipboard.auto").expand)
+        assertEquals("clipboard", entries.getValue("device.work.0").expand)
         assertEquals("work", entries.getValue("device.work.0").scope)
     }
 

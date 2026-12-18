@@ -51,6 +51,8 @@ struct UpdatePlanEntry: Equatable, Identifiable {
     let kind: Kind
     /// What the device runs, from its own `updates.status` (this Mac: macOS). Nil when it sent none (offline).
     var platform: UpdatePlatform? = nil
+    var lastCheckedAt: Date? = nil
+    var reportedState: PeerUpdateState? = nil
 
     var isTarget: Bool {
         if case .update = kind { return true }
@@ -94,7 +96,8 @@ struct UpdatePlan: Equatable {
         let status = phone.status
         func entry(_ kind: UpdatePlanEntry.Kind) -> UpdatePlanEntry {
             UpdatePlanEntry(id: phone.id, name: phone.name, isLocal: false, app: status?.app, build: status?.build,
-                            channel: status?.channel, kind: kind, platform: status?.platform)
+                            channel: status?.channel, kind: kind, platform: status?.platform,
+                            lastCheckedAt: status.flatMap(checkedDate), reportedState: status?.state)
         }
         guard phone.connected else { return entry(.skipped(.offline)) }
         guard phone.supportsUpdates else { return entry(.skipped(.byHand)) }
@@ -114,10 +117,14 @@ struct UpdatePlan: Equatable {
         }
     }
 
+    private static func checkedDate(_ status: PeerUpdateStatus) -> Date? {
+        status.checkedAt > 0 ? Date(timeIntervalSince1970: TimeInterval(status.checkedAt) / 1000) : nil
+    }
+
     private static func localEntry(_ status: PeerUpdateStatus, name: String) -> UpdatePlanEntry {
         func entry(_ kind: UpdatePlanEntry.Kind) -> UpdatePlanEntry {
             UpdatePlanEntry(id: localID, name: name, isLocal: true, app: status.app, build: status.build, channel: status.channel, kind: kind,
-                            platform: .macos)
+                            platform: .macos, lastCheckedAt: checkedDate(status), reportedState: status.state)
         }
         switch status.state {
         case .manual:

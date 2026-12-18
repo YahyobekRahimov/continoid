@@ -299,4 +299,20 @@ class SessionRegistryTest {
         assertNull("no device id comes back, so no disconnect cleanup runs for the old session", registry.remove(old))
         assertSame(fresh, registry.session(personalMac))
     }
+
+    @Test
+    fun updatePeerNameUpdatesConnectionsAndResetsRemoteFlagOnReplacement() {
+        val registry = registry()
+        val old = FakeSession("Personal Mac")
+        registry.connect(old, personalMac, initiatedLocally = false)
+        registry.update(personalMac) { it.copy(remoteDeviceName = true) }
+        assertTrue(registry.updatePeerName(personalMac, "Studio Mac"))
+        assertFalse(registry.updatePeerName(personalMac, "Studio Mac"))
+        assertEquals(listOf("Studio Mac"), registry.connections().map { it.peerName })
+
+        val replacement = FakeSession("Personal Mac (reconnect)")
+        registry.addPending(replacement, initiatedLocally = false)
+        assertEquals(SessionRegistry.Admission.Accepted(old), registry.authenticate(replacement, personalMac, "Studio Mac") { true })
+        assertEquals(false, registry.state(personalMac)?.remoteDeviceName)
+    }
 }

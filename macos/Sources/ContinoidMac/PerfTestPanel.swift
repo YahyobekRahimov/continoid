@@ -74,10 +74,10 @@ struct PerfTestPanel: View {
     var body: some View {
         SettingsCard(
             title: L10n.text("perf.title", fallback: "Performance test"),
-            footnote: L10n.text("perf.footnote", fallback: "Mac power metrics need root, so only processor time is shown. Reads bypass the disk cache.")
+            info: L10n.text("perf.footnote", fallback: "Mac power metrics need root, so only processor time is shown. Reads bypass the disk cache.")
         ) {
             SettingsRow(title: L10n.text("perf.intro.title", fallback: "File check cost"),
-                        subtitle: L10n.text("perf.intro", fallback: "Writes a test file in 1 MiB blocks under five checking modes and measures time and processor use. The file is kept in the app cache and deleted afterwards.")) {
+                        info: L10n.text("perf.intro", fallback: "Writes a test file in 1 MiB blocks under five checking modes and measures time and processor use. The file is kept in the app cache and deleted afterwards.")) {
                 HStack(spacing: 8) {
                     Button(L10n.text("perf.run.quick", fallback: "Run quick (256 MB)")) { model.start(fileBytes: benchQuickBytes) }
                         .buttonStyle(PillButtonStyle(kind: .outline, height: 28)).disabled(model.isRunning)

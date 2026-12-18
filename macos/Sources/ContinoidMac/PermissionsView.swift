@@ -101,7 +101,7 @@ struct PermissionsPane: View {
 
     var body: some View {
         FeatureCard(card: .permissions, headerAnchor: SettingsCardID.permissions.title,
-                    footnote: L10n.setup("permissions.note", fallback: "Continoid asks for each permission only when a feature needs it. Manage opens the exact page in System Settings.")) {
+                    info: L10n.setup("permissions.note", fallback: "Continoid asks for each permission only when a feature needs it. Manage opens the exact page in System Settings.")) {
             ForEach(model.setup.permissions, id: \.id) { status in
                 PermissionRow(status: status, divider: true,
                               manage: { actions.setup.managePermission(status.permission) },
@@ -147,6 +147,7 @@ struct PermissionRow: View {
             .help(L10n.setup("permissions.why.help", fallback: "Why Continoid asks"))
             .accessibilityLabel(String(format: L10n.setup("permissions.why.label", fallback: "Why Continoid asks for %@"), status.permission.name))
             Button(L10n.setup("permissions.manage", fallback: "Manage"), action: manage)
+                .accessibilityLabel(String(format: L10n.setup("permissions.manage.named", fallback: "Manage %@"), status.permission.name))
                 .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
                 .disabled(status.manage == .none)
         }
@@ -180,7 +181,7 @@ struct RunSetupAgainCard: View {
         if !setupMode {
             SettingsCard {
                 SettingsRow(title: L10n.setup("setup.again", fallback: "Run setup again"),
-                            subtitle: L10n.setup("setup.again.detail", fallback: "Go through setup from the start. Pairings and settings are kept."), divider: false) {
+                            info: L10n.setup("setup.again.detail", fallback: "Go through setup from the start. Pairings and settings are kept."), divider: false) {
                     Button(L10n.setup("setup.again.action", fallback: "Run setup"), action: actions.setup.runSetupAgain)
                         .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
                 }

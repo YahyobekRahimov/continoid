@@ -89,11 +89,9 @@ final class SettingsSearchMatchTests: XCTestCase {
         XCTAssertEqual(hit.subtitleRanges, [28..<36])
     }
 
-    func testClosestAlwaysOffersThree() {
+    func testClosestRequiresAConvincingMatch() {
         XCTAssertTrue(SettingsSearch.search("dark", in: docs).isEmpty)
-        let closest = SettingsSearch.closest("dark", in: docs)
-        XCTAssertEqual(closest.count, 3)
-        XCTAssertEqual(Set(closest).count, 3)
+        XCTAssertTrue(SettingsSearch.closest("dark", in: docs).isEmpty)
         XCTAssertEqual(SettingsSearch.closest("otpx", in: docs).first.map { docs[$0].title }, "Codes from messages")
     }
 
@@ -152,6 +150,16 @@ final class SettingsSearchRegistryTests: XCTestCase {
     private var emptyModel: SettingsModel {
         var model = SettingsModel()
         model.globalFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, false) })
+        return model
+    }
+
+    /// One paired phone, connected: the Devices rows and their chips are hidden everywhere.
+    private var singleDeviceModel: SettingsModel {
+        var model = emptyModel
+        let phone = TrustedDeviceInfo(id: phoneID, name: "OnePlus 11")
+        model.trustedDevices = [phone]
+        model.state = .connected(deviceID: phoneID, peerName: phone.name)
+        model.rings = deviceRings(trusted: [phone], peers: [], state: model.state)
         return model
     }
 
@@ -321,6 +329,27 @@ final class SettingsSearchRegistryTests: XCTestCase {
         }
     }
 
+    func testDevicesRowsAndChipsOnlyShowForMoreThanOneDevice() {
+        XCTAssertFalse(singleDeviceModel.showsDeviceChoices)
+        XCTAssertTrue(fullModel.showsDeviceChoices)
+        let single = SettingsSearchRegistry.entries(singleDeviceModel)
+        XCTAssertFalse(single.contains { $0.id == "remote.devices" || $0.id == "media.devices" })
+        XCTAssertFalse(single.contains { $0.id.hasPrefix("remote.device.") || $0.id.hasPrefix("media.device.") || $0.id.hasPrefix("calls.device.") })
+        XCTAssertTrue(single.contains { $0.id == "device.\(phoneID)" })
+        // The rows that are not a Devices chip stay findable for a single phone.
+        XCTAssertTrue(single.contains { $0.card == .battery && $0.scope == phoneID && $0.title == L10n.text("battery.alerts", fallback: "Battery alerts") })
+        XCTAssertTrue(single.contains { $0.card == .macScreen && $0.title == MacScreenSettings.grantTitle })
+
+        let drawn = SettingsGroup.allCases.flatMap { recorded($0, singleDeviceModel, expanded: true) }
+        XCTAssertFalse(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"))))
+        XCTAssertFalse(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"))))
+        XCTAssertFalse(drawn.contains(SearchAnchorID(scope: phoneID, title: ContinoidFeature.clipboard.title)), "the phone's chip in Clipboard")
+
+        let both = SettingsSearchRegistry.entries(fullModel)
+        XCTAssertTrue(both.contains { $0.id == "remote.devices" || $0.id == "media.devices" })
+        XCTAssertTrue(both.contains { $0.id == "remote.device.\(phoneID)" })
+    }
+
     func testDeveloperRowsOnlyWhileTheMenuIsOn() {
         var model = fullModel
         model.developerMenu = false
@@ -367,8 +396,8 @@ final class SettingsSearchRegistryTests: XCTestCase {
         XCTAssertEqual(phone.rows.first?.entry.scope, phoneID)
         let battery = SettingsSearchOutcome.run("pixel battery alerts", entries: SettingsSearchRegistry.entries(fullModel))
         XCTAssertEqual(battery.rows.first?.entry.scope, tabletID)
-        XCTAssertEqual(battery.rows.first?.entry.breadcrumb, "Devices \u{203A} Battery \u{203A} Pixel Tablet")
-        XCTAssertEqual(battery.rows.first?.entry.expands(in: fullModel), .battery)
+        XCTAssertEqual(battery.rows.first?.entry.breadcrumb, "Phone \u{203A} Battery \u{203A} Pixel Tablet")
+        XCTAssertNil(battery.rows.first?.entry.expands(in: fullModel))
         let agent = SettingsSearchOutcome.run("contabo", entries: SettingsSearchRegistry.entries(fullModel))
         XCTAssertEqual(agent.rows.first?.entry.scope, "agent:\(phoneID):agent-1")
     }
@@ -385,10 +414,24 @@ final class SettingsSearchRegistryTests: XCTestCase {
         XCTAssertTrue(SettingsSearchOutcome.run("synced", entries: entries).rows.contains { $0.entry.id == "clipboard.auto" })
     }
 
-    func testNoResultsOffersTheClosest() {
-        let outcome = SettingsSearchOutcome.run("dark mode", entries: SettingsSearchRegistry.entries(fullModel))
-        XCTAssertTrue(outcome.isEmpty, "Continoid has no appearance setting")
-        XCTAssertEqual(outcome.closest.count, 3)
+    func testNoResultsCannotSubmitAnUnrelatedSetting() {
+        let entries = SettingsSearchRegistry.entries(fullModel)
+        let outcome = SettingsSearchOutcome.run("zzzzzzzz", entries: entries)
+        XCTAssertTrue(outcome.isEmpty)
+        XCTAssertTrue(outcome.closest.isEmpty)
+        XCTAssertNil(outcome.submittedRow(at: -1))
+        XCTAssertNil(outcome.submittedRow(at: 0))
+        let suggestion = SettingsSearchOutcome(closest: [
+            SettingsSearchRow(entry: entries[0], titleRanges: [], subtitle: nil, subtitleRanges: [])
+        ])
+        XCTAssertNil(suggestion.submittedRow(at: -1))
+        XCTAssertEqual(suggestion.submittedRow(at: 0)?.entry.id, entries[0].id)
+    }
+
+    func testCommonGoalsLeadToTheirFeatureSettings() {
+        let entries = SettingsSearchRegistry.entries(fullModel)
+        XCTAssertEqual(SettingsSearchOutcome.run("notifications", entries: entries).rows.first?.entry.card, .notifications)
+        XCTAssertEqual(SettingsSearchOutcome.run("menu bar", entries: entries).rows.first?.entry.id, "general.menuBarIcon")
     }
 
     func testBreadcrumbs() {
@@ -400,12 +443,16 @@ final class SettingsSearchRegistryTests: XCTestCase {
         XCTAssertEqual(eager?.breadcrumb, "Sharing \u{203A} Clipboard")
     }
 
-    /// A result inside More options opens them; one whose row hides behind its switch (Files off) goes to the switch.
+    /// A result inside More options opens them; one whose row hides behind its switch (feature off) goes to the switch.
     func testJumpsOpenMoreOptionsOnlyWhenTheRowIsThere() {
         let eager = SettingsSearchRegistry.staticEntries.first { $0.id == "clipboard.eager" }!
         XCTAssertEqual(eager.expands(in: fullModel), .clipboard)
+        let macContacts = SettingsSearchRegistry.staticEntries.first { $0.id == "calls.window.macContacts" }!
+        XCTAssertEqual(macContacts.expands(in: fullModel), .callsWindow)
+        XCTAssertNil(macContacts.expands(in: emptyModel), "with Calls window off the jump lands on its switch")
+        XCTAssertEqual(macContacts.anchorTitle(in: emptyModel), ContinoidFeature.dialer.title)
         let keep = SettingsSearchRegistry.staticEntries.first { $0.id == "messages.keep" }!
-        XCTAssertEqual(keep.expands(in: fullModel), .messages)
+        XCTAssertNil(keep.expands(in: fullModel))
         XCTAssertNil(keep.expands(in: emptyModel), "with Text messages off the jump lands on its switch")
         XCTAssertEqual(keep.anchorTitle(in: emptyModel), L10n.text("sms.toggle", fallback: "Your phone\u{2019}s texts on this Mac"))
         let ring = SettingsSearchRegistry.staticEntries.first { $0.id == "calls.ring" }!

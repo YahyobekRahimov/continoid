@@ -33,6 +33,28 @@ final class PhoneFilesUITests: XCTestCase {
                                previewFolder: directory.appendingPathComponent("originals"))
     }
 
+    func testFilenameSearchContinuesAcrossPagesAndUsesVisibleSelection() {
+        let fake = UIFakePhoneFiles()
+        fake.files = UIFakeImages.media(151)
+        let model = makeModel(fake)
+        model.section = .files
+        model.start(preferred: phone)
+        wait(until: { model.currentListing.loaded })
+        XCTAssertEqual(model.currentListing.entries.count, PhoneFilesModel.pageSize)
+        guard let expected = fake.files.last else { return XCTFail("Missing fixture") }
+        model.fileQuery = expected.name.uppercased()
+        wait(until: { model.currentEntries.contains(expected) })
+        XCTAssertTrue(model.currentEntries.contains(expected))
+        XCTAssertTrue(fake.listRequests.contains { $0.cursor != nil })
+        XCTAssertFalse(model.hasMoreSearchPages)
+        model.fileQuery = "qqqq-no-such-file"
+        XCTAssertTrue(model.currentEntries.isEmpty)
+        XCTAssertTrue(model.selection.isEmpty)
+        model.fileQuery = ""
+        XCTAssertEqual(model.currentEntries.count, fake.files.count)
+        model.stop()
+    }
+
     // MARK: Cache
 
     func testCacheFrameKeepsTint() {

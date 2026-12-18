@@ -72,6 +72,8 @@ struct PhoneLinkState: Equatable {
     var remoteNotificationsSnapshot = false
     /// The phone advertised `diagnostics_draft1`: it answers Export diagnostics with its own report.
     var remoteDiagnostics = false
+    /// The peer advertised `device_name_draft1`: it sends and accepts encrypted `device.name` updates.
+    var remoteDeviceName = false
     /// Last reported DND / ringer silence state from this phone.
     var quietState: PhoneQuietState? = nil
 }
@@ -235,6 +237,7 @@ final class SessionRegistry<S: AnyObject> {
         entry.state.smsPlatform = nil
         entry.state.remoteCallControls = false
         entry.state.remotePhoneQuiet = .waiting
+        entry.state.remoteDeviceName = false
         entry.state.quietState = nil
         active.remove(at: index)
         active.append(entry)
@@ -292,6 +295,13 @@ final class SessionRegistry<S: AnyObject> {
     func update(_ deviceID: String, _ transform: (inout PhoneLinkState) -> Void) -> Bool {
         guard let entry = active.first(where: { $0.deviceID == deviceID }) else { return false }
         transform(&entry.state)
+        return true
+    }
+
+    @discardableResult
+    func updatePeerName(_ deviceID: String, name: String) -> Bool {
+        guard let entry = active.first(where: { $0.deviceID == deviceID }), entry.peerName != name else { return false }
+        entry.peerName = name
         return true
     }
 

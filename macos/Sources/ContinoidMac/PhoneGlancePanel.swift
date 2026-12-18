@@ -37,7 +37,7 @@ struct PhoneGlancePanel<Controls: View>: View {
                             PhoneNotificationsWindowController.show(pairing: pairing, deviceID: deviceID,
                                 name: pairing.connectedPhones.first { $0.id == deviceID }?.name)
                         }
-                        .buttonStyle(.link)
+                        .buttonStyle(PillButtonStyle(kind: .outline, height: 24))
                     }
                     Button { toggle(tab) } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(c.on2).frame(width: 24, height: 24)

@@ -20,27 +20,30 @@ struct MacActionsCards: View {
     var body: some View {
         let on = model.globalFeatures[.macActions] == true
         FeatureCard(card: .macActions, toggle: featureToggle(.macActions, model, actions),
-                    footnote: L10n.text("actions.footnote", fallback: "A phone can only pick from this list, and only if you allow that phone in Devices. It never sends commands, and Continoid never runs anything else.")) {
+                    info: L10n.text("actions.footnote", fallback: "A phone can only pick from this list, and only if you allow that phone in Devices. It never sends commands, and Continoid never runs anything else.")) {
             SyncStatusLine(key: .featureMacActions, model: model, actions: actions)
             ForEach(Self.commonSwitches) { item in switchRow(item, on: on) }
             if on && model.macActions.isOn(.lock) && !model.accessibilityTrusted {
                 SettingsRow(title: L10n.text("remote.accessibility", fallback: "Accessibility access"),
-                            subtitle: L10n.text("actions.lock.accessibility", fallback: "Lock screen presses the macOS Lock Screen shortcut, which needs Accessibility. Turn on Continoid in Privacy & Security > Accessibility."),
-                            subtitleIsWarning: true) {
+                            subtitle: L10n.text("actions.lock.accessibilityShort", fallback: "Needed for Lock screen"),
+                            subtitleIsWarning: true,
+                            info: L10n.text("actions.lock.accessibility", fallback: "Lock screen presses the macOS Lock Screen shortcut, which needs Accessibility. Turn on Continoid in Privacy & Security > Accessibility.")) {
                     Button(L10n.text("remote.accessibility.open", fallback: "Open System Settings"), action: actions.openAccessibilitySettings)
                         .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
                 }
                 // Remote control's card has a row of the same name in this group: search tells them apart by card.
                 .settingsSearchScope(SettingsCardID.macActions.rawValue)
             }
-            DeviceChoicesRow(feature: SettingsCardID.macActions.title, chips: DeviceChoices.macActions(model, actions),
-                           anchor: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"),
-                           subtitle: !on && model.trustedDevices.contains(where: { model.deviceFeatures[$0.id]?[.macActions] == true })
-                               ? L10n.text("actions.grant.globalOffShort", fallback: "Mac actions is off on this Mac") : nil)
+            if model.showsDeviceChoices {
+                DeviceChoicesRow(feature: SettingsCardID.macActions.title, chips: DeviceChoices.macActions(model, actions),
+                               anchor: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"),
+                               subtitle: !on && model.trustedDevices.contains(where: { model.deviceFeatures[$0.id]?[.macActions] == true })
+                                   ? L10n.text("actions.grant.globalOffShort", fallback: "Mac actions is off on this Mac") : nil)
+            }
         } more: {
             ForEach(MacActionSwitch.allCases.filter { !Self.commonSwitches.contains($0) }) { item in switchRow(item, on: on) }
             SettingsCard(title: L10n.text("actions.apps", fallback: "Apps a phone can open"),
-                         footnote: String(format: L10n.text("actions.apps.detail", fallback: "Up to %d apps. The phone sees their names; it can only open them."), MacActionsConfig.maximumApps)) {
+                         info: String(format: L10n.text("actions.apps.detail", fallback: "Up to %d apps. The phone sees their names; it can only open them."), MacActionsConfig.maximumApps)) {
                 ForEach(Array(model.macActions.apps.enumerated()), id: \.element.id) { index, app in
                     SettingsRow(title: app.name, subtitle: app.bundleID, divider: index > 0) {
                         Button(L10n.text("action.remove", fallback: "Remove")) { actions.removeMacActionApp(app.bundleID) }
@@ -57,7 +60,7 @@ struct MacActionsCards: View {
             }
             .settingsSearchAnchor(L10n.text("actions.apps", fallback: "Apps a phone can open"))
             SettingsCard(title: L10n.text("actions.shortcuts", fallback: "Shortcuts a phone can run"),
-                         footnote: L10n.text("actions.shortcuts.detail", fallback: "From the Shortcuts app on this Mac. They run with no input from the phone, one at a time, for up to a minute.")) {
+                         info: L10n.text("actions.shortcuts.detail", fallback: "From the Shortcuts app on this Mac. They run with no input from the phone, one at a time, for up to a minute.")) {
                 ForEach(Array(model.macActions.shortcuts.enumerated()), id: \.element.id) { index, shortcut in
                     SettingsRow(title: shortcut.name, divider: index > 0) {
                         Button(L10n.text("action.remove", fallback: "Remove")) { actions.removeMacActionShortcut(shortcut.id) }
@@ -66,14 +69,13 @@ struct MacActionsCards: View {
                 }
                 SettingsRow(title: shortcutsRowTitle, subtitle: model.availableShortcuts == nil ? nil : shortcutsRowSubtitle,
                             divider: !model.macActions.shortcuts.isEmpty) {
-                    PopUpMenuButton(items: shortcutMenu) {
-                        Text(L10n.text("actions.shortcuts.add", fallback: "Add Shortcut"))
-                            .font(BrandFont.body(13, .medium))
-                            .foregroundStyle(c.on)
-                            .padding(.horizontal, 12)
-                            .frame(height: 28)
-                            .background(Capsule().fill(c.s3))
-                            .contentShape(Capsule())
+                    PopUpMenuButton(items: shortcutMenu, bordered: true) {
+                        HStack(spacing: 6) {
+                            Text(L10n.text("actions.shortcuts.add", fallback: "Add Shortcut"))
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .disabled(!on || model.macActions.shortcuts.count >= MacActionsConfig.maximumShortcuts)
                 }
@@ -81,7 +83,7 @@ struct MacActionsCards: View {
             }
             .settingsSearchAnchor(L10n.text("actions.shortcuts", fallback: "Shortcuts a phone can run"))
             SettingsCard(title: L10n.text("actions.log", fallback: "Action log"),
-                         footnote: L10n.text("actions.log.detail", fallback: "Kept only on this Mac, for 30 days: which phone asked for what, when, and whether it ran.")) {
+                         info: L10n.text("actions.log.detail", fallback: "Kept only on this Mac, for 30 days: which phone asked for what, when, and whether it ran.")) {
                 if model.macActionsAudit.isEmpty {
                     SettingsRow(title: L10n.text("actions.log.empty", fallback: "No actions yet"), divider: false) { EmptyView() }
                 } else {
@@ -107,7 +109,7 @@ struct MacActionsCards: View {
     }
 
     private func switchRow(_ item: MacActionSwitch, on: Bool) -> some View {
-        SettingsToggle(title: macActionSwitchTitle(item), subtitle: switchNote(item), subtitleIsWarning: switchWarning(item),
+        SettingsToggle(title: macActionSwitchTitle(item), info: switchNote(item),
                        isOn: model.macActions.isOn(item), set: { actions.setMacActionSwitch(item, $0) })
             .disabled(!on)
     }

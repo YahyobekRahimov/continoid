@@ -14,6 +14,7 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
     case localNetwork, notifications, bluetooth, accessibility, automation
     /// v0.9: Send current browser tab asks Safari or Chrome for the front tab's address.
     case browserAutomation
+    case screenRecording, contacts
 
     var id: String { rawValue }
 
@@ -25,6 +26,8 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
         case .accessibility: "accessibility"
         case .automation: "music.note"
         case .browserAutomation: "safari"
+        case .screenRecording: "rectangle.on.rectangle"
+        case .contacts: "person.crop.rectangle"
         }
     }
 
@@ -32,7 +35,7 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .localNetwork, .notifications, .browserAutomation: .blue
         case .bluetooth, .automation: .purple
-        case .accessibility: .green
+        case .accessibility, .screenRecording, .contacts: .green
         }
     }
 
@@ -44,6 +47,8 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
         case .accessibility: L10n.setup("permission.accessibility", fallback: "Accessibility")
         case .automation: L10n.setup("permission.automation", fallback: "Automation (Music, Spotify)")
         case .browserAutomation: L10n.setup("permission.browserAutomation", fallback: "Automation (Safari, Chrome)")
+        case .screenRecording: L10n.setup("permission.screenRecording", fallback: "Screen Recording")
+        case .contacts: L10n.setup("permission.contacts", fallback: "Contacts")
         }
     }
 
@@ -55,6 +60,8 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
         case .accessibility: L10n.setup("permission.accessibility.why", fallback: "Lets your phone move the pointer and type when you turn on remote control, and lock this Mac with Mac actions.")
         case .automation: L10n.setup("permission.automation.why", fallback: "Lets your phone play, pause and skip in Music or Spotify.")
         case .browserAutomation: L10n.setup("permission.browserAutomation.why", fallback: "Lets you send the front Safari or Chrome tab to your phone.")
+        case .screenRecording: L10n.setup("permission.screenRecording.why", fallback: "Lets a phone you allow view this Mac’s screen.")
+        case .contacts: L10n.setup("permission.contacts.why", fallback: "Lets the Calls window search contacts stored on this Mac.")
         }
     }
 
@@ -66,6 +73,8 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
         case .accessibility: L10n.setup("permission.accessibility.without", fallback: "Remote control cannot move the pointer or type, and Lock from the phone is refused.")
         case .automation: L10n.setup("permission.automation.without", fallback: "Media controls from the phone do nothing.")
         case .browserAutomation: L10n.setup("permission.browserAutomation.without", fallback: "Send the Current Browser Tab cannot read the tab\u{2019}s address.")
+        case .screenRecording: L10n.setup("permission.screenRecording.without", fallback: "Phones cannot view this Mac’s screen.")
+        case .contacts: L10n.setup("permission.contacts.without", fallback: "You can still dial a number or use contacts from the phone.")
         }
     }
 
@@ -84,6 +93,8 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
         case .bluetooth: anchor = "Privacy_Bluetooth"
         case .accessibility: return AccessibilityAccess.settingsURL
         case .automation, .browserAutomation: anchor = "Privacy_Automation"
+        case .screenRecording: return ScreenRecordingAccess.settingsURL
+        case .contacts: anchor = "Privacy_Contacts"
         }
         return URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)")!
     }
@@ -161,6 +172,8 @@ struct PermissionNeeds: Equatable {
     var macActionsLock = false
     /// v0.9: Web links is on, so the panel offers Send current browser tab.
     var browserTab = false
+    var shareMacScreen = false
+    var macContacts = false
 
     func needed(_ permission: SetupPermission) -> Bool {
         switch permission {
@@ -171,6 +184,8 @@ struct PermissionNeeds: Equatable {
         // Only Music and Spotify are scripted; Automatic and other apps read Now Playing without asking.
         case .automation: media && mediaPlayer.scripted
         case .browserAutomation: browserTab
+        case .screenRecording: shareMacScreen
+        case .contacts: macContacts
         }
     }
 }

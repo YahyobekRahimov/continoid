@@ -4,6 +4,9 @@ import SwiftUI
 func connectStatusText(_ display: ConnectDisplay, enabled: Bool) -> String {
     if !display.available { return L10n.text("connect.status.unavailable", fallback: "Not available in this build") }
     if !enabled { return L10n.text("connect.status.off", fallback: "Off") }
+    if !display.controlConfigured && display.presence != "online" {
+        return L10n.text("connect.status.noService", fallback: "On, for the same Wi-Fi and private networks only. This build has no Continoid service.")
+    }
     if !display.running { return L10n.text("connect.status.starting", fallback: "Starting\u{2026}") }
     switch display.presence {
     case "online": return L10n.text("connect.status.online", fallback: "On. Your devices can reach this Mac from other networks.")
@@ -21,15 +24,17 @@ struct ConnectAwayCard: View {
     @State private var controlURL = ""
 
     var body: some View {
+        let infoText = [
+            L10n.text("connect.detail", fallback: "Reach your paired devices from any network. They connect directly when they can, or through a Continoid relay that only sees encrypted data. No account needed."),
+            L10n.text("connect.privacy", fallback: "Relays and the Continoid service never see names, files or messages. Turning this off stops Continoid\u{2019}s internet connection service. Same Wi-Fi and independently connected Tailscale devices can still connect."),
+        ].joined(separator: "\n\n")
         FeatureCard(card: .away,
-                    detail: L10n.text("connect.detail", fallback: "Reach your paired devices from any network. They connect directly when they can, or through a Continoid relay that only sees encrypted data. No account needed."),
                     toggle: CardToggle(title: SettingsPane.away.title, isOn: model.connectAway && model.connect.available,
                                        enabled: model.connect.available, set: actions.setConnectAway),
-                    footnote: L10n.text("connect.privacy", fallback: "Relays and the Continoid service never see names, files or messages. Turning this off stops Continoid\u{2019}s internet connection service. Same Wi-Fi and independently connected Tailscale devices can still connect.")) {
+                    info: infoText) {
             SettingsRow(title: L10n.text("connect.status", fallback: "Status"), subtitle: connectStatusText(model.connect, enabled: model.connectAway)) { EmptyView() }
-        } more: {
             SettingsRow(title: L10n.text("connect.reset", fallback: "Reset away-from-home identity"),
-                        subtitle: L10n.text("connect.reset.detail", fallback: "A new key for the Continoid service, and new secrets with your devices. Pairings stay.")) {
+                        info: L10n.text("connect.reset.detail", fallback: "A new key for the Continoid service, and new secrets with your devices. Pairings stay.")) {
                 Button(L10n.text("connect.reset.action", fallback: "Reset")) { actions.resetConnectIdentity() }
                     .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
                     .disabled(!model.connect.running)
@@ -43,7 +48,7 @@ struct ConnectAwayCard: View {
                             .onSubmit { actions.setConnectControlURL(controlURL) }
                     }
                     SettingsToggle(title: L10n.text("connect.debug.relayOnly", fallback: "Relay only"),
-                                   subtitle: L10n.text("connect.debug.relayOnly.detail", fallback: "Blocks every other route, to test the relay"),
+                                   info: L10n.text("connect.debug.relayOnly.detail", fallback: "Blocks every other route, to test the relay"),
                                    isOn: model.connect.relayOnly, set: actions.setConnectRelayOnly)
                 }
                 .onAppear { controlURL = model.connect.controlURL }

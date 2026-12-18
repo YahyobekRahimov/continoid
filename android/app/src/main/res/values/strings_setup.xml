@@ -211,4 +211,9 @@
     <string name="codes_picker_title">Link this phone to which Mac?</string>
     <string name="codes_picker_body">Android links the phone to one nearby Mac. Codes then reach every Mac that reads them.</string>
     <string name="codes_picker_link">Link</string>
+    <string name="setup_get_started">Get started</string>
+    <string name="setup_customize">Customise setup</string>
+    <string name="setup_quick_permissions">Permissions</string>
+    <string name="setup_quick_permissions_body">Allow the access you need. You can manage each permission later in Settings.</string>
+    <string name="setup_finish">Finish setup</string>
 </resources>

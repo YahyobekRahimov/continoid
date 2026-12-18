@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import CoreBluetooth
+import Contacts
 import SwiftUI
 import UserNotifications
 
@@ -10,6 +11,14 @@ import UserNotifications
  * reset. One instance for the app (`shared`), so the panel and Settings can observe it without
  * new plumbing through their initialisers.
  */
+
+enum SetupFinishDestination: Equatable {
+    case menuBarPanel, settings
+
+    static func resolve(requestedSettings: Bool, menuBarIconHidden: Bool) -> Self {
+        requestedSettings || menuBarIconHidden ? .settings : .menuBarPanel
+    }
+}
 
 @MainActor
 final class SetupCenter: ObservableObject {
@@ -156,7 +165,10 @@ final class SetupCenter: ObservableObject {
         showsReviewBanner = false
         choicesSink?.setupFinished(with: flow.choices)
         closeSetupWindow()
-        if openSettings { openSettingsWindow() }
+        switch SetupFinishDestination.resolve(requestedSettings: openSettings, menuBarIconHidden: settings?.menuBarIconHidden == true) {
+        case .settings: openSettingsWindow()
+        case .menuBarPanel: DispatchQueue.main.async { MenuBarHost.openPanelAfterSetup() }
+        }
     }
 
     /// Leaves setup without finishing: what was answered stays, and a fresh setup runs again next launch.
@@ -339,7 +351,7 @@ final class SetupCenter: ObservableObject {
              .clipboardEagerLimit, .shortcutClipboard, .codesAutoCopy, .codesModel, .codesPhoneLink, .focusShortcuts,
              .shortcutCall, .receiveFolder, .folderIncludeHidden, .folderIncludeSystem, .folderConflict, .tagReceivedFiles,
              .sendOptionsDetail, .menuBarDropMode, .macActionApps, .macActionShortcuts, .macActionsLog, .shortcutLink,
-             .shortcutPing, .remoteLog, .loggingDetail, .shortcutShift:
+             .remoteLog, .loggingDetail, .shortcutShift:
             break
         }
     }
@@ -459,7 +471,11 @@ final class SetupCenter: ObservableObject {
             media: settings.globalFeatures[.media] == true,
             mediaPlayer: pairing?.mediaController.player ?? .off,
             macActionsLock: settings.globalFeatures[.macActions] == true && pairing?.macActions.config.isOn(.lock) == true,
-            browserTab: settings.globalFeatures[.links] != false
+            browserTab: settings.globalFeatures[.links] != false,
+            shareMacScreen: pairing.map { pairing in
+                pairing.macScreen.unattended || pairing.trustedDevices.contains { pairing.macScreen.grantMode(for: $0.id) != .off }
+            } ?? false,
+            macContacts: settings.callsMacContacts
         )
     }
 
@@ -478,6 +494,13 @@ final class SetupCenter: ObservableObject {
         systemStates[.localNetwork] = PermissionMapping.localNetwork(browseDenied: localNetwork.denied, reachedADevice: reached)
         systemStates[.bluetooth] = PermissionMapping.bluetooth(CBManager.authorization)
         systemStates[.accessibility] = PermissionMapping.accessibility(trusted: AccessibilityAccess.isTrusted())
+        systemStates[.screenRecording] = ScreenRecordingAccess.isAllowed() ? .allowed : .notDetermined
+        systemStates[.contacts] = switch MacContactsStore.currentAccess() {
+        case .authorized: .allowed
+        case .denied, .restricted: .denied
+        case .notDetermined: .notDetermined
+        case .unavailable: .unavailable
+        }
         publishPermissions()
         UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
             let state = PermissionMapping.notifications(settings.authorizationStatus)
@@ -566,6 +589,12 @@ final class SetupCenter: ObservableObject {
             }
         case .accessibility:
             AccessibilityAccess.request()
+        case .screenRecording:
+            NSWorkspace.shared.open(permission.settingsURL)
+        case .contacts:
+            CNContactStore().requestAccess(for: .contacts) { [weak self] _, _ in
+                Task { @MainActor in self?.refreshPermissions() }
+            }
         case .automation, .browserAutomation:
             let bundleID = permission == .automation ? automationBundleID : browserBundleID
             if NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty {

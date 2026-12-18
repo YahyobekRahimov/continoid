@@ -35,8 +35,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Where a search result points: a row titled [title] on the page whose route key is [routeKey]. [fallback] is the
- * switch to show instead when that row is hidden in the page's current state. [expand] is the card (SettingsCard.key)
- * whose More options hold the row: that card opens them first.
+ * switch to show instead when that row is hidden in the page's current state. [expand] identifies the
+ * feature card to open before locating the row.
  */
 data class SearchTarget(
     val routeKey: String,
@@ -84,8 +84,7 @@ class SettingsSearchHost {
         val target = pending?.takeIf { it.token == token } ?: return false
         val fallback = target.fallback ?: return false
         rowBounds = null
-        // The switch that shows the row is never inside More options.
-        pending = target.copy(title = fallback, fallback = null, scope = target.fallbackScope, expand = null)
+        pending = target.copy(title = fallback, fallback = null, scope = target.fallbackScope, expand = target.fallbackScope)
         return true
     }
 

@@ -1,13 +1,10 @@
 package dev.continoid.android.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,11 +20,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -40,32 +35,25 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.continoid.android.ContinoidFeature
 import dev.continoid.android.R
 import dev.continoid.android.ui.motion.LocalMotion
-import dev.continoid.android.ui.motion.MotionMode
 import dev.continoid.android.ui.search.LocalSearchRoute
 import dev.continoid.android.ui.search.LocalSearchScope
 import dev.continoid.android.ui.search.LocalSettingsSearch
 import dev.continoid.android.ui.search.settingsSearchHighlight
 import dev.continoid.android.ui.theme.ContinoidTheme
 import dev.continoid.android.ui.theme.ContinoidType
-import kotlinx.coroutines.launch
 
 /*
- * Settings in six groups (direction A, 26 Nov 2026): the Settings home lists the groups, each group is one page of
- * cards, and each feature is one card: its switch in the header, the rows people use most, a Devices row of chips for
- * the per-device choice, and More options for the rest. The Mac sidebar has the same six groups.
+ * Settings home lists the six categories. Each feature has a disclosure with its master
+ * switch and related settings grouped beneath it.
  */
 
 /** The Settings home's rows, top to bottom. The Mac's sidebar has the same groups ("Phone" there). */
@@ -78,7 +66,7 @@ enum class SettingsGroup(@StringRes val titleRes: Int, val icon: () -> ImageVect
     APP(R.string.settings_group_app, { ContinoidIcons.Settings }, Tint.NEUTRAL),
 }
 
-/** Every card on the group pages, in page order. [key] is stable: search opens a card's More options by it. */
+/** Every card on the group pages, in page order. Search uses [key] to open the feature. */
 enum class SettingsCard(val group: SettingsGroup) {
     THIS_PHONE(SettingsGroup.DEVICES),
     PAIRED(SettingsGroup.DEVICES),
@@ -141,7 +129,8 @@ val SettingsCard.titleRes: Int?
         SettingsCard.SHARE_SCREEN -> R.string.feature_screen
         SettingsCard.PHONE_CONTROL -> R.string.control_settings_title
         SettingsCard.MAC_ACTIONS -> R.string.feature_mac_actions
-        SettingsCard.ACTIVITY, SettingsCard.PERMISSIONS -> null
+        SettingsCard.ACTIVITY -> R.string.settings_activity
+        SettingsCard.PERMISSIONS -> R.string.settings_permissions_reset
         SettingsCard.LOGGING -> R.string.settings_logging
         SettingsCard.UPDATES -> R.string.settings_updates
         SettingsCard.GENERAL -> R.string.settings_general
@@ -257,17 +246,15 @@ fun syncChips(state: SettingsState, set: (String, Boolean) -> Unit): List<Device
 fun remotelyOffNames(state: SettingsState, features: List<ContinoidFeature>): List<String> =
     state.devices.filter { device -> features.isNotEmpty() && features.all { it in device.remoteOff } }.map { it.name }
 
-/** Tests and screenshots: every card drawn with More options open (true) or closed (false); null in the app. */
+/** Tests and screenshots: every feature drawn expanded (true) or collapsed (false); null in the app. */
 val LocalCardsExpanded = staticCompositionLocalOf<Boolean?> { null }
 
-/** The card (its key) a page was opened at, drawn with its More options open. */
+/** The card (its key) a page was opened at, drawn expanded. */
 val LocalOpenCard = staticCompositionLocalOf<String?> { null }
 
-/** A card's header: icon, feature name, and the feature's switch when it has one. */
+/** A card's header: feature name, summary and optional master switch. */
 data class CardHeader(
     val title: String,
-    val icon: ImageVector,
-    val tint: Tint,
     val detail: String? = null,
     val switch: CardSwitch? = null,
 )
@@ -275,10 +262,8 @@ data class CardHeader(
 data class CardSwitch(val checked: Boolean, val onChange: (Boolean) -> Unit, val enabled: Boolean = true, val synced: Boolean = false)
 
 /**
- * One card: [header] (no header when null), then [rows] (the two or three people use most), then [more] behind a More
- * options row. A single extra row is always visible. More options opens when tapped, and when a search
- * result points inside it; its rows fade and rise in (opacity and transform only) below the More options row, which stays
- * where it is. [footer] holds the card's notes.
+ * A feature's summary and master switch stay visible. Its disclosure opens all related
+ * settings, including device choices and advanced options, in one place.
  */
 @Composable
 fun FeatureCard(
@@ -291,97 +276,82 @@ fun FeatureCard(
 ) {
     val host = LocalSettingsSearch.current
     val route = LocalSearchRoute.current
-    var expanded by rememberSaveable(card.key) { mutableStateOf(false) }
-    var tapped by remember { mutableStateOf(false) }
-    val searchOpens = host?.pending?.let { it.routeKey == route && it.expand == card.key } == true
+    val initiallyOpen = LocalOpenCard.current == card.key
+    var expanded by rememberSaveable(card.key) { mutableStateOf(initiallyOpen) }
+    val searchOpens = host?.pending?.let {
+        it.routeKey == route && (it.expand == card.key || it.scope == card.key)
+    } == true
     if (searchOpens && !expanded) SideEffect { expanded = true }
-    val shown = LocalCardsExpanded.current ?: (expanded || searchOpens || LocalOpenCard.current == card.key)
-    val moreRows = more?.let { GroupScope().apply(it).rows }.orEmpty()
+    val shown = LocalCardsExpanded.current ?: (expanded || searchOpens)
+    val title = header?.title ?: stringResource(requireNotNull(card.titleRes))
     Column(modifier) {
         RowGroup {
-            if (header != null) row { shape -> CardHeaderRow(shape, header) }
-            rows()
-            if (moreRows.size == 1) {
-                row(moreRows.single())
-            } else if (moreRows.size > 1) {
-                row { shape -> MoreOptionsRow(shape, shown, header?.title, moreRows.size) { tapped = true; expanded = !shown } }
-                if (shown) moreRows.forEach { content -> row { shape -> Revealed(tapped) { content(shape) } } }
+            row { shape ->
+                CardDisclosureRow(shape, title, header, shown) {
+                    if (shown && searchOpens) host.pending?.let { host.finish(it.token) }
+                    expanded = !shown
+                }
             }
         }
-        footer?.invoke(this)
+        if (shown) {
+            RowGroup(Modifier.padding(start = 12.dp, top = 2.dp)) {
+                rows()
+                more?.invoke(this)
+            }
+            footer?.invoke(this)
+        }
     }
 }
 
 @Composable
-private fun CardHeaderRow(shape: Shape, header: CardHeader) {
-    val switch = header.switch
-    val on = switch?.checked ?: true
-    ListRow(
-        shape = shape,
-        title = header.title,
-        detail = header.detail,
-        icon = header.icon,
-        tint = if (on) header.tint else Tint.NEUTRAL,
-        synced = switch?.synced == true,
-        titleStyle = ContinoidType.rowTitle.copy(fontSize = 17.sp, lineHeight = 22.sp),
-        // The switch inside has no click of its own, so the header says whether it is on.
-        modifier = Modifier.semantics(mergeDescendants = true) {
-            heading()
-            if (switch != null) toggleableState = ToggleableState(switch.checked)
-        },
-        onClick = switch?.takeIf { it.enabled }?.let { { it.onChange(!it.checked) } },
-        role = if (switch != null) Role.Switch else null,
-        // The header is the feature's switch for search; a header without one is a title only.
-        searchable = switch != null,
-    ) {
-        if (switch != null) ContinoidSwitch(checked = switch.checked, onCheckedChange = null, enabled = switch.enabled)
-    }
-}
-
-/** More options: a chevron that turns, and the rows below it. Screen readers hear which card's options they are. */
-@Composable
-private fun MoreOptionsRow(shape: Shape, expanded: Boolean, card: String?, count: Int, onToggle: () -> Unit) {
+private fun CardDisclosureRow(
+    shape: Shape,
+    title: String,
+    header: CardHeader?,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
     val colors = ContinoidTheme.colors
+    val switch = header?.switch
     val motion = LocalMotion.current
-    val turn by animateFloatAsState(
-        if (expanded) -90f else 90f,
-        if (motion.moves) motion.spatial(motion.small) else motion.fadeSpec(),
-        label = "moreOptions",
+    val rotation by animateFloatAsState(
+        if (expanded) 90f else 0f,
+        motion.spatial(motion.small),
+        label = "settingsDisclosure",
     )
     val state = stringResource(if (expanded) R.string.settings_expanded else R.string.settings_collapsed)
-    val label = card?.let { stringResource(R.string.settings_more_options_for, it) } ?: stringResource(R.string.settings_more_options)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(shape)
-            .background(colors.surface1)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics {
-                contentDescription = label
-                stateDescription = state
-            }
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    val detail = header?.detail?.takeIf { expanded || switch == null } ?: switch?.let {
+        stringResource(if (it.checked) R.string.settings_summary_on else R.string.settings_summary_off)
+    }
+    ListRow(
+        shape = shape,
+        title = title,
+        detail = detail,
+        icon = null,
+        tint = Tint.NEUTRAL,
+        modifier = Modifier.semantics { stateDescription = state },
+        onClick = onToggle,
+        role = Role.Button,
+        synced = switch?.synced == true,
+        searchable = switch != null,
+        containerColor = colors.surface2,
+        leading = {
+            Icon(
+                ContinoidIcons.ChevronRight, null,
+                tint = if (expanded) colors.primary else colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation },
+            )
+        },
     ) {
-        val text = if (expanded) stringResource(R.string.settings_fewer_options) else stringResource(R.string.settings_more_count, count)
-        Text(text, style = ContinoidType.label, color = colors.primary, modifier = Modifier.weight(1f).clearAndSetSemantics {})
-        Icon(ContinoidIcons.ChevronRight, null, tint = colors.primary, modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn })
+        if (switch != null) {
+            ContinoidSwitch(
+                checked = switch.checked,
+                onCheckedChange = switch.onChange,
+                enabled = switch.enabled,
+                modifier = Modifier.semantics { contentDescription = title },
+            )
+        }
     }
-}
-
-/** A row that has just been shown by More options: fades in and rises 12 dp (fade only with Reduce motion). */
-@Composable
-private fun Revealed(animate: Boolean, content: @Composable () -> Unit) {
-    val motion = LocalMotion.current
-    val alpha = remember { Animatable(if (animate && motion.mode != MotionMode.Instant) 0f else 1f) }
-    val rise = remember { Animatable(if (animate && motion.moves) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        launch { alpha.animateTo(1f, motion.fadeSpec()) }
-        if (rise.value > 0f) rise.animateTo(0f, motion.spatial(motion.small))
-    }
-    Box(Modifier.graphicsLayer { this.alpha = alpha.value; translationY = -rise.value * 12.dp.toPx() }) { content() }
 }
 
 /**

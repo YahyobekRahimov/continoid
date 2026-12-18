@@ -7,10 +7,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -26,6 +28,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.unit.dp
 
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF155E9C), onPrimary = Color.White,
@@ -62,7 +65,7 @@ private val DarkScheme = darkColorScheme(
 /** The same Material roles are available to Compose, widgets and Android views. */
 class ContinoidColors(val scheme: ColorScheme, dark: Boolean) {
     val background = scheme.surface
-    val surface1 = if (dark) scheme.surfaceContainerLow else scheme.surfaceContainerLowest
+    val surface1 = scheme.surfaceContainerLow
     val surface2 = scheme.surfaceContainer
     val surface3 = scheme.surfaceContainerHigh
     val surface4 = scheme.surfaceContainerHighest
@@ -144,7 +147,17 @@ fun ContinoidTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
     val configuration = LocalConfiguration.current
     val colors = remember(context, configuration, dark) { appColors(context, dark) }
     val hyphenate = hyphenatesWords()
-    MaterialTheme(colorScheme = colors.scheme, typography = remember(hyphenate) { typography(hyphenate) }) {
+    MaterialTheme(
+        colorScheme = colors.scheme,
+        typography = remember(hyphenate) { typography(hyphenate) },
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(6.dp),
+            small = RoundedCornerShape(12.dp),
+            medium = RoundedCornerShape(18.dp),
+            large = RoundedCornerShape(24.dp),
+            extraLarge = RoundedCornerShape(32.dp),
+        ),
+    ) {
         CompositionLocalProvider(
             LocalContinoidColors provides colors,
             LocalContentColor provides colors.onSurface,

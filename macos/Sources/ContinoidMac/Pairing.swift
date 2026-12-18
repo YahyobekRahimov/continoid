@@ -268,6 +268,22 @@ private struct DeviceLockAckPayload: Codable {
     let reason: String?
 }
 
+let deviceNameFeatureKey = "device_name_draft1"
+
+private struct DeviceNamePayload: Codable {
+    let version: Int
+    let deviceName: String
+}
+
+func decodeDeviceNamePayload(_ plaintext: Data) -> String? {
+    guard isStrictJSONObject(plaintext),
+          let object = (try? JSONSerialization.jsonObject(with: plaintext)) as? [String: Any],
+          jsonInteger(object["version"]) == 1,
+          let rawName = object["deviceName"] as? String else { return nil }
+    let name = sanitizedPeerName(rawName, fallback: "")
+    return name.isEmpty ? nil : name
+}
+
 private struct CallRequestPayload: Codable {
     let number: String
 }
@@ -918,7 +934,6 @@ final class PairingCoordinator: ObservableObject {
             case .clipboard: self?.sendClipboard()
             case .call: self?.sendCallFromClipboard()
             case .link: self?.quickActions.sendClipboardLink()
-            case .ping: self?.sendPing()
             }
         }
         shortcuts.register()
@@ -1526,7 +1541,61 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func updateDeviceName(_ value: String) {
-        deviceName = String(value.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+        let name = sanitizedPeerName(value, fallback: "")
+        guard !name.isEmpty, name != deviceName else { return }
+        deviceName = name
+        sendDeviceName()
+    }
+
+    private func sendDeviceName() {
+        for (_, current) in registry.broadcastTargets({ _, link in link.remoteDeviceName }) {
+            sendDeviceName(to: current)
+        }
+    }
+
+    private func sendDeviceName(to current: Session) {
+        guard registry.isActive(current),
+              !settings.isAgent(current.remoteDeviceID),
+              let key = current.pairingKey,
+              registry.state(for: current.remoteDeviceID)?.remoteDeviceName == true else { return }
+        let name = sanitizedPeerName(deviceName, fallback: "Mac")
+        guard let payload = try? JSONEncoder().encode(DeviceNamePayload(version: 1, deviceName: name)),
+              let encrypted = try? encrypt(payload, key: key) else { return }
+        current.send(PairingMessage(
+            kind: "device.name",
+            sessionId: current.id,
+            messageId: UUID().uuidString.lowercased(),
+            nonce: encrypted.nonce,
+            ciphertext: encrypted.ciphertext
+        ))
+    }
+
+    private func receiveDeviceName(_ message: PairingMessage, in current: Session) {
+        guard registry.isActive(current),
+              message.sessionId == current.id,
+              !settings.isAgent(current.remoteDeviceID),
+              let messageID = message.messageId,
+              current.acceptMessageID(messageID),
+              let nonce = message.nonce,
+              let ciphertext = message.ciphertext,
+              let key = current.pairingKey,
+              let plaintext = try? decrypt(nonce: nonce, ciphertext: ciphertext, key: key),
+              let name = decodeDeviceNamePayload(plaintext) else {
+            return
+        }
+        let phoneID = current.remoteDeviceID
+        current.peerName = name
+        let sessionUpdated = registry.updatePeerName(phoneID, name: name)
+        let trustUpdated: Bool
+        if let identityKey = current.remoteIdentityKey ?? trustedIdentityKey(phoneID) {
+            let previous = trustRegistry.devices.first(where: { $0.id == phoneID })?.name
+            trustRegistry.remember(deviceID: phoneID, name: name, identityKey: identityKey)
+            trustUpdated = previous != name
+        } else {
+            trustUpdated = false
+        }
+        phoneMedia.updateDeviceName(name, for: phoneID)
+        if sessionUpdated || trustUpdated { publish() }
     }
 
     func sendCallFromClipboard() {
@@ -3000,8 +3069,13 @@ final class PairingCoordinator: ObservableObject {
         panel.nameFieldStringValue = "Continoid-Diagnostics.json"
         panel.allowedContentTypes = [.json]
         NSApp.activate(ignoringOtherApps: true)
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? data.write(to: url, options: .atomic)
+        DiagnosticsFileExport.save(data, chooseLocation: {
+            panel.runModal() == .OK ? panel.url : nil
+        }, showError: { error in
+            let alert = NSAlert(error: error)
+            alert.messageText = L10n.text("diagnostics.export.failed", fallback: "Could not save Continoid logs")
+            alert.runModal()
+        })
     }
 
     /// Adds files to the selected phone's outgoing queue. Files are offered one after another,
@@ -3741,6 +3815,8 @@ final class PairingCoordinator: ObservableObject {
                 let screenControl = decodeFeatureFlag(plaintext, screenControlFeatureKey)
                 let phoneControl = decodeFeatureFlag(plaintext, phoneControlFeatureKey)
                 let phoneQuiet = PhoneQuietAvailability(featureState: plaintext)
+                let previouslySupportedDeviceName = registry.state(for: phoneID)?.remoteDeviceName == true
+                let remoteDeviceName = decodeFeatureFlag(plaintext, deviceNameFeatureKey)
                 // Remembered only with both keys: a build that remembers this Mac too (docs/protocol.md "LAN first").
                 lanFirstMemory.record(phoneID, advertised: LanFirstMemory.advertises(plaintext))
                 registry.update(phoneID) { link in
@@ -3778,6 +3854,7 @@ final class PairingCoordinator: ObservableObject {
                     link.remotePhoneMedia = draftKeys[phoneMediaFeatureKey] == true
                     link.remoteNotificationsSnapshot = draftKeys[notificationsSnapshotFeatureKey] == true
                     link.remoteDiagnostics = draftKeys[diagnosticsFeatureKey] == true
+                    link.remoteDeviceName = remoteDeviceName
                     if features[.battery] == false { link.battery = nil }
                     if features[.findDevice] == false { link.ringing = false }
                 }
@@ -3844,6 +3921,7 @@ final class PairingCoordinator: ObservableObject {
                 // Settings sync: a snapshot once both sides show the key, or the end of syncing when one stops.
                 settingsSync.refresh(phoneID)
                 if draftKeys[connectFeatureKey] == true { sendConnectAddresses(to: current) }
+                if !previouslySupportedDeviceName && remoteDeviceName { sendDeviceName(to: current) }
                 scheduleLanUpgradeCheck()
             case "ping.request":
                 try receivePing(message, in: current)
@@ -3855,6 +3933,8 @@ final class PairingCoordinator: ObservableObject {
                 recordActivity(.pingSent, in: current)
             case "device.lock.ack":
                 try receiveDeviceLockAck(message, in: current)
+            case "device.name":
+                receiveDeviceName(message, in: current)
             case "clipboard.offer":
                 receiveClipboardOffer(message, in: current)
             case "clipboard.fetch":
@@ -4655,6 +4735,7 @@ final class PairingCoordinator: ObservableObject {
             && !settings.isAgent(current.remoteDeviceID)
         features[diagnosticsFeatureKey] = current.remoteProtocol >= 2 && current.envelopeKey != nil
             && !settings.isAgent(current.remoteDeviceID)
+        features[deviceNameFeatureKey] = !settings.isAgent(current.remoteDeviceID)
         guard let payload = try? JSONEncoder().encode(FeatureStatePayload(version: 1, features: features)),
               let encrypted = try? encrypt(payload, key: key) else { return }
         current.send(PairingMessage(

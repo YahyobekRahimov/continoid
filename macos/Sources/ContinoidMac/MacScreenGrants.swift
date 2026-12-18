@@ -3,7 +3,7 @@ import Foundation
 
 /*
  * Mac screen to phone: who may see this Mac's screen (docs/protocol.md, "Negotiation and grants";
- * docs/screen-control-decision.md, 26 Nov). One switch, Unattended access, on by default: a paired device with no
+ * docs/screen-control-decision.md, 26 Nov). One switch, Unattended access, off by default: a paired device with no
  * choice of its own may see this screen without asking while it is on, and not at all while it is off. Each device
  * can still be set to Off, Ask each time or Allow without asking, and that choice wins over the switch. Servers and
  * agents never get anything, whatever the switch or a stored choice says. Each choice is bound to the device's pinned
@@ -43,8 +43,8 @@ func screenIdentityDigest(_ identityKey: String) -> [UInt8] {
 
 final class MacScreenGrants {
     static let fileName = "screen-grants-v1.json"
-    /// Unattended access while nobody chose (Rahul, 26 Nov: on by default).
-    static let unattendedDefault = true
+    /// A device gets unattended access only after the user enables it.
+    static let unattendedDefault = false
 
     /// The key of an entry that is Off whatever the device's key (a stored entry that did not decode, or one salvaged
     /// from an unreadable file). Not a digest, so builds before unattended access read it as Off too.
@@ -80,8 +80,7 @@ final class MacScreenGrants {
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             version = try container.decode(Int.self, forKey: .version)
-            // Missing in files written before unattended access (1.0 Beta 5 to Beta 9): on. Present and not a Boolean,
-            // null included: off.
+            // Files written before unattended access contain no explicit choice. Invalid values also read as off.
             unattended = container.contains(.unattended)
                 ? (try? container.decode(Bool.self, forKey: .unattended)) ?? false
                 : MacScreenGrants.unattendedDefault

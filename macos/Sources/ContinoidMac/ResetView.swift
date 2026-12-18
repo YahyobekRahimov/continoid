@@ -18,7 +18,7 @@ struct ResetPane: View {
 
     private var card: some View {
         FeatureCard(card: .reset, headerAnchor: SettingsCardID.reset.title,
-                    footnote: L10n.setup("reset.note", fallback: "Only this Mac changes. Your phones keep their own data. Each choice asks before it deletes anything.")) {
+                    info: L10n.setup("reset.note", fallback: "Only this Mac changes. Your phones keep their own data. Each choice asks before it deletes anything.")) {
             if let message = model.setup.resetMessage {
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.circle.fill")
@@ -45,6 +45,8 @@ struct ResetPane: View {
                         actions.setup.confirmReset(choice)
                     }
                     .buttonStyle(PillButtonStyle(kind: .danger, height: 28))
+                    .accessibilityLabel(choice == .everything ? choice.confirmButton
+                        : String(format: L10n.setup("reset.action.delete.named", fallback: "Delete %@"), choice.title))
                 }
                 .padding(.vertical, 10)
                 .frame(minHeight: 56)

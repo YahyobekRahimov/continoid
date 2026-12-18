@@ -296,6 +296,7 @@ private struct TransfersLiveView: View {
 
     static func actions(pairing: PairingCoordinator, history: TransferHistoryStore, model: TransfersWindowModel) -> TransfersWindowActions {
         var actions = TransfersWindowActions()
+        actions.openDevices = { [weak pairing] in pairing?.openSettingsPane?(.devices) }
         actions.chooseFiles = { [weak pairing, weak model] in
             guard let pairing, let model else { return }
             TransfersSend.choose(pairing: pairing, model: model)

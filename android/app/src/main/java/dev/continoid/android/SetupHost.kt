@@ -568,7 +568,7 @@ internal fun PermissionsRoute(
             PermissionKind.PHOTOS -> if (allowed || settings.featureOn(ContinoidFeature.FILES)) start(appDetails) else actions.setScreenshotSend(true)
             // Android asks for the camera the first time a Mac asks for a photo; App info allows or removes it.
             PermissionKind.CAMERA -> start(appDetails)
-            PermissionKind.COMPANION_LINK -> onOpenSection(SettingsSection.NOTIFICATIONS)
+            PermissionKind.COMPANION_LINK -> onOpenSection(SettingsSection.CODES)
             PermissionKind.DO_NOT_DISTURB -> actions.focus.openAccess()
             PermissionKind.BATTERY -> if (allowed) start(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) else actions.requestBatteryExemption()
             PermissionKind.INSTALL_PACKAGES -> start(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
@@ -577,9 +577,9 @@ internal fun PermissionsRoute(
             PermissionKind.CONTACTS -> when {
                 allowed -> start(appDetails)
                 settings.featureOn(ContinoidFeature.SMS) || !settings.featureOn(ContinoidFeature.DIALER) -> onOpenSection(SettingsSection.MESSAGES)
-                else -> onOpenSection(SettingsSection.CALLS)
+                else -> onOpenSection(SettingsSection.CALLS_WINDOW)
             }
-            PermissionKind.CALL_LOG -> if (allowed) start(appDetails) else onOpenSection(SettingsSection.CALLS)
+            PermissionKind.CALL_LOG -> if (allowed) start(appDetails) else onOpenSection(SettingsSection.CALLS_WINDOW)
             PermissionKind.LOGS -> onOpenSection(SettingsSection.CLIPBOARD)
         }
     }

@@ -14,7 +14,7 @@ struct RemoteControlCard: View {
 
     var body: some View {
         FeatureCard(card: .remoteControl, toggle: featureToggle(.remoteInput, model, actions),
-                    footnote: L10n.text("remote.footnote", fallback: "Each phone needs its own permission, in Devices, and Remote control turned on in Continoid on the phone. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.")) {
+                    info: L10n.text("remote.footnote", fallback: "Each phone needs its own permission, in Devices, and Remote control turned on in Continoid on the phone. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.")) {
             SyncStatusLine(key: .featureRemoteInput, model: model, actions: actions)
             if let session = model.remoteSession {
                 SettingsRow(title: String(format: L10n.text("remote.pill.title", fallback: "%@ is controlling this Mac"), session.deviceName),
@@ -27,16 +27,18 @@ struct RemoteControlCard: View {
             }
             AccessibilityRow(trusted: model.accessibilityTrusted, open: actions.openAccessibilitySettings)
             SettingsRow(title: L10n.text("remote.stop.title", fallback: "Stop at any time"),
-                        subtitle: L10n.text("remote.stop.detail", fallback: "Press Control-Option-Escape, or Stop in the pill at the top of the screen. The pill shows for the whole session.")) {
+                        info: L10n.text("remote.stop.detail", fallback: "Press Control-Option-Escape, or Stop in the pill at the top of the screen. The pill shows for the whole session.")) {
                 KeyCap(text: "\u{2303}\u{2325}\u{238B}")
             }
-            DeviceChoicesRow(feature: SettingsCardID.remoteControl.title, chips: DeviceChoices.remoteControl(model, actions),
-                           anchor: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
-                           subtitle: model.globalFeatures[.remoteInput] != true && model.trustedDevices.contains(where: { model.remoteGrant(for: $0.id) })
-                               ? L10n.text("remote.grant.globalOffShort", fallback: "Remote control is off on this Mac") : nil)
+            if model.showsDeviceChoices {
+                DeviceChoicesRow(feature: SettingsCardID.remoteControl.title, chips: DeviceChoices.remoteControl(model, actions),
+                               anchor: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
+                               subtitle: model.globalFeatures[.remoteInput] != true && model.trustedDevices.contains(where: { model.remoteGrant(for: $0.id) })
+                                   ? L10n.text("remote.grant.globalOffShort", fallback: "Remote control is off on this Mac") : nil)
+            }
         } more: {
             SettingsCard(title: L10n.text("remote.log", fallback: "Session log"),
-                         footnote: L10n.text("remote.log.detail", fallback: "Kept only on this Mac, for 30 days. It records which phone controlled this Mac, when, for how long and how many moves, clicks and keys, never what was typed.")) {
+                         info: L10n.text("remote.log.detail", fallback: "Kept only on this Mac, for 30 days. It records which phone controlled this Mac, when, for how long and how many moves, clicks and keys, never what was typed.")) {
                 if model.remoteAudit.isEmpty {
                     SettingsRow(title: L10n.text("remote.log.empty", fallback: "No remote control yet"), divider: false) { EmptyView() }
                 } else {
@@ -69,10 +71,11 @@ private struct AccessibilityRow: View {
 
     var body: some View {
         SettingsRow(title: L10n.text("remote.accessibility", fallback: "Accessibility access"),
-                    subtitle: trusted
+                    subtitle: trusted ? nil : L10n.text("remote.accessibility.shortOff", fallback: "Needed to move the pointer and type"),
+                    subtitleIsWarning: !trusted,
+                    info: trusted
                         ? L10n.text("remote.accessibility.on", fallback: "macOS requires it for any app that moves the pointer or types; Continoid uses it only during a session you can see.")
-                        : L10n.text("remote.accessibility.off", fallback: "Needed to move the pointer and type. macOS asks when you first allow a phone. If you said no, turn on Continoid in Privacy & Security > Accessibility."),
-                    subtitleIsWarning: !trusted) {
+                        : L10n.text("remote.accessibility.off", fallback: "Needed to move the pointer and type. macOS asks when you first allow a phone. If you said no, turn on Continoid in Privacy & Security > Accessibility.")) {
             if trusted {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
@@ -278,7 +281,7 @@ struct MacScreenSettingsCard: View {
     var body: some View {
         let devices = MacScreenSettings.devices(model)
         // No header switch: Unattended access is not an off switch for the screen, so it stays a row of its own.
-        FeatureCard(card: .macScreen, footnote: MacScreenSettings.footnote) {
+        FeatureCard(card: .macScreen, info: MacScreenSettings.footnote) {
             if let session = model.screenSession {
                 SettingsRow(title: session.controlling
                                 ? String(format: L10n.text("display.pill.controlling", fallback: "%@ is viewing and controlling this screen"), session.deviceName)
@@ -344,10 +347,11 @@ private struct ScreenRecordingRow: View {
 
     var body: some View {
         SettingsRow(title: MacScreenSettings.recordingTitle,
-                    subtitle: allowed
+                    subtitle: allowed ? nil : L10n.text("display.grant.recordingOff", fallback: "Needs Screen Recording access"),
+                    subtitleIsWarning: !allowed,
+                    info: allowed
                         ? L10n.text("display.settings.recording.on", fallback: "Continoid captures the screen only while a phone you allow is watching.")
-                        : L10n.text("display.settings.recording.off", fallback: "Needed to share this screen. Turn on Continoid in Privacy & Security > Screen & System Audio Recording."),
-                    subtitleIsWarning: !allowed) {
+                        : L10n.text("display.settings.recording.off", fallback: "Needed to share this screen. Turn on Continoid in Privacy & Security > Screen & System Audio Recording.")) {
             if allowed {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))

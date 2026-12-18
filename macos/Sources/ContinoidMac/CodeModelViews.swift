@@ -7,9 +7,25 @@ import SwiftUI
  */
 
 /// What Settings shows about the on-device model.
+enum CodeModelUnavailableReason: Equatable {
+    case macOSVersion, modelNotBundled
+
+    static func diagnose(supported: Bool) -> Self { supported ? .modelNotBundled : .macOSVersion }
+
+    var detail: String {
+        switch self {
+        case .macOSVersion:
+            L10n.text("codes.model.needsMacOS", fallback: "Update to macOS 13.3 or later to read codes here. You can still use codes on your phone.")
+        case .modelNotBundled:
+            L10n.text("codes.model.missingManifest", fallback: "This build has no code model download. Install a Continoid release with the model or use codes on your phone.")
+        }
+    }
+}
+
 struct CodeModelDisplay: Equatable {
     /// On-device reading is ready or a Gemma download is offered.
     var available = true
+    var unavailableReason: CodeModelUnavailableReason?
     var appleIntelligenceAvailable = false
     var manifest: CodeModelManifest?
     var installed: InstalledCodeModel?
@@ -91,7 +107,7 @@ enum CodeModelText {
 
     /// The line under the title.
     static func detail(_ model: CodeModelDisplay) -> String {
-        if !model.available { return L10n.text("codes.model.unavailable", fallback: "Not available in this build or on this version of macOS") }
+        if !model.available { return (model.unavailableReason ?? .modelNotBundled).detail }
         if let download = model.download {
             switch download.state {
             case .running:
@@ -196,28 +212,27 @@ struct CodesCard: View {
 
     var body: some View {
         FeatureCard(card: .codes,
-                    detail: toggleAvailable ? nil : L10n.text("codes.toggle.unavailable", fallback: "Not available in this build"),
                     toggle: CardToggle(title: L10n.text("codes.toggle", fallback: "Show codes from text messages"),
                                        isOn: model.codesEnabled || model.codesPendingSync, synced: model.syncs(.codesEnabled),
                                        enabled: toggleAvailable || model.codesEnabled, set: setEnabled),
-                    footnote: footnote) {
+                    info: footnote) {
             // Turned on from another device: Allow runs this card's own consent step (model download).
             SyncStatusLine(key: .codesEnabled, model: model, actions: actions, allow: { setEnabled(true) })
             CodeModelRow(model: display, actions: actions,
                          download: { showsDownload = true }, update: update, remove: { confirmRemove = true })
                 .settingsSearchAnchor(L10n.text("codes.engine", fallback: "Read codes"))
             SettingsToggle(title: L10n.text("codes.autoCopy", fallback: "Copy automatically"),
-                           subtitle: L10n.text("codes.autoCopy.detail", fallback: "Only while you are using this Mac. Any app can read the clipboard, so this is off by default."),
+                           info: L10n.text("codes.autoCopy.detail", fallback: "Only while you are using this Mac. Any app can read the clipboard, so this is off by default."),
                            isOn: model.codesAutoCopy, set: actions.setCodesAutoCopy)
                 .disabled(!model.codesEnabled)
         } more: {
             SettingsToggle(title: L10n.text("codes.email", fallback: "Also read codes in email"),
-                           subtitle: L10n.text("codes.email.detail", fallback: "Gmail, Outlook, Proton Mail and Spark on your phone. Read on this Mac."),
+                           info: L10n.text("codes.email.detail", fallback: "Gmail, Outlook, Proton Mail and Spark on your phone. Read on this Mac."),
                            synced: model.syncs(.codesEmail), isOn: model.codesEmail, set: actions.setCodesEmail)
                 .disabled(!model.codesEnabled)
             SyncStatusLine(key: .codesEmail, model: model, actions: actions)
             SettingsRow(title: L10n.text("codes.float.title", fallback: "Keep the copy button on screen for"),
-                        subtitle: L10n.text("codes.float.detail", fallback: "A small card at the top right with the code and a Copy button.")) {
+                        info: L10n.text("codes.float.detail", fallback: "A small card at the top right with the code and a Copy button.")) {
                 ChoiceButton(value: model.codesFloat.title) {
                     CodeFloatSetting.allCases.map { option in
                         PopUpMenuItem(title: option.title, checked: option == model.codesFloat) { actions.setCodesFloat(option) }
@@ -602,7 +617,7 @@ struct LicencesCard: View {
 
     var body: some View {
         SettingsCard(title: L10n.text("licences.title", fallback: "Licences"),
-                     footnote: L10n.text("licences.footnote", fallback: "Continoid\u{2019}s code is AGPL-3.0. Copyright (C) 2026 Continoid contributors. It comes with ABSOLUTELY NO WARRANTY; it is free software, and you are welcome to redistribute it under certain conditions. The full text is under View. The optional code model is a separate download under the Gemma Terms of Use, whose use restrictions Continoid\u{2019}s model terms pass on.")) {
+                     info: L10n.text("licences.footnote", fallback: "Continoid\u{2019}s code is AGPL-3.0. Copyright (C) 2026 Continoid contributors. It comes with ABSOLUTELY NO WARRANTY; it is free software, and you are welcome to redistribute it under certain conditions. The full text is under View. The optional code model is a separate download under the Gemma Terms of Use, whose use restrictions Continoid\u{2019}s model terms pass on.")) {
             row(.continoid, L10n.text("licences.continoid.detail", fallback: "Copyright, permission notice and no warranty"), divider: false)
             row(.priorMit, L10n.text("licences.prior.detail", fallback: "The MIT notice for the code Continoid grew from"))
             row(.llamaCpp, L10n.text("licences.llama.detail", fallback: "Runs the code model on this Mac"))

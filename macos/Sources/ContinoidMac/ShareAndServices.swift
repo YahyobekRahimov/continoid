@@ -109,8 +109,8 @@ final class ContinoidAppDelegate: NSObject, NSApplicationDelegate {
         pendingShares = 0
     }
 
-    /// After launch (the menu-bar icon's visibility needs a running app to move into the Dock), and a click on the
-    /// Dock icon with no window visible.
+    /// After launch (applying the menu-bar icon visibility), and reopening Continoid from Finder or Spotlight
+    /// with no window visible.
     func configure(onDidFinishLaunching: @escaping () -> Void, onReopen: @escaping () -> Void) {
         self.onDidFinishLaunching = onDidFinishLaunching
         self.onReopen = onReopen
@@ -193,7 +193,7 @@ final class ContinoidAppDelegate: NSObject, NSApplicationDelegate {
         onDidFinishLaunching?()
     }
 
-    /// A Dock-icon click: with the menu-bar icon hidden, that icon is the way in, so Settings opens.
+    /// Reopening the app (for example from Finder or Spotlight when the menu-bar icon is hidden) opens Settings.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { onReopen?() }
         return true

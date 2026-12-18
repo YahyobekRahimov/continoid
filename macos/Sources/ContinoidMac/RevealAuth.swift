@@ -74,9 +74,9 @@ struct RevealAuthCard: View {
     let actions: SettingsActions
 
     var body: some View {
-        FeatureCard(card: .revealAuth, footnote: L10n.text("revealAuth.note",
+        FeatureCard(card: .revealAuth, info: L10n.text("revealAuth.note",
             fallback: "Continoid asks macOS for Touch ID, Apple Watch or your Mac password. This Mac keeps the choice; other Macs are not changed. A Mac without a password or Touch ID opens without asking.")) {
-            SettingsRow(title: RevealAuthText.row, subtitle: L10n.text("revealAuth.detail",
+            SettingsRow(title: RevealAuthText.row, info: L10n.text("revealAuth.detail",
                 fallback: "Texts, calls, photos, files and phone screens, which keep working while the phone is locked.")) {
                 Picker("", selection: Binding(get: { model.revealAuth }, set: actions.setRevealAuth)) {
                     ForEach(RevealAuthPolicy.allCases) { Text($0.title).tag($0) }

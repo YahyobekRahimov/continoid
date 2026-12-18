@@ -32,26 +32,30 @@ struct CallMediaSettingsCard: View {
     private var devices: [TrustedDeviceInfo] { model.trustedDevices.filter { !model.restrictedDevices.contains($0.id) } }
 
     var body: some View {
-        FeatureCard(card: .callQuiet, detail: ContinoidFeature.callQuiet.subtitle, toggle: featureToggle(.callQuiet, model, actions),
-                    footnote: L10n.text("callMedia.limits", fallback: "Allow each device in Devices. Music and Spotify have independent controls; other apps may be limited. Call audio is protected. Mac calls without an integration use the manual mark below.")) {
-            SettingsRow(title: L10n.text("callMedia.mode", fallback: "During a call")) {
+        let cardInfo = [
+            ContinoidFeature.callQuiet.subtitle,
+            L10n.text("callMedia.limits", fallback: "Allow each device in Devices. Music and Spotify have independent controls; other apps may be limited. Call audio is protected. Mac calls without an integration use the manual mark below."),
+        ].joined(separator: "\n\n")
+        FeatureCard(card: .callQuiet, toggle: featureToggle(.callQuiet, model, actions),
+                    info: cardInfo) {
+            SettingsRow(title: L10n.text("callMedia.mode", fallback: "During a call"),
+                        info: L10n.text("callMedia.audioAccess", fallback: "Mac muting needs macOS 14.2 or later and System Audio Recording access. Audio stays in memory and is discarded; nothing is recorded or sent.")) {
                 Picker("", selection: Binding(get: { model.callMediaMode }, set: actions.setCallMediaMode)) {
                     ForEach(CallMediaMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.labelsHidden().accessibilityLabel(L10n.text("callMedia.mode", fallback: "During a call")).frame(maxWidth: 270)
             }.disabled(!enabled)
-            Text(L10n.text("callMedia.audioAccess", fallback: "Mac muting needs macOS 14.2 or later and System Audio Recording access. Audio stays in memory and is discarded; nothing is recorded or sent."))
-                .font(BrandFont.body(12)).foregroundStyle(c.on2).fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 8)
             SettingsRow(title: L10n.text("callMedia.restore", fallback: "After the last call"),
-                        subtitle: L10n.text("callMedia.ownership", fallback: "Only changes made by Continoid are restored. Later playback, volume and output choices stay yours.")) {
+                        info: L10n.text("callMedia.ownership", fallback: "Only changes made by Continoid are restored. Later playback, volume and output choices stay yours.")) {
                 Picker("", selection: Binding(get: { model.callMediaRestoration == .leaveAsIs ? .restoreSound : model.callMediaRestoration }, set: actions.setCallMediaRestoration)) {
                     ForEach(CallMediaRestoration.macChoices, id: \.self) { Text($0.title).tag($0) }
                 }.labelsHidden().accessibilityLabel(L10n.text("callMedia.restore", fallback: "After the last call")).frame(maxWidth: 270)
             }.disabled(!enabled)
-            DeviceChoicesRow(feature: SettingsCardID.callQuiet.title, chips: DeviceChoices.callQuiet(model, actions))
+            if model.showsDeviceChoices {
+                DeviceChoicesRow(feature: SettingsCardID.callQuiet.title, chips: DeviceChoices.callQuiet(model, actions))
+            }
         } more: {
             SettingsRow(title: L10n.text("callMedia.manual", fallback: "This Mac's call status"),
-                        subtitle: L10n.text("callMedia.manual.detail", fallback: "A manual mark for FaceTime, Zoom or browser calls. It never answers or ends an actual call.")) {
+                        info: L10n.text("callMedia.manual.detail", fallback: "A manual mark for FaceTime, Zoom or browser calls. It never answers or ends an actual call.")) {
                 Button(model.callMediaManual ? L10n.text("callMedia.offCall", fallback: "I'm off the call") : L10n.text("callMedia.onCall", fallback: "I'm on a call")) {
                     actions.setManualCall(!model.callMediaManual)
                 }.buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
@@ -80,7 +84,7 @@ struct CallMediaSettingsCard: View {
             }
             if model.callMediaCanRestoreSound {
                 SettingsRow(title: L10n.text("callMedia.restore.backup", fallback: "Restore sound"),
-                    subtitle: L10n.text("callMedia.restore.backup.detail", fallback: "Remove Continoid's temporary mute without starting playback. This also works during a call.")) {
+                    info: L10n.text("callMedia.restore.backup.detail", fallback: "Remove Continoid's temporary mute without starting playback. This also works during a call.")) {
                     Button(L10n.text("callMedia.restore.backup", fallback: "Restore sound"), action: actions.restoreCallMediaSound)
                         .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
                 }

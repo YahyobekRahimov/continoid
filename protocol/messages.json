@@ -134,7 +134,8 @@
     {"key": "caller_photos_draft1", "status": "edition-draft", "v1": "draft", "requiredInMap": false, "missingMeans": "false", "note": "A protocol 2 Mac can show a caller thumbnail on a call notification."},
     {"key": "phone_media_draft1", "status": "edition-draft", "v1": "draft", "requiredInMap": false, "missingMeans": "false", "note": "What is playing on the phone, in the Mac's panel, with play, pause, previous and next from the Mac and from its media keys. Protocol 2 only, never for agent devices. The phone sets it while its notification listener can read media sessions; the Mac sets it when it supports the panel. Gates media.remote_state and media.remote_command. The media-key switch is this Mac's own and is never synced."},
     {"key": "notifications_snapshot_draft1", "status": "edition-draft", "v1": "draft", "requiredInMap": false, "missingMeans": "false", "note": "What is on the phone now: the Mac asks once, on the person's action, and the phone answers with a short list of its active notifications. Protocol 2 only, never for agent devices. The phone sets it while Notifications are allowed for that Mac; the Mac sets it when it supports the request. Nothing is stored on the Mac and nothing is requested automatically. Gates notifications.snapshot_request and notifications.snapshot."},
-    {"key": "diagnostics_draft1", "status": "edition-draft", "v1": "draft", "requiredInMap": false, "missingMeans": "false", "note": "Save logs together: the Mac's Export diagnostics asks each connected phone for its own report. Protocol 2 only, never for agent devices. Both ends set it when they support the report. Reports hold normalized tokens only, never names, clipboard or notification text. Gates diagnostics.request and diagnostics.report."}
+    {"key": "diagnostics_draft1", "status": "edition-draft", "v1": "draft", "requiredInMap": false, "missingMeans": "false", "note": "Save logs together: the Mac's Export diagnostics asks each connected phone for its own report. Protocol 2 only, never for agent devices. Both ends set it when they support the report. Reports hold normalized tokens only, never names, clipboard or notification text. Gates diagnostics.request and diagnostics.report."},
+    {"key": "device_name_draft1", "status": "edition-draft", "v1": "draft", "requiredInMap": false, "missingMeans": "false", "note": "Instant device rename across connected peers: never for agent devices. Both ends set it when they support device.name, and send device.name once after features.update negotiates the key and whenever the local device name changes."}
   ],
   "messages": [
     { "kind": "pairing.offer", "status": "upstream-v1", "v1": "core", "direction": "either", "feature": null, "encrypted": false,
@@ -1224,6 +1225,11 @@
       "outer": ["sessionId", "messageId", "nonce", "ciphertext"],
       "payload": { "version": "integer, 1", "locked": "boolean: the phone locked its screen", "reason": "empty when locked; otherwise permission | unsupported | failed (an unknown or missing reason reads as failed)" },
       "notes": "messageId is the device.lock request's ID; the Mac ignores an ack that does not match its pending request. permission means the phone's Continoid control (accessibility) is off; unsupported means Android 8 or earlier.",
+      "implemented": ["android", "macos"] },
+    { "kind": "device.name", "status": "edition-draft", "v1": "draft", "direction": "either", "feature": "device_name_draft1", "encrypted": true, "replay": "messageId", "maxPlaintextBytes": 512,
+      "outer": ["sessionId", "messageId", "nonce", "ciphertext"],
+      "payload": { "version": "integer, 1", "deviceName": "string, 1 to 64 characters" },
+      "notes": "Sent once after features.update negotiates device_name_draft1 and whenever the local device name changes. Drops malformed or undecryptable payloads and keeps the session. Updates the active session and persisted trusted device name.",
       "implemented": ["android", "macos"] }
   ]
 }

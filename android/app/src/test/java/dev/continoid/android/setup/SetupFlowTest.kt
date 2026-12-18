@@ -63,6 +63,18 @@ class SetupFlowTest {
 
     // Quick path
 
+    @Test fun quickPermissionsFinishTogether() {
+        val facts = SetupFacts(granted = setOf(PermissionKind.NOTIFICATION_ACCESS))
+        val paired = SetupFlow.reduce(SetupState(), SetupEvent.ChooseQuick, facts)
+        val permissions = SetupFlow.reduce(paired, SetupEvent.Next, facts)
+        assertEquals(2 to 2, permissions.position)
+        val done = SetupFlow.reduce(permissions, SetupEvent.FinishQuickPermissions, facts)
+        assertEquals(SetupScreen.Done(SetupPath.QUICK), done.screen)
+        assertEquals(StepOutcome.DONE, done.outcomes[QuickStep.NOTIFICATION_ACCESS])
+        assertEquals(StepOutcome.SKIPPED, done.outcomes[QuickStep.BATTERY])
+        assertEquals(SetupScreen.Quick(QuickStep.NOTIFICATION_ACCESS), SetupFlow.reduce(done, SetupEvent.Back, facts).screen)
+    }
+
     @Test
     fun quickPathGoesThroughEveryStepThenDone() {
         var state = run(SetupEvent.ChooseQuick)
@@ -81,7 +93,7 @@ class SetupFlowTest {
     fun quickBackGoesOneStepAtATime() {
         assertEquals(SetupScreen.Welcome, run(SetupEvent.ChooseQuick, SetupEvent.Back).screen)
         assertEquals(SetupScreen.Quick(QuickStep.PAIR), run(SetupEvent.ChooseQuick, SetupEvent.Next, SetupEvent.Back).screen)
-        assertEquals(SetupScreen.Quick(QuickStep.BATTERY), run(SetupEvent.ChooseQuick, SetupEvent.Finish, SetupEvent.Back).screen)
+        assertEquals(SetupScreen.Quick(QuickStep.NOTIFICATION_ACCESS), run(SetupEvent.ChooseQuick, SetupEvent.Finish, SetupEvent.Back).screen)
     }
 
     @Test

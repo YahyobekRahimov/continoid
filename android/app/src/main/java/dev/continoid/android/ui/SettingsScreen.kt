@@ -249,8 +249,10 @@ enum class SettingsSection(
     AWAY(SettingsCard.AWAY, R.string.settings_connect_away, R.string.settings_connect_away),
     CLIPBOARD(SettingsCard.CLIPBOARD, R.string.feature_clipboard, R.string.feature_clipboard),
     NOTIFICATIONS(SettingsCard.NOTIFICATIONS, R.string.settings_forwarding_title, R.string.settings_notifications),
+    CODES(SettingsCard.CODES, R.string.codes_title, R.string.codes_title),
     MESSAGES(SettingsCard.MESSAGES, R.string.feature_sms, R.string.feature_sms),
     CALLS(SettingsCard.CALLS, R.string.feature_calls, R.string.feature_calls),
+    CALLS_WINDOW(SettingsCard.CALLS_WINDOW, R.string.dialer_title, R.string.dialer_title),
     FILES(SettingsCard.FILES, R.string.feature_files, R.string.feature_files),
     MEDIA(SettingsCard.MEDIA, R.string.feature_media, R.string.settings_media),
     REMOTE_CONTROL(SettingsCard.REMOTE, R.string.feature_remote_input, R.string.settings_remote_control),
@@ -320,7 +322,7 @@ private fun SettingsHome(state: SettingsState, actions: SettingsActions, listSta
             LazyColumn(
                 Modifier.capWidth().fillMaxSize().settingsSearchScroll(listState),
                 state = listState,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
             ) {
                 item(key = "search") { SearchField(actions.openSearch) }
                 settingsSection(R.string.settings_connections, listOf(SettingsGroup.DEVICES), state, actions)
@@ -353,7 +355,7 @@ private fun SearchField(open: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(colors.surface3)
+            .background(colors.surface2)
             .clickable(role = Role.Button, onClickLabel = label, onClick = open)
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(horizontal = 20.dp),
@@ -388,25 +390,38 @@ private data class SectionSummary(val text: String, val warning: Boolean = false
 private fun groupSummary(group: SettingsGroup, state: SettingsState): SectionSummary = when (group) {
     SettingsGroup.DEVICES -> {
         val paired = androidx.compose.ui.res.pluralStringResource(R.plurals.settings_group_devices_paired, state.pairedCount, state.pairedCount)
-        SectionSummary(if (state.connect.on) stringResource(R.string.settings_group_devices_away, paired) else paired)
+        val connection = if (state.connect.on) stringResource(R.string.settings_group_devices_away, paired) else paired
+        SectionSummary(stringResource(R.string.settings_devices_contents, connection))
     }
     SettingsGroup.SHARING -> SectionSummary(stringResource(R.string.settings_group_sharing_summary))
-    SettingsGroup.PHONE -> if (state.featureOn(ContinoidFeature.NOTIFICATIONS) && !state.notificationAccessEnabled) {
-        SectionSummary(stringResource(R.string.settings_summary_notifications_access), warning = true)
-    } else {
-        SectionSummary(stringResource(if (dev.continoid.android.BuildGates.sms) R.string.settings_group_phone_summary else R.string.settings_phone_limited))
+    SettingsGroup.PHONE -> {
+        val contents = stringResource(if (dev.continoid.android.BuildGates.sms) R.string.settings_group_phone_summary else R.string.settings_phone_limited)
+        if (state.featureOn(ContinoidFeature.NOTIFICATIONS) && !state.notificationAccessEnabled) {
+            SectionSummary(stringResource(R.string.settings_summary_dot, contents, stringResource(R.string.settings_summary_notifications_access)), warning = true)
+        } else SectionSummary(contents)
     }
     // Macs can see and control this phone without asking: say so on the group's row.
-    SettingsGroup.CONTROL -> SectionSummary(
-        stringResource(if (state.phoneControl.built && state.phoneControl.unattended) R.string.settings_summary_unattended else R.string.settings_group_control_summary),
-    )
+    SettingsGroup.CONTROL -> {
+        val contents = stringResource(R.string.settings_group_control_summary)
+        SectionSummary(
+            if (state.phoneControl.built && state.phoneControl.unattended) {
+                stringResource(R.string.settings_summary_dot, contents, stringResource(R.string.settings_summary_unattended))
+            } else contents,
+        )
+    }
     SettingsGroup.PRIVACY -> SectionSummary(stringResource(R.string.settings_group_privacy_summary))
     SettingsGroup.APP -> {
         val updates = if (dev.continoid.android.BuildGates.selfUpdate) updatesSummary(state) else null
+        val contents = stringResource(if (dev.continoid.android.BuildGates.selfUpdate) R.string.settings_group_app_summary else R.string.settings_app_limited)
         when {
-            !state.batteryExempt -> SectionSummary(stringResource(R.string.settings_summary_general_battery), warning = true)
-            updates != null && (updates.badge || updates.warning) -> updates
-            else -> SectionSummary(stringResource(if (dev.continoid.android.BuildGates.selfUpdate) R.string.settings_group_app_summary else R.string.settings_app_limited))
+            !state.batteryExempt -> SectionSummary(
+                stringResource(R.string.settings_summary_dot, contents, stringResource(R.string.settings_summary_general_battery)),
+                warning = true, badge = updates?.badge == true,
+            )
+            updates != null && (updates.badge || updates.warning) -> updates.copy(
+                text = stringResource(R.string.settings_summary_dot, contents, updates.text),
+            )
+            else -> SectionSummary(contents)
         }
     }
 }

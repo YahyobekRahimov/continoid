@@ -122,7 +122,7 @@
 "setup.done.title" = "Всё готово";
 "setup.feature.away.detail" = "Связь с устройствами из любой сети, без VPN на телефоне.";
 "setup.intro.apply" = "Включить и продолжить";
-"setup.intro.body" = "Выберите, зачем вам Continoid, или напишите своими словами. Всё остальное, кроме «Связи вне дома», останется выключенным, пока вы его не включите.";
+"setup.intro.body" = "Выберите, зачем вам Continoid, или напишите своими словами. Перед продолжением проверьте предложенные параметры.";
 "setup.intro.bundles" = "Зачем вам Continoid?";
 "setup.intro.matched" = "Continoid настроит это. Ничего не изменится, пока вы не продолжите.";
 "setup.intro.nothing" = "Ничего не нашлось. Попробуйте слова «уведомления», «фото», «звонки» или «буфер».";
@@ -184,7 +184,7 @@
 "setup.q.pair.title" = "Подключим ваш телефон";
 "setup.q.updates.summary" = "Обновления";
 "setup.quick.badge" = "Рекомендуется";
-"setup.quick.detail" = "Включает основное: связь с телефоном, буфер обмена по кнопке «Отправить» и уведомления телефона. Всё остальное останется выключенным.";
+"setup.quick.detail" = "Сопрягите Android-телефон и настройте буфер обмена и уведомления. Пропущенные шаги можно выполнить позже.";
 "setup.quick.title" = "Быстрый старт";
 "setup.section.calls" = "Звонки";
 "setup.section.clipboard" = "Буфер обмена";
@@ -215,7 +215,7 @@
 "setup.switches.eyebrow" = "Всё остальное";
 "setup.switches.title" = "Что ещё включить?";
 "setup.welcome.body" = "Ваш телефон и Mac работают вместе в вашей собственной сети: буфер обмена, файлы, уведомления, звонки и многое другое.";
-"setup.welcome.later" = "Пройти настройку снова можно в Настройках > Основные.";
+"setup.welcome.later" = "Пройти настройку снова можно в разделе «Настройки → Приложение → Основные → Дополнительные параметры».";
 "setup.welcome.title" = "Добро пожаловать в Continoid";
 "setup.window" = "Настройка Continoid";
 "whatsNew.fullNotes" = "Полные примечания к выпуску";
@@ -243,7 +243,25 @@
 "setup.a.updates.earlyAuto" = "Пораньше, все устройства обновляются сами";
 "setup.a.updates.newestAuto" = "Самые новые, каждый день, все устройства обновляются сами";
 "setup.summary.sync" = "Настройки одинаковы на всех ваших устройствах";
-"setup.summary.sync.detail" = "Что синхронизируется, можно изменить в Настройках > Основные.";
+"setup.summary.sync.detail" = "Измените параметры в разделе «Настройки → Приложение → Синхронизация настроек».";
 "setup.summary.handoff" = "Пусть копированием и вставкой занимается Continoid";
-"setup.summary.handoff.detail" = "Выключает Apple Handoff на этом Mac, чтобы он не мешал Continoid при копировании. Изменить можно в любой момент в Настройках > Буфер обмена.";
+"setup.summary.handoff.detail" = "Выключает Apple Handoff на этом Mac. Измените параметр в разделе «Настройки → Общий доступ → Буфер обмена».";
 "setup.summary.codesModelUnavailable" = "Для распознавания кодов на Mac нужна Apple Intelligence или установленная модель Gemma.";
+
+"permissions.manage.named" = "Управлять разрешением «%@»";
+"reset.action.delete.named" = "Удалить «%@»";
+"permission.screenRecording" = "Запись экрана";
+"permission.contacts" = "Контакты";
+"permission.screenRecording.why" = "Позволяет выбранному телефону просматривать экран этого Mac.";
+"permission.contacts.why" = "Позволяет искать сохранённые на Mac контакты в окне «Звонки».";
+"permission.screenRecording.without" = "Телефоны не смогут просматривать экран этого Mac.";
+"permission.contacts.without" = "По-прежнему можно набрать номер или использовать контакты телефона.";
+"setup.feature.away.service" = "Подключение через интернет доступно при настроенной службе Continoid. Локальная сеть и частные сети работают независимо.";
+"setup.bundle.away.service" = "Используйте настроенную службу Continoid за пределами локальной сети.";
+"setup.pair.other" = "Сопряжение через Tailscale";
+"setup.done.pending.title" = "Настройки сохранены";
+"setup.done.pending.pair" = "Сопрягите Android-телефон, чтобы отправлять буфер обмена и пользоваться функциями телефона.";
+"setup.done.panel" = "Кнопка «Начать» откроет Continoid из строки меню Mac.";
+"setup.done.permissions" = "Нужны разрешения для %@. Откройте «Настройки → Конфиденциальность → Разрешения».";
+"setup.intro.remove" = "Убрать «%@» из настройки";
+"setup.done.settings" = "Кнопка «Начать» откроет настройки Continoid. Значок в строке меню скрыт.";

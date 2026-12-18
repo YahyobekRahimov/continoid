@@ -156,7 +156,7 @@ the tables at the end of this page are generated from it with
 
 <!-- BEGIN GENERATED: protocol/tools/contract.py --write -->
 
-Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature keys 6 core, 28 extension, 23 draft; message kinds 30 core, 130 extension, 57 draft.
+Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature keys 6 core, 28 extension, 24 draft; message kinds 30 core, 130 extension, 58 draft.
 
 ### Feature keys
 
@@ -219,6 +219,7 @@ Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature
 | `phone_media_draft1` | edition-draft | draft | no | false |
 | `notifications_snapshot_draft1` | edition-draft | draft | no | false |
 | `diagnostics_draft1` | edition-draft | draft | no | false |
+| `device_name_draft1` | edition-draft | draft | no | false |
 
 ### Envelope fields
 
@@ -245,7 +246,7 @@ Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature
 
 ### Messages
 
-217 kinds. Envelope fields ending in `?` are optional. "Replay" is `messageId` (the shared 256-entry window), `sequence` (a per-feature or per-session high-water mark) or none.
+218 kinds. Envelope fields ending in `?` are optional. "Replay" is `messageId` (the shared 256-entry window), `sequence` (a per-feature or per-session high-water mark) or none.
 
 #### `pairing.*`
 
@@ -2529,6 +2530,7 @@ Answers phone.quiet_set. Updated state and timer remaining times follow in phone
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `device.lock` | edition-draft | draft | mac-to-phone | device_lock_draft1 | yes | messageId | 256 B | sessionId, messageId, nonce, ciphertext | android, macos |
 | `device.lock.ack` | edition-draft | draft | phone-to-mac | device_lock_draft1 | yes | messageId | 256 B | sessionId, messageId, nonce, ciphertext | android, macos |
+| `device.name` | edition-draft | draft | either | device_name_draft1 | yes | messageId | 512 B | sessionId, messageId, nonce, ciphertext | android, macos |
 
 `device.lock`
 
@@ -2545,5 +2547,12 @@ The panel's Lock quick action. Dropped from agent sessions, and the phone answer
 - `reason`: empty when locked; otherwise permission | unsupported | failed (an unknown or missing reason reads as failed)
 
 messageId is the device.lock request's ID; the Mac ignores an ack that does not match its pending request. permission means the phone's Continoid control (accessibility) is off; unsupported means Android 8 or earlier.
+
+`device.name`
+
+- `version`: integer, 1
+- `deviceName`: string, 1 to 64 characters
+
+Sent once after features.update negotiates device_name_draft1 and whenever the local device name changes. Drops malformed or undecryptable payloads and keeps the session. Updates the active session and persisted trusted device name.
 
 <!-- END GENERATED -->

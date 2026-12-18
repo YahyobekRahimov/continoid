@@ -1259,7 +1259,20 @@ final class SettingsSyncController: ObservableObject {
     /// Choose what syncs: an unchecked setting stays on this Mac.
     func setSyncs(_ key: SyncKey, _ syncs: Bool) {
         guard syncs == excluded.contains(key) else { return }
-        if syncs { excluded.remove(key) } else { excluded.insert(key) }
+        var next = excluded
+        if syncs { next.remove(key) } else { next.insert(key) }
+        applyExcluded(next)
+    }
+
+    /// Apply the chooser in one save and preserve exclusions for keys this device only relays.
+    func setSyncSelection(_ selected: Set<SyncKey>) {
+        let listed = Set(SyncKey.listedOnMac)
+        applyExcluded(excluded.subtracting(listed).union(listed.subtracting(selected)))
+    }
+
+    private func applyExcluded(_ next: Set<SyncKey>) {
+        guard next != excluded else { return }
+        excluded = next
         defaults.set(excluded.sorted().map(\.rawValue), forKey: Self.excludedKey)
         engine.excluded = excluded
         changed()

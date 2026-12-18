@@ -38,6 +38,7 @@ struct TransfersWindowState: Equatable {
 struct TransfersWindowActions {
     /// Send Files…: the open panel, then the device picker when more than one device is connected.
     var chooseFiles: () -> Void = {}
+    var openDevices: () -> Void = {}
     var send: ([URL], String) -> Void = { _, _ in }
     var cancel: (String) -> Void = { _ in }
     var retry: (TransferItem) -> Void = { _ in }
@@ -77,7 +78,8 @@ struct TransfersWindowView: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             VStack(spacing: 0) {
-                TransfersHeader(canSend: !state.connected.isEmpty, query: $filter.query, compact: width < 640, choose: actions.chooseFiles)
+                TransfersHeader(canSend: !state.connected.isEmpty, query: $filter.query, compact: width < 640,
+                                choose: state.connected.isEmpty ? actions.openDevices : actions.chooseFiles)
                 if !state.items.isEmpty { filters(width: width) }
                 if state.hasLive {
                     // A short window keeps one detailed row, so the history still shows.
@@ -98,10 +100,27 @@ struct TransfersWindowView: View {
         }
         .macWindowBackdrop(.underWindowBackground)
         .overlay { if dropTargeted { dropHighlight.transition(.opacity) } }
-        .overlay { overlays }
+        .sheet(isPresented: Binding(get: { pendingSend != nil }, set: { if !$0 { pendingSend = nil } })) {
+            if let urls = pendingSend {
+                TransfersDevicePicker(devices: state.connected, routes: state.routes,
+                                      pick: { id in pendingSend = nil; actions.send(urls, id) },
+                                      cancel: { pendingSend = nil })
+                .padding(20)
+                .frame(width: 360)
+            }
+        }
+        .alert(L10n.text("history.clear.title", fallback: "Clear transfer history?"), isPresented: $confirmClear) {
+            Button(L10n.text("history.clear", fallback: "Clear History"), role: .destructive) {
+                confirmClear = false
+                actions.clear()
+            }
+            Button(L10n.text("action.cancel", fallback: "Cancel"), role: .cancel) {
+                confirmClear = false
+            }
+        } message: {
+            Text(L10n.text("history.clear.body", fallback: "Files stay where they are; only this list is cleared."))
+        }
         .animation(BrandMotion.animation(BrandMotion.effects, reduce: reduce), value: dropTargeted)
-        .animation(BrandMotion.animation(BrandMotion.pop, reduce: reduce), value: pendingSend != nil)
-        .animation(BrandMotion.animation(BrandMotion.pop, reduce: reduce), value: confirmClear)
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
             guard !state.connected.isEmpty else { return false }
             TransfersDrop.urls(from: providers) { urls in
@@ -256,22 +275,6 @@ struct TransfersWindowView: View {
             .padding(10)
             .allowsHitTesting(false)
     }
-
-    @ViewBuilder private var overlays: some View {
-        if let urls = pendingSend {
-            TransfersDialog(dismiss: { pendingSend = nil }) {
-                TransfersDevicePicker(devices: state.connected, routes: state.routes,
-                                      pick: { id in pendingSend = nil; actions.send(urls, id) },
-                                      cancel: { pendingSend = nil })
-            }
-            .transition(.opacity)
-        } else if confirmClear {
-            TransfersDialog(dismiss: { confirmClear = false }) {
-                TransfersClearConfirm(clear: { confirmClear = false; actions.clear() }, cancel: { confirmClear = false })
-            }
-            .transition(.opacity)
-        }
-    }
 }
 
 // MARK: - History
@@ -399,6 +402,11 @@ private struct TransfersHeader: View {
     @Environment(\.snapshotRendering) private var snapshot
     @Environment(\.brandReduceMotion) private var reduce
 
+    private var sendTitle: String {
+        canSend ? L10n.text("transfers.window.send", fallback: "Send Files…")
+            : L10n.text("devices.openSettings", fallback: "Open Device Settings")
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             // The window's own close, minimise and zoom buttons sit here (TransfersNSWindow places them).
@@ -460,8 +468,8 @@ private struct TransfersHeader: View {
     private var send: some View {
         Button(action: choose) {
             HStack(spacing: 7) {
-                Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
-                Text(L10n.text("transfers.window.send", fallback: "Send Files…")).font(BrandFont.body(13, .semibold))
+                Image(systemName: canSend ? "arrow.up.right" : "laptopcomputer.and.iphone").font(.system(size: 12, weight: .semibold))
+                Text(sendTitle).font(BrandFont.body(13, .semibold))
             }
             .foregroundStyle(c.onpri)
             .padding(.horizontal, 13)
@@ -470,10 +478,6 @@ private struct TransfersHeader: View {
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(TransfersPressStyle())
-        .disabled(!canSend)
-        .opacity(canSend ? 1 : 0.45)
-        .help(canSend ? "" : L10n.text("transfers.window.noDevice", fallback: "Connect a device to send files"))
-        .keyboardShortcut("o", modifiers: .command)
     }
 }
 
@@ -1199,26 +1203,6 @@ private struct TransfersScroll<Content: View>: View {
     }
 }
 
-private struct TransfersDialog<Content: View>: View {
-    let dismiss: () -> Void
-    @ViewBuilder let content: Content
-    @Environment(\.brand) private var c
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(c.isDark ? 0.45 : 0.22)
-                .onTapGesture(perform: dismiss)
-            content
-                .padding(18)
-                .frame(width: 360, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(c.s1)
-                    .shadow(color: .black.opacity(c.isDark ? 0.5 : 0.18), radius: 24, y: 12))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(c.panelBorder, lineWidth: 1))
-                .transition(.scale(scale: 0.96).combined(with: .opacity))
-        }
-    }
-}
-
 private struct TransfersDevicePicker: View {
     let devices: [TransferDevice]
     let routes: [String: TransferRouteChip]
@@ -1271,32 +1255,7 @@ private struct TransfersDevicePicker: View {
     }
 }
 
-private struct TransfersClearConfirm: View {
-    let clear: () -> Void
-    let cancel: () -> Void
-    @Environment(\.brand) private var c
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.text("history.clear.title", fallback: "Clear transfer history?"))
-                .font(BrandFont.heading(16))
-                .foregroundStyle(c.on)
-            Text(L10n.text("history.clear.body", fallback: "Files stay where they are; only this list is cleared."))
-                .font(BrandFont.body(13))
-                .foregroundStyle(c.on2)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Spacer()
-                Button(L10n.text("action.cancel", fallback: "Cancel"), action: cancel)
-                    .buttonStyle(PillButtonStyle(kind: .neutral, height: 30))
-                    .keyboardShortcut(.cancelAction)
-                Button(L10n.text("history.clear", fallback: "Clear History"), action: clear)
-                    .buttonStyle(PillButtonStyle(kind: .danger, height: 30))
-            }
-            .padding(.top, 4)
-        }
-    }
-}
 
 // MARK: - Thumbnails and drops
 

@@ -99,8 +99,10 @@ fun deviceRings(
             peer != null -> RingState.NEARBY
             else -> RingState.OFFLINE
         }
-        val route = connections.firstOrNull { it.deviceId == device.id }?.state?.connectRoute
-        DeviceRing(device.id, device.id, device.name, ringState, trusted = true, platform = device.platform ?: peer?.platformHint, peer = peer, reconnect = retry, route = route)
+        val connection = connections.firstOrNull { it.deviceId == device.id }
+        val route = connection?.state?.connectRoute
+        val name = connection?.peerName?.takeIf(String::isNotBlank) ?: device.name
+        DeviceRing(device.id, device.id, name, ringState, trusted = true, platform = device.platform ?: peer?.platformHint, peer = peer, reconnect = retry, route = route)
     }.toMutableList()
     connections.filter { it.deviceId !in trustedIds }.forEach { connected ->
         val peer = peers.firstOrNull { it.deviceIdHint == connected.deviceId }

@@ -397,31 +397,46 @@ struct DeviceRingView: View {
 
 // MARK: - Controls
 
-/// The design's switch: 52 by 32 track, thumb grows when on. Drawn in SwiftUI.
+/// The toggle switch: native macOS NSSwitch in the live app, pure SwiftUI track for ImageRenderer snapshots.
 struct BrandSwitchStyle: ToggleStyle {
     var scale: CGFloat = 0.75
     @Environment(\.brand) private var c
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.brandReduceMotion) private var reduce
+    @Environment(\.snapshotRendering) private var snapshot
 
     func makeBody(configuration: Configuration) -> some View {
-        let toggle = {
-            guard isEnabled else { return }
-            withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { configuration.isOn.toggle() }
-        }
-        // A button, not a tap gesture: Tab reaches it with Keyboard navigation on and Space turns it on or off.
-        return Button(action: toggle) {
+        if !snapshot {
             HStack(spacing: 12) {
                 configuration.label
                     .frame(maxWidth: .infinity, alignment: .leading)
-                track(isOn: configuration.isOn)
+                Toggle(isOn: configuration.$isOn) { EmptyView() }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(scale <= 0.65 ? .mini : .small)
+                    .accessibilityValue(configuration.isOn ? L10n.text("action.on", fallback: "On") : L10n.text("action.off", fallback: "Off"))
             }
-            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .switchAccessibility(isOn: configuration.isOn)
+        } else {
+            let toggle = {
+                guard isEnabled else { return }
+                withAnimation(BrandMotion.animation(BrandMotion.small, reduce: reduce)) { configuration.isOn.toggle() }
+            }
+            // A button, not a tap gesture: Tab reaches it with Keyboard navigation on and Space turns it on or off.
+            Button(action: toggle) {
+                HStack(spacing: 12) {
+                    configuration.label
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    track(isOn: configuration.isOn)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(isEnabled ? 1 : 0.45)
+            .accessibilityElement(children: .combine)
+            .switchAccessibility(isOn: configuration.isOn)
         }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.45)
-        .accessibilityElement(children: .combine)
-        .switchAccessibility(isOn: configuration.isOn)
     }
 
     private func track(isOn: Bool) -> some View {
@@ -463,37 +478,91 @@ private struct SwitchAccessibility: ViewModifier {
 }
 
 enum PillKind {
-    case gradient, tonal, outline, neutral, danger, good
+    case gradient, tonal, accent, outline, neutral, danger, good
 }
 
-/// Buttons from the design: gradient (the one main action), tonal, outline.
-struct PillButtonStyle: ButtonStyle {
+/// Buttons: native macOS push buttons in the live app, pure SwiftUI pills for ImageRenderer snapshots.
+struct PillButtonStyle: PrimitiveButtonStyle {
     var kind: PillKind = .tonal
     var height: CGFloat = 32
+    var horizontalPadding: CGFloat = 14
     @Environment(\.brand) private var c
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.brandReduceMotion) private var reduce
+    @Environment(\.snapshotRendering) private var snapshot
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(BrandFont.body(13, .semibold))
-            .lineLimit(1)
-            .foregroundStyle(foreground)
-            .padding(.horizontal, 14)
-            .frame(height: height)
-            .background(background)
-            .overlay(Capsule().strokeBorder(kind == .outline ? c.ol : Color.clear, lineWidth: 1))
-            .clipShape(Capsule())
-            .contentShape(Capsule())
-            .scaleEffect(configuration.isPressed && !reduce ? BrandMotion.pressScale : 1)
-            .opacity(isEnabled ? (configuration.isPressed && reduce ? 0.8 : 1) : 0.45)
-            .animation(reduce ? nil : BrandMotion.small, value: configuration.isPressed)
+        if snapshot {
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label
+                    .font(BrandFont.body(13, .semibold))
+                    .lineLimit(1)
+                    .foregroundStyle(foreground)
+                    .padding(.horizontal, horizontalPadding)
+                    .frame(height: height)
+                    .background(background)
+                    .overlay(Capsule().strokeBorder(kind == .outline ? c.ol : Color.clear, lineWidth: 1))
+                    .clipShape(Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .opacity(isEnabled ? 1 : 0.45)
+        } else {
+            nativeButton(configuration)
+        }
+    }
+
+    @ViewBuilder
+    private func nativeButton(_ configuration: Configuration) -> some View {
+        let size: ControlSize = height <= 25 ? .small : (height >= 34 ? .large : .regular)
+        switch kind {
+        case .gradient:
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.lineLimit(1)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(size)
+        case .tonal:
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(size)
+        case .accent:
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.lineLimit(1)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color.accentColor)
+            .controlSize(size)
+        case .outline, .neutral:
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(size)
+        case .danger:
+            Button(role: .destructive, action: configuration.trigger) {
+                configuration.label.lineLimit(1)
+            }
+            .buttonStyle(.bordered)
+            .tint(.red)
+            .controlSize(size)
+        case .good:
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.lineLimit(1)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+            .controlSize(size)
+        }
     }
 
     private var foreground: Color {
         switch kind {
         case .gradient: c.onpri
         case .tonal: c.tbi
+        case .accent: Color.white
         case .outline: c.on
         case .neutral: c.on
         case .danger: c.warn
@@ -505,6 +574,7 @@ struct PillButtonStyle: ButtonStyle {
         switch kind {
         case .gradient: c.pri
         case .tonal: c.tb
+        case .accent: Color.accentColor
         case .outline: Color.clear
         case .neutral: c.s3
         case .danger: c.warn.opacity(c.isDark ? 0.18 : 0.12)
@@ -844,17 +914,24 @@ struct MenuAnchorView: NSViewRepresentable {
 
 struct PopUpMenuButton<Label: View>: View {
     let items: () -> [PopUpMenuItem]
+    var bordered: Bool = false
     @ViewBuilder let label: Label
     @State private var anchor = MenuAnchor()
     @Environment(\.snapshotRendering) private var snapshot
 
     var body: some View {
-        Button {
+        let button = Button {
             PopUpMenuPresenter.show(items(), from: anchor.view)
         } label: {
             label
         }
-        .buttonStyle(.plain)
+        Group {
+            if bordered && !snapshot {
+                button.buttonStyle(.bordered)
+            } else {
+                button.buttonStyle(.plain)
+            }
+        }
         .background { if !snapshot { MenuAnchorView(anchor: anchor) } }
     }
 }

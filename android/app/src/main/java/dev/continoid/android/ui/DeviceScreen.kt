@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -263,6 +265,7 @@ internal fun DeviceMenu(ring: DeviceRing, connected: Boolean, connect: () -> Uni
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DeviceHeader(state: DeviceState) {
     val colors = ContinoidTheme.colors
@@ -280,7 +283,11 @@ private fun DeviceHeader(state: DeviceState) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(
+                Modifier.padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 RoutePill(state.ring.state, ringStatusLabel(state.ring), state.ring.route)
                 state.battery?.let { battery ->
                     val description = stringResource(
@@ -324,7 +331,8 @@ private fun QuickActionGroup(state: DeviceState, actions: DeviceActions) {
         if (state.ringing) add(Action(R.string.action_stop, ContinoidIcons.Close, actions.stopFind))
         else if (ContinoidFeature.FIND_DEVICE in state.available) add(Action(R.string.action_find, ContinoidIcons.MyLocation, actions.find))
     }
-    val lines = sharing.chunked(if (largeText()) 1 else 3) + listOfNotNull(locating.takeIf { it.isNotEmpty() })
+    val large = largeText()
+    val lines = sharing.chunked(if (large) 1 else 3) + locating.chunked(if (large) 1 else 2)
     if (lines.isEmpty()) return
     SectionLabel(stringResource(R.string.device_actions), Modifier.padding(top = 16.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

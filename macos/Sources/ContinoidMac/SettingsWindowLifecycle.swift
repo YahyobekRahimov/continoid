@@ -29,7 +29,8 @@ final class SettingsWindow: ContinoidChromeWindow {
                                                content: content,
                                                title: title,
                                                size: size,
-                                               styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView])
+                                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView])
+        window.minSize = NSSize(width: 700, height: 500)
         window.titlebarHeaderHeight = 52
         window.isReleasedWhenClosed = false
         window.hidesOnDeactivate = false

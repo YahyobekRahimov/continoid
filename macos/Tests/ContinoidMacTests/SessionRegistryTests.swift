@@ -400,4 +400,20 @@ final class SessionRegistryTests: XCTestCase {
         XCTAssertEqual(registry.state(for: phoneZ)?.remotePhoneQuiet, .waiting)
         XCTAssertNil(registry.state(for: phoneZ)?.quietState)
     }
+
+    func testUpdatePeerNameUpdatesConnectionsAndResetsSupportOnReplacement() {
+        let registry = SessionRegistry<FakeSession>(localDeviceID: macID)
+        let first = FakeSession("OnePlus 11")
+        _ = connect(registry, first, phoneA, local: false)
+        registry.update(phoneA) { $0.remoteDeviceName = true }
+        XCTAssertTrue(registry.updatePeerName(phoneA, name: "Pixel 10"))
+        XCTAssertFalse(registry.updatePeerName(phoneA, name: "Pixel 10"))
+        XCTAssertEqual(registry.connections.map(\.name), ["Pixel 10"])
+
+        let replacement = FakeSession("OnePlus 11 (reconnect)")
+        registry.addPending(replacement, initiatedLocally: false)
+        XCTAssertEqual(registry.authenticate(replacement, deviceID: phoneA, peerName: "Pixel 10", isStale: { _ in true }),
+                       .accepted(replaced: first))
+        XCTAssertEqual(registry.state(for: phoneA)?.remoteDeviceName, false)
+    }
 }

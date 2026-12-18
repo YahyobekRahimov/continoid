@@ -922,14 +922,22 @@ private fun ContinoidApp(
      */
     fun showSection(section: SettingsSection, push: Boolean = true) {
         val route = settingsRoute(section)
-        section.anchorRes?.let { searchHost.open(route.key, context.getString(it), scope = section.card.key) }
+        section.anchorRes?.let { anchor ->
+            if (section == SettingsSection.CODES) {
+                searchHost.open(
+                    route.key, context.getString(anchor), scope = section.card.key,
+                    fallback = context.getString(R.string.settings_forwarding_title),
+                    fallbackScope = SettingsSection.NOTIFICATIONS.card.key,
+                )
+            } else searchHost.open(route.key, context.getString(anchor), scope = section.card.key)
+        }
         if (push) stack.push(route) else stack.openSettings(route)
     }
 
     /** Opens the card that holds a device's choice, at that device's chip (from the device page). */
     fun showDeviceChoice(choice: dev.continoid.android.ui.DeviceChoice, deviceId: String) {
         val route = settingsRoute(choice.card.group)
-        searchHost.open(route.key, context.getString(choice.titleRes), scope = deviceId, expand = choice.card.key.takeIf { choice.more })
+        searchHost.open(route.key, context.getString(choice.titleRes), scope = deviceId, expand = choice.card.key)
         stack.push(route)
     }
 

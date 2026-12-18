@@ -62,6 +62,8 @@ sealed interface SetupEvent {
     data object Skip : SetupEvent
     /** Quick path: finish now. The summary: done. */
     data object Finish : SetupEvent
+    /** Finish the combined quick permissions page, recording the current permission state. */
+    data object FinishQuickPermissions : SetupEvent
     /** A quick step's permission was granted, or a Mac was paired. */
     data class StepDone(val step: QuickStep) : SetupEvent
     /**
@@ -114,9 +116,9 @@ data class SetupState(
 ) {
     val finished: Boolean get() = screen is SetupScreen.Done
 
-    /** "2 of 3" on a quick step; null elsewhere (questions count the steps left instead). */
+    /** Pairing and permissions are the two quick setup pages. */
     val position: Pair<Int, Int>?
-        get() = (screen as? SetupScreen.Quick)?.let { (it.step.ordinal + 1) to QuickStep.entries.size }
+        get() = (screen as? SetupScreen.Quick)?.let { (if (it.step == QuickStep.PAIR) 1 else 2) to 2 }
 
     val skipped: Set<QuickStep> get() = outcomes.filterValues { it == StepOutcome.SKIPPED }.keys
 
@@ -233,6 +235,15 @@ object SetupFlow {
                 SetupScreen.Summary -> state.copy(screen = SetupScreen.Done(SetupPath.ADVANCED))
                 else -> state
             }
+            SetupEvent.FinishQuickPermissions -> if (screen is SetupScreen.Quick && screen.step != QuickStep.PAIR) {
+                state.copy(
+                    screen = SetupScreen.Done(SetupPath.QUICK),
+                    outcomes = state.outcomes + mapOf(
+                        QuickStep.NOTIFICATION_ACCESS to if (PermissionKind.NOTIFICATION_ACCESS in facts.granted) StepOutcome.DONE else StepOutcome.SKIPPED,
+                        QuickStep.BATTERY to if (PermissionKind.BATTERY in facts.granted) StepOutcome.DONE else StepOutcome.SKIPPED,
+                    ),
+                )
+            } else state
             is SetupEvent.StepDone -> state.copy(outcomes = state.outcomes + (event.step to StepOutcome.DONE))
             SetupEvent.Back -> back(state)
             is SetupEvent.StartQuestions -> if (screen == SetupScreen.Intro) advance(started(state, event.chosen), facts) else state
@@ -293,8 +304,7 @@ object SetupFlow {
     private fun back(state: SetupState): SetupState = when (val screen = state.screen) {
         SetupScreen.Welcome -> state
         is SetupScreen.Quick -> {
-            val previous = QuickStep.entries.getOrNull(screen.step.ordinal - 1)
-            state.copy(screen = previous?.let(SetupScreen::Quick) ?: SetupScreen.Welcome)
+            state.copy(screen = if (screen.step == QuickStep.PAIR) SetupScreen.Welcome else SetupScreen.Quick(QuickStep.PAIR))
         }
         SetupScreen.Intro -> if (state.entry == SetupScreen.Intro) state else state.copy(screen = SetupScreen.Welcome)
         is SetupScreen.Question, SetupScreen.Switches, SetupScreen.Permissions, SetupScreen.Summary -> {
@@ -302,7 +312,7 @@ object SetupFlow {
             state.copy(screen = trail.lastOrNull() ?: SetupScreen.Intro, trail = trail)
         }
         is SetupScreen.Done -> when (screen.path) {
-            SetupPath.QUICK -> state.copy(screen = SetupScreen.Quick(QuickStep.entries.last()))
+            SetupPath.QUICK -> state.copy(screen = SetupScreen.Quick(QuickStep.NOTIFICATION_ACCESS))
             SetupPath.ADVANCED -> state.copy(screen = SetupScreen.Summary)
         }
     }

@@ -4,7 +4,7 @@ import SwiftUI
 
 // The Tray window (Files 2.0): a small floating shelf. Drop files, folders, images, text and links on it,
 // see them with thumbnails and a total size, remove what you do not want, pick the device and the
-// optimisation chip, then Send. After sending the Tray clears, with an Undo that puts the items back.
+// optimisation chip, then Send. Only accepted items leave the Tray.
 
 struct TrayViewState {
     var items: [TrayItem] = []
@@ -13,14 +13,15 @@ struct TrayViewState {
     var optimization: SendOptimization?
     var defaults = SendOptimization.default
     var saving: Double?
-    /// "Sent 4 items to OnePlus 11", with Undo, for a few seconds after a send.
     var banner: String?
+    var bannerAction: String?
+    var preparing = false
     var dropTargeted = false
     var status: String?
     var freeSpace: FreeSpaceGate = .send
 
     var totalBytes: Int64 { items.reduce(0) { $0 + $1.size } }
-    var canSend: Bool { targetID != nil && !items.isEmpty && !freeSpace.refuses }
+    var canSend: Bool { targetID != nil && !items.isEmpty && !freeSpace.refuses && !preparing }
     /// Bytes that land as files on the phone (text and links go to the clipboard), optimised when known.
     var neededBytes: Int64 {
         SendSizing.needed(original: items.filter { $0.kind != .text && $0.kind != .link }.reduce(0) { $0 + $1.size },
@@ -34,6 +35,7 @@ struct TrayActions {
     var send: () -> Void = {}
     var undo: () -> Void = {}
     var clear: () -> Void = {}
+    var addFiles: () -> Void = {}
     var changeOptimization: (SendOptimization) -> Void = { _ in }
 }
 
@@ -57,6 +59,7 @@ struct TrayView: View {
                     VStack(spacing: 4) {
                         ForEach(state.items) { item in
                             TrayRow(item: item, thumbnail: thumbnail?(item), url: url?(item)) { actions.remove(item.id) }
+                                .disabled(state.preparing)
                         }
                     }
                     .padding(8)
@@ -70,8 +73,10 @@ struct TrayView: View {
                         .foregroundStyle(c.on)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    Button(L10n.text("drop.toast.undo", fallback: "Undo"), action: actions.undo)
-                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 24))
+                    if let action = state.bannerAction {
+                        Button(action, action: actions.undo)
+                            .buttonStyle(PillButtonStyle(kind: .tonal, height: 24))
+                    }
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 40)
@@ -108,9 +113,12 @@ struct TrayView: View {
                     .foregroundStyle(c.on2)
             }
             Spacer()
+            Button(L10n.text("tray.addFiles", fallback: "Add files…"), action: actions.addFiles)
+                .buttonStyle(PillButtonStyle(kind: .neutral, height: 24))
             if !state.items.isEmpty {
                 Button(L10n.text("tray.clear", fallback: "Clear"), action: actions.clear)
                     .buttonStyle(PillButtonStyle(kind: .neutral, height: 24))
+                    .disabled(state.preparing)
             }
         }
         .padding(.horizontal, 14)
@@ -245,6 +253,7 @@ final class TrayModel: ObservableObject {
     private let preferences = SendPreferences.shared
     private var subscriptions: [AnyCancellable] = []
     private var undoItems: [TrayItem] = []
+    private var queuedSends: [String: SendHandle] = [:]
     private let estimator = SendEstimator()
     private var override: SendOptimization?
     private var bannerWork: DispatchWorkItem?
@@ -316,8 +325,9 @@ final class TrayModel: ObservableObject {
             self?.override = options
             self?.refreshOptimization()
         }
+        actions.addFiles = { [weak self] in self?.addFiles() }
         actions.clear = { [weak self] in
-            guard let self else { return }
+            guard let self, !self.state.preparing else { return }
             self.showBanner(L10n.text("tray.cleared", fallback: "Tray cleared"), removed: self.store.clear())
         }
         return actions
@@ -328,61 +338,105 @@ final class TrayModel: ObservableObject {
         state.status = nil
     }
 
-    private func send() {
-        guard let target = state.targetID, !store.isEmpty, !state.freeSpace.refuses else { return }
-        let (urls, texts) = store.sendables(forSending: true)
-        let payloads: [DropPayload] = (urls.isEmpty ? [] : [.files(urls)]) + texts.map { DropPayload.text($0) }
-        guard let handle = SendDispatcher.send(payloads, to: target, pairing: pairing, optimization: state.optimization) else {
-            state.status = pairing.fileTransferStatus.map(StatusText.localized) ?? L10n.text("sendsheet.failed", fallback: "Could not send. Check the connection.")
-            return
-        }
-        preferences.rememberDevice(target)
-        let name = state.targets.first { $0.id == target }?.name ?? ""
-        let count = store.items.count
-        let removed = store.clear()
-        override = nil
-        showBanner(count == 1
-                   ? String(format: L10n.text("tray.sentOne", fallback: "Sent 1 item to %@"), name)
-                   : String(format: L10n.text("tray.sent", fallback: "Sent %d items to %@"), count, name), removed: removed)
-        _ = handle
+    func addFiles() {
+        let panel = NSOpenPanel()
+        panel.title = L10n.text("files.panel.title", fallback: "Send Files or Folders")
+        panel.prompt = L10n.text("sendsheet.add", fallback: "Add")
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        drop([.files(panel.urls)])
     }
 
-    private func showBanner(_ text: String, removed: [TrayItem]) {
-        undoItems = removed
-        state.banner = text
-        state.status = nil
-        bannerWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.state.banner = nil
-            self?.undoItems = []
-            self?.store.purge()
+    private func send() {
+        guard state.canSend, let target = state.targetID else { return }
+        let items = store.items
+        let name = state.targets.first { $0.id == target }?.name ?? ""
+        let options = state.optimization
+        state.preparing = true
+        state.status = L10n.text("tray.preparing", fallback: "Preparing items…")
+        Task {
+            var accepted: [String: SendHandle] = [:]
+            for item in items {
+                guard let payload = store.sendable(item, forSending: true),
+                      let handle = SendDispatcher.send([payload], to: target, pairing: pairing, optimization: options) else { continue }
+                let queued = await withCheckedContinuation { continuation in
+                    handle.whenQueued { continuation.resume(returning: $0) }
+                }
+                if queued { accepted[item.id] = handle }
+            }
+            finishSend(accepted, total: items.count, target: target, name: name)
         }
+    }
+
+    private func finishSend(_ accepted: [String: SendHandle], total: Int, target: String, name: String) {
+        state.preparing = false
+        if accepted.count < total {
+            state.status = L10n.text("tray.itemsKept", fallback: "Some items could not be queued and are still in the Tray.")
+        } else {
+            state.status = nil
+        }
+        guard !accepted.isEmpty else { return }
+        preferences.rememberDevice(target)
+        let removed = store.take(Set(accepted.keys))
+        override = nil
+        showBanner(L10n.plural("tray.queued", fallback: "%1$d items queued for %2$@", accepted.count, name), removed: removed,
+                   sends: accepted.filter { $0.value.canCancelFiles })
+    }
+
+    private func showBanner(_ text: String, removed: [TrayItem], sends: [String: SendHandle]? = nil) {
+        undoItems = removed
+        queuedSends = sends ?? [:]
+        state.banner = text
+        state.bannerAction = sends == nil
+            ? L10n.text("drop.toast.undo", fallback: "Undo")
+            : (queuedSends.isEmpty ? nil : L10n.text("tray.cancelQueued", fallback: "Cancel queued files"))
+        bannerWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.dismissBanner() }
         bannerWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: work)
     }
 
+    private func dismissBanner() {
+        state.banner = nil
+        state.bannerAction = nil
+        undoItems = []
+        queuedSends = [:]
+        store.purge()
+    }
+
     private func undo() {
         bannerWork?.cancel()
-        store.restore(undoItems)
-        undoItems = []
-        state.banner = nil
+        let restored = undoItems.filter { item in
+            if let send = queuedSends[item.id] { return send.cancel(in: pairing) }
+            return queuedSends.isEmpty
+        }
+        store.restore(restored)
+        if restored.isEmpty, !queuedSends.isEmpty {
+            state.status = L10n.text("tray.cancelTooLate", fallback: "These files are no longer queued or sending.")
+        }
+        dismissBanner()
     }
+
 }
 
 @MainActor
 enum TrayController {
     private static var window: TrayWindowController?
 
-    static func show(pairing: PairingCoordinator) {
+    static func show(pairing: PairingCoordinator, chooseFiles: Bool = false) {
         let controller = window ?? TrayWindowController(pairing: pairing)
         window = controller
         controller.show()
+        if chooseFiles { DispatchQueue.main.async { controller.addFiles() } }
     }
 }
 
 @MainActor
 final class TrayWindowController: NSWindowController {
     private let model: TrayModel
+
+    func addFiles() { model.addFiles() }
 
     init(pairing: PairingCoordinator) {
         model = TrayModel(pairing: pairing)

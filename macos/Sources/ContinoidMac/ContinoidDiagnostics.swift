@@ -121,3 +121,18 @@ final class ContinoidDiagnostics {
         }.prefix(64))
     }
 }
+
+
+/// Keeps the save operation open until the report is written or the user cancels.
+enum DiagnosticsFileExport {
+    static func save(_ data: Data, chooseLocation: () -> URL?, showError: (Error) -> Void) {
+        while let url = chooseLocation() {
+            do {
+                try data.write(to: url, options: .atomic)
+                return
+            } catch {
+                showError(error)
+            }
+        }
+    }
+}

@@ -51,7 +51,7 @@ enum SetupSetting: String, CaseIterable {
     // Media and actions
     case featureMedia, mediaPlayer, featureLinks, openLinksRightAway, featurePing, featureFindDevice, featureBattery
     case featureMacActions, macActionSwitches, macActionsGrant, macActionApps, macActionShortcuts, macActionsLog
-    case shortcutLink, shortcutPing
+    case shortcutLink
     // Remote control
     case featureRemoteInput, remoteGrant, accessibility, remoteLog
     // Phone screen (Remote control page)
@@ -185,7 +185,7 @@ enum SetupFeatures {
         SetupFeature(id: "battery", title: ContinoidFeature.battery.title, detail: ContinoidFeature.battery.subtitle,
                      on: [.on(.featureBattery)], off: [.off(.featureBattery)], main: .featureBattery, pane: .media),
         SetupFeature(id: "away", title: SettingsPane.away.title,
-                     detail: L10n.setup("setup.feature.away.detail", fallback: "Reach your devices from any network, with no VPN on the phone."),
+                     detail: L10n.setup("setup.feature.away.service", fallback: "Connect over the internet when a Continoid service is configured. Same Wi-Fi and private networks work independently."),
                      on: [.on(.connectAway)], off: [.off(.connectAway)], main: .connectAway, pane: .away),
     ]
 
@@ -438,7 +438,7 @@ enum SetupQuestions {
         .phoneLinks: .calls, .pauseForCalls: .calls, .shortcutCall: .calls,
         .receiveFolder: .files, .folderIncludeHidden: .files, .folderIncludeSystem: .files, .folderReceiveMode: .files,
         .folderConflict: .files, .tagReceivedFiles: .files, .cameraCopyToClipboard: .files, .sendOptionsDetail: .files, .menuBarDropMode: .files,
-        .macActionApps: .media, .macActionShortcuts: .media, .macActionsLog: .media, .shortcutLink: .media, .shortcutPing: .media,
+        .macActionApps: .media, .macActionShortcuts: .media, .macActionsLog: .media, .shortcutLink: .media,
         .remoteLog: .remoteControl,
         .showPreviews: .privacy, .loggingConnection: .privacy, .loggingDetail: .privacy,
         .updateChannel: .updates, .updatesAutomatic: .updates, .updatesAutoAll: .updates,
@@ -550,7 +550,9 @@ enum SetupTyped {
         var found: [(id: String, key: String)] = []
         var seen: Set<String> = []
         for rule in rules where available.contains(rule.id) && !seen.contains(rule.id) {
-            guard let hit = rule.stems.lazy.compactMap({ find(tokens, $0) }).first else { continue }
+            guard let hit = rule.stems.lazy.compactMap({ stem in
+                find(tokens, stem, excludingFileCopy: rule.id == "clipboard")
+            }).first else { continue }
             seen.insert(rule.id)
             let negated = rule.negatable && tokens[max(0, hit - 3)..<hit].contains { negations.contains($0) }
             let key = negated ? SetupAnswerKey.no : rule.answer
@@ -560,11 +562,17 @@ enum SetupTyped {
     }
 
     /// Where `stem` starts in `tokens`: each of its words must match, the last one as a prefix.
-    private static func find(_ tokens: [String], _ stem: String) -> Int? {
+    private static func find(_ tokens: [String], _ stem: String, excludingFileCopy: Bool = false) -> Int? {
         let parts = words(stem)
         guard !parts.isEmpty, parts.count <= tokens.count else { return nil }
         return (0...(tokens.count - parts.count)).first { start in
-            parts.indices.allSatisfy { index in
+            if excludingFileCopy, ["copy", "copi", "копир", "скопир"].contains(stem) {
+                let object = tokens.dropFirst(start + parts.count).prefix(3).first { !["a", "the", "my", "some", "all"].contains($0) }
+                if let object, ["file", "photo", "picture", "folder", "файл", "фото", "папк", "снимк"].contains(where: object.hasPrefix) {
+                    return false
+                }
+            }
+            return parts.indices.allSatisfy { index in
                 index == parts.count - 1 ? tokens[start + index].hasPrefix(parts[index]) : tokens[start + index] == parts[index]
             }
         }
@@ -605,7 +613,7 @@ enum SetupBundles {
                     detail: L10n.setup("setup.bundle.remote", fallback: "Your phone as a touchpad and slide clicker, and its screen on this Mac."),
                     answers: [("remote", SetupAnswerKey.pick), ("mac_actions", SetupAnswerKey.pick), ("screen", SetupAnswerKey.pick)]),
         SetupBundle(id: "away", pane: .away,
-                    detail: L10n.setup("setup.bundle.away", fallback: "Your devices stay connected when you leave home."),
+                    detail: L10n.setup("setup.bundle.away.service", fallback: "Use the configured Continoid service when away from your local network."),
                     answers: [("away", SetupAnswerKey.pick)]),
     ]
 

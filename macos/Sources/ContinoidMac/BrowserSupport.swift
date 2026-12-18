@@ -526,11 +526,11 @@ enum BrowserSupportText {
         switch display.problem {
         case .unavailable: return L10n.text("browser.support.unavailable", fallback: "Not available in this build")
         case .translocated: return L10n.text("browser.support.translocated", fallback: "Move Continoid to Applications, open it again, then install")
-        case .noBrowser: return L10n.text("browser.support.noBrowser", fallback: "No supported browser found. Install one, then choose Install again.")
+        case .noBrowser: return L10n.text("browser.support.noBrowser", fallback: "No supported browser found. Install one, then select Install Mac connector.")
         case .notListening: return L10n.text("browser.support.notListening", fallback: "Could not start. Quit and reopen Continoid.")
         case nil:
             guard display.enabled, !display.browsers.isEmpty else { return detail }
-            return String(format: L10n.text("browser.support.installed", fallback: "Installed for %@. Add the extension in each browser."),
+            return String(format: L10n.text("browser.support.connectorReady", fallback: "Mac connector ready for %@. Add the extension separately in each browser."),
                           ListFormatter.localizedString(byJoining: display.browsers))
         }
     }
