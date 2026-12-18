@@ -13,16 +13,14 @@ cask "continoid" do
   end
 
   auto_updates true
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Continoid.app"
 
-  postflight do
+  postflight_steps do
     # Builds are ad-hoc signed without an Apple Developer ID certificate.
     # Remove the download quarantine attribute so Gatekeeper allows first launch.
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Continoid.app"],
-                   sudo: false
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Continoid.app"]
   end
 
   zap trash: [
