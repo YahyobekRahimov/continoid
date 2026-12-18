@@ -6,7 +6,7 @@ Continoid connects an Android phone and a Mac locally first: sync your clipboard
 
 - **macOS (Homebrew):**
   ```sh
-  brew install --cask continoid/tap/continoid
+  brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid
   ```
 - **macOS (DMG):** Download `Continoid-<version>-macOS.dmg`, drag `Continoid.app` to Applications, and allow it once in **System Settings → Privacy & Security** if Gatekeeper prompts.
 - **Android (APK):** Download `Continoid-<version>-Android.apk` and open it to install.

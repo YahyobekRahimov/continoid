@@ -17,7 +17,7 @@ Both apps are on the
 `continoid/continoid`. Each release has an Android APK, a Mac DMG and ZIP, and a
 `SHA256SUMS` file.
 
-Quick ways in: on a Mac, `brew install --cask continoid/tap/continoid`; on Android,
+Quick ways in: on a Mac, `brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid`; on Android,
 [Obtainium](#android-with-obtainium) keeps the app updated from the same releases. The steps below
 use the files directly.
 
@@ -39,8 +39,7 @@ Continoid supports Android 8.0 and later.
 
 [Obtainium](https://obtainium.imranr.dev) installs and updates apps straight from GitHub releases.
 With it installed, open one of these links on the phone. It adds Continoid with the right release
-filter for the channel, and Android still shows its own confirmation for every install. There is no
-Stable release yet, so use Beta for now.
+filter for the channel, and Android still shows its own confirmation for every install.
 
 <!-- obtainium:start markdown -->
 [Stable](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.continoid.app%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fcontinoid%252Fcontinoid%2522%252C%2522author%2522%253A%2522Continoid%2522%252C%2522name%2522%253A%2522Continoid%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%257D%2522%257D) | [Beta](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.continoid.app%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fcontinoid%252Fcontinoid%2522%252C%2522author%2522%253A%2522Continoid%2522%252C%2522name%2522%253A%2522Continoid%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255B0-9%255D%252B%255B.%255D%255B0-9%255D%252B%255B.%255D%255B0-9%255D%252B%28-rev%255B.%255D%255B0-9%255D%252B%29%253F%28-beta%255B.%255D%255B0-9%255D%252B%29%253F%2524%255C%2522%257D%2522%257D)
@@ -54,14 +53,16 @@ Stable follows releases not marked "Pre-release". Beta follows Stable and Beta r
 With Homebrew:
 
 ```sh
+brew tap continoid/tap
+brew trust --cask continoid/tap/continoid
 brew install --cask continoid/tap/continoid
 ```
 
 The cask comes from [continoid/homebrew-tap](https://github.com/continoid/homebrew-tap).
 It installs the newest Stable release (or prerelease if configured) and removes the download
-quarantine flag from the app, because the app is ad-hoc signed without an Apple Developer ID certificate. Homebrew 6 and
-later asks you to trust a third-party tap; naming the full cask as above trusts just that cask. If macOS
-still blocks first launch, allow it in System Settings > Privacy & Security or pass `--no-quarantine`. The
+quarantine flag from the app, because the app is ad-hoc signed without an Apple Developer ID certificate. Homebrew 7 and
+later requires explicitly tapping and trusting a third-party cask; the commands above trust only
+Continoid's cask. If macOS still blocks first launch, allow it in System Settings > Privacy & Security or pass `--no-quarantine`. The
 app updates itself afterwards when self-updates are enabled; `brew uninstall --cask --zap
 continoid` removes the app and its data.
 

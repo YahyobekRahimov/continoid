@@ -8,9 +8,9 @@ Requires macOS 13 or later and Android 8 or later.
 
 - **Mac (Homebrew):**
   ```sh
-  brew install --cask continoid/tap/continoid
+  brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid
   ```
-  Continoid is ad-hoc signed without an Apple Developer ID certificate; the Homebrew cask removes the download quarantine attribute automatically.
+  Homebrew 7 requires explicitly tapping and trusting third-party casks; this trusts only Continoid's cask. Continoid is ad-hoc signed without an Apple Developer ID certificate; the Homebrew cask removes the download quarantine attribute automatically.
 - **Mac (DMG):** download `Continoid-<version>-macOS.dmg` from [Releases](https://github.com/continoid/continoid/releases), drag `Continoid.app` to Applications, and allow it once in **System Settings → Privacy & Security** if Gatekeeper prompts.
 - **Android (APK):** download `Continoid-<version>-Android.apk` from [Releases](https://github.com/continoid/continoid/releases) and open it, or add the repo to [Obtainium](docs/user-guide.md#android-with-obtainium).
 - **Browser extension:** see [browser extensions](docs/browser-extensions.md) for Chrome, Edge, Firefox, Brave, and Arc support.

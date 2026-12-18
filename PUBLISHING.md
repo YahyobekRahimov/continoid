@@ -19,8 +19,10 @@ Homebrew requires taps to live in their own repository named `homebrew-<name>`. 
 Users can then install with:
 
 ```bash
-brew install --cask continoid/tap/continoid
+brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid
 ```
+
+Homebrew 7 requires explicitly tapping and trusting third-party casks.
 
 ## 3. Configure GitHub Actions secrets in `continoid/continoid`
 
