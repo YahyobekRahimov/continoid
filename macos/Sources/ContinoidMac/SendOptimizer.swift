@@ -79,7 +79,8 @@ enum SendOptimizer {
 
     private static func isImage(_ type: UTType) -> Bool {
         switch type.identifier {
-        case "public.jpeg", "public.png", "public.heic", "public.heif", "public.tiff", "com.microsoft.bmp": true
+        case UTType.jpeg.identifier, UTType.png.identifier, UTType.heic.identifier, UTType.heif.identifier,
+             UTType.tiff.identifier, UTType.bmp.identifier: true
         default: type.conforms(to: .image)
         }
     }

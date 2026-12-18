@@ -80,10 +80,11 @@ final class MacScreenGrants {
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             version = try container.decode(Int.self, forKey: .version)
-            // Files written before unattended access contain no explicit choice. Invalid values also read as off.
+            // Legacy files predate the switch and used the enabled default. New installations start off.
+            // An explicit but invalid value also reads as off.
             unattended = container.contains(.unattended)
                 ? (try? container.decode(Bool.self, forKey: .unattended)) ?? false
-                : MacScreenGrants.unattendedDefault
+                : true
             grants = try container.decodeIfPresent([String: StoredGrant].self, forKey: .grants) ?? [:]
         }
     }
@@ -166,7 +167,7 @@ final class MacScreenGrants {
         do {
             try PairingFile.prepareDirectory(directory)
             PairingFile.removeStaleTemporaryFiles(in: directory, for: Self.fileName)
-            // No file yet: the defaults (Unattended access on, no choices).
+            // No file yet: the defaults (Unattended access off, no choices).
             guard let data = try PairingFile.readIfPresent(fileURL) else { return }
             raw = data
             let file = try JSONDecoder().decode(StoredFile.self, from: data)

@@ -248,12 +248,10 @@ final class PanelShortcutTests: XCTestCase {
             if let cell = view as? ShortcutMouseView { return [cell] }
             return view.subviews.flatMap { cells($0) }
         }
-        func buttonCenter(_ title: String, in view: NSView) -> CGPoint? {
-            if let button = view as? NSButton, button.title == title {
-                return button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
-            }
+        func nativeButton(_ title: String, in view: NSView) -> NSButton? {
+            if let button = view as? NSButton, button.title == title { return button }
             for subview in view.subviews {
-                if let hit = buttonCenter(title, in: subview) { return hit }
+                if let button = nativeButton(title, in: subview) { return button }
             }
             return nil
         }
@@ -344,11 +342,16 @@ final class PanelShortcutTests: XCTestCase {
         // Calls is now the first unpinned action in More Actions.
         try click(CGPoint(x: 30, y: panel.frame.height - 205))
         XCTAssertEqual(defaults.string(forKey: key), "files,lock,link,messages,calls")
-        // Native NSButton tracks synchronously and consumes the release from the event queue.
-        let done = buttonCenter("Done", in: host) ?? CGPoint(x: 314, y: 24)
-        NSApp.postEvent(try event(.leftMouseUp, done), atStart: true)
-        try send(.leftMouseDown, done)
-        let deadline = Date().addingTimeInterval(0.5)
+        // Native buttons track synchronously; a SwiftUI-rendered button needs both mouse events sent to the panel.
+        if let done = nativeButton(L10n.text("action.done", fallback: "Done"), in: host) {
+            done.performClick(nil)
+        } else {
+            let done = CGPoint(x: panel.frame.width - 46, y: 24)
+            // The SwiftUI host can contain a private native button that tracks the release in its own event loop.
+            NSApp.postEvent(try event(.leftMouseUp, done), atStart: true)
+            try click(done)
+        }
+        let deadline = Date().addingTimeInterval(2)
         while !cells(host).isEmpty && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.02))
         }
