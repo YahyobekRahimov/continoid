@@ -12,7 +12,7 @@ Requires macOS 13 or later and Android 8 or later.
   ```
   Homebrew 7 requires explicitly tapping and trusting third-party casks; this trusts only Continoid's cask. Continoid is ad-hoc signed without an Apple Developer ID certificate; the Homebrew cask removes the download quarantine attribute automatically.
 - **Mac (DMG):** download `Continoid-<version>-macOS.dmg` from [Releases](https://github.com/continoid/continoid/releases), drag `Continoid.app` to Applications, and allow it once in **System Settings → Privacy & Security** if Gatekeeper prompts.
-- **Android (APK):** download `Continoid-<version>-Android.apk` from [Releases](https://github.com/continoid/continoid/releases) and open it, or add the repo to [Obtainium](docs/user-guide.md#android-with-obtainium).
+- **Android (APK):** open Continoid on your Mac, go to **Settings → Pair a new device → Download QR**, and scan the QR code with your Android phone to download the APK directly. You can also download `Continoid-<version>-Android.apk` from [Releases](https://github.com/continoid/continoid/releases).
 - **Browser extension:** see [browser extensions](docs/browser-extensions.md) for Chrome, Edge, Firefox, Brave, and Arc support.
 
 Release packages include `Continoid-<version>-Android.apk`, `Continoid-<version>-macOS.dmg`, `Continoid-<version>-macOS.zip`, browser extension zips, and `SHA256SUMS`.
