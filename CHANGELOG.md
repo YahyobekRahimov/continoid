@@ -9,6 +9,7 @@
 - Simplified Calls, Mac actions, remote control and screen sharing by managing access on the device that provides the feature.
 - Improved speaker controls during calls and feedback for failed or unconfirmed call actions.
 - Improved the Android APK download QR flow on macOS.
+- Fixed Android settings search so it scrolls to the selected control before highlighting it.
 - Cleaned up release workflows, Homebrew Cask packaging, and repository configuration for public `continoid` GitHub releases.
 
 ## 1.0 (1.0.0)

@@ -65,7 +65,9 @@ class SettingsSearchHost {
     /** The page has scrolled the row into place: the highlight may play (its token). */
     internal var arrived by mutableLongStateOf(0L)
 
-    /** Where the target's row is, in root coordinates, once drawn (unclipped: it may be below the visible part). */
+    /** Live layout coordinates, which also follow a parent list's scroll without a new positioning callback. */
+    internal var rowCoordinates: LayoutCoordinates? = null
+    /** Where the target's row ended up in root coordinates after the search scroll. */
     internal var rowBounds: Rect? = null
 
     /**
@@ -75,6 +77,7 @@ class SettingsSearchHost {
     var recorder: ((route: String?, scope: String?, title: String, searchable: Boolean, row: Any) -> Unit)? = null
 
     fun open(routeKey: String, title: String, scope: String? = null, fallback: String? = null, expand: String? = null, fallbackScope: String? = scope) {
+        rowCoordinates = null
         rowBounds = null
         pending = SearchTarget(routeKey, title, scope, nextToken++, fallback?.takeIf { it != title || fallbackScope != scope }, expand, fallbackScope)
     }
@@ -83,13 +86,17 @@ class SettingsSearchHost {
     internal fun useFallback(token: Long): Boolean {
         val target = pending?.takeIf { it.token == token } ?: return false
         val fallback = target.fallback ?: return false
+        rowCoordinates = null
         rowBounds = null
         pending = target.copy(title = fallback, fallback = null, scope = target.fallbackScope, expand = target.fallbackScope)
         return true
     }
 
     internal fun finish(token: Long) {
-        if (pending?.token == token) pending = null
+        if (pending?.token == token) {
+            pending = null
+            rowCoordinates = null
+        }
     }
 }
 
@@ -150,7 +157,7 @@ fun Modifier.settingsSearchHighlight(title: String, shape: Shape, searchable: Bo
         host.finish(target.token)
     }
     Modifier
-        .onGloballyPositioned { host.rowBounds = it.unclippedBounds() }
+        .onGloballyPositioned { host.rowCoordinates = it }
         .drawBehind {
             val a = alpha.value
             if (a > 0f) {
@@ -202,12 +209,16 @@ fun Modifier.settingsSearchScroll(listState: LazyListState): Modifier = this.com
             return@LaunchedEffect
         }
         withFrameNanos {}
-        val row = host.rowBounds
+        val row = host.rowCoordinates?.takeIf { it.isAttached }?.unclippedBounds()
         val view = viewport[0]
         if (row != null && view != null) {
             val delta = row.center.y - view.center.y
             if (motion.moves) listState.animateScrollBy(delta) else listState.scrollBy(delta)
+            // LazyColumn reports the row's new position during layout, after the scroll returns.
+            // Wait for that layout before allowing the highlight to start.
+            withFrameNanos {}
         }
+        host.rowBounds = host.rowCoordinates?.takeIf { it.isAttached }?.unclippedBounds()
         host.arrived = target.token
     }
     Modifier.onGloballyPositioned { viewport[0] = it.unclippedBounds() }

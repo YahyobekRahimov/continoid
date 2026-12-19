@@ -118,7 +118,11 @@ class BuildGatesTest {
             val expected = if (id == "permissions.install" || id == "updates.status") updateFeedConfigured else true
             assertEquals(id, expected, results.any { it.id == id })
         }
-        assertTrue(results.any { it.id.startsWith("device.mac.") && it.title == context.getString(R.string.feature_sms) })
+        assertFalse(results.any { it.id.startsWith("device.mac.") && it.title == context.getString(R.string.feature_sms) })
+        val multipleMacs = SettingsSearchRegistry.resolve(context, true, SyncUiState(), listOf(
+            SearchDevice("mac", "Test Mac", false), SearchDevice("other", "Other Mac", false),
+        ))
+        assertTrue(multipleMacs.any { it.id.startsWith("device.mac.") && it.title == context.getString(R.string.feature_sms) })
     }
 
     @Test

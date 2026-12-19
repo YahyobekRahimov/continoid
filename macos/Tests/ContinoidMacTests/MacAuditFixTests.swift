@@ -81,7 +81,7 @@ final class MacAuditFixTests: XCTestCase {
         XCTAssertTrue(connectStatusText(ConnectDisplay(), enabled: true).contains("Not available"))
         var display = ConnectDisplay(available: true)
         XCTAssertTrue(connectStatusText(display, enabled: true).contains("no Continoid service"))
-        XCTAssertEqual(connectStatusText(display, enabled: false), "Off")
+        XCTAssertEqual(connectStatusText(display, enabled: false), "Off. Tailscale still works.")
         display.controlConfigured = true
         display.running = true
         display.presence = "online"

@@ -10,6 +10,7 @@ Continoid connects an Android phone and a Mac locally first: sync your clipboard
 - Android clipboard actions in the connection notification are optional and off by default. The Send copied item Quick Settings tile remains available.
 - Connect away from home is off by default, and Devices settings make the Tailscale and Continoid connection options clearer.
 - Improved the Android APK download QR flow on macOS.
+- Fixed Android settings search so it scrolls to the selected control before highlighting it.
 
 ## Install
 
