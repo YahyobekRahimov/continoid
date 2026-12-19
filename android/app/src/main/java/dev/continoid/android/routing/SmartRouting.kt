@@ -23,6 +23,18 @@ fun chooseRoutingTarget(candidates: List<RoutingCandidate>, preferred: String?, 
         else RoutingDecision(null, RoutingReason.PHONE_ONLY)
 }
 
+/** Calls need a presenter even when the user has been away from the keyboard for a few minutes. */
+fun chooseCallAlertTarget(candidates: List<RoutingCandidate>, preferred: String?, now: Long): String? {
+    chooseRoutingTarget(candidates, preferred, now).deviceId?.let { return it }
+    val available = candidates.filter { it.presence?.packet?.state != PresenceState.LOCKED }
+    val mostRecent = available.mapNotNull { candidate ->
+        val presence = candidate.presence?.takeIf { it.fresh(now) } ?: return@mapNotNull null
+        val idle = presence.packet.idleSeconds ?: return@mapNotNull null
+        candidate to (idle * 1_000 + now - presence.receivedAt)
+    }.minWithOrNull(compareBy<Pair<RoutingCandidate, Long>> { it.second }.thenBy { it.first.deviceId })
+    return mostRecent?.first?.deviceId ?: available.singleOrNull()?.deviceId
+}
+
 data class NotificationDispatchTicket(val notificationId: String, val generation: Long, val owner: String?, val eventId: String? = null)
 
 /** Pin an alert to its original presenter and invalidate queued work on removal/reconciliation. */

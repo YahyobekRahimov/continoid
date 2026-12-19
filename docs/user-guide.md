@@ -142,6 +142,9 @@ phones. Phone screenshots arrive in the Mac’s normal receive folder.
   to send from the connection notification. This option is off by default. Android does not
   let an ordinary app read the clipboard in the background (Android 10 and later); see
   [why](continoid-edition.md#automatic-clipboard-and-why-it-is-not-fully-automatic-from-the-phone).
+  The connection notification is dismissible on supported Android versions. To hide it across app
+  restarts, use **Settings > General > Connection notification** to open its Android notification settings.
+  The power button on the Devices tab turns off Continoid and closes the app.
 - **Images and files:** with **Copy images and files** on in Settings > Sharing > Clipboard, copied images,
   videos and files move when you paste. This works between two Continoid edition apps. With
   the original Continoid only text up to 32 KiB moves.
@@ -232,11 +235,17 @@ Settings > Privacy > **Unlock to reveal** on the Mac.
   default the phone shows a notification; tap it to review the number in the dialer.
 - **Call status and answer controls on the Mac:** on the phone open **Settings > Phone > Calls** and turn on
   **Call status and controls**. Android asks for Phone permissions. After that the Mac shows incoming
-  and active calls with **Answer**, **Decline** and **Hang Up**. This option does not ask for contacts or
-  call history, and Continoid never dials emergency numbers itself.
+  and active calls with **Answer**, **Decline** or **Hang Up**, and **Mute**. To use **Speaker**,
+  enable **Continoid dialer controls** in Android Accessibility from the Calls settings.
+  Some banking and payment apps may stop working while either this service or **Continoid control**
+  (for locking and controlling the phone from the Mac) is enabled. If that happens, revoke the
+  corresponding permission in Android Accessibility settings. Call status and controls does not ask
+  for contacts or call history, and Continoid never dials emergency numbers itself.
 - **Calls window:** a keypad, your phone's contacts and recent calls on the Mac. Turn it on in
   the **Calls window** card under Settings > Phone on Android and allow the Mac there. The phone
-  asks for Phone, Contacts and Call history. Open the window from the Mac's menu bar panel. Type digits or a name, then press Return to call; Option-Return starts a WhatsApp call through
+  asks for Phone, Contacts and Call history. Open the window from the Mac's menu bar panel.
+  Each recent call appears separately, including repeat calls to the same number. Use Refresh to
+  update the history. Type digits or a name, then press Return to call; Option-Return starts a WhatsApp call through
   the phone's WhatsApp and Shift-Option-Return a WhatsApp video call. Command-1 and Command-2 pick the
   SIM. The phone places every call, so the call audio stays on the phone or its earbuds.
 - **Phone links:** on the Mac, Settings > Phone > Calls > More options > **Phone links** > **Use Continoid** sends `tel:` links
@@ -376,7 +385,7 @@ on this device** in its Settings > App > Updates (More options).
 
 With **Update all devices automatically** on (Settings > App > Updates; on by default for Beta and Nightly,
 off for Stable), a new version reaches every connected device without a tap. Your devices check every
-30 minutes on Beta and Nightly (every 6 hours on Stable) and when they wake up. When one finds a new
+30 minutes on all channels, and when they start or wake up (at least 10 minutes between checks). When one finds a new
 version, the other connected devices update first and it restarts last.
 
 - It waits while you are on a call, sharing your screen, using remote control, sending or receiving

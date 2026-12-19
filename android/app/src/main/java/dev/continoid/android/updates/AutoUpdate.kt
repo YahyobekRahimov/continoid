@@ -12,11 +12,8 @@ import org.json.JSONObject
  * same rules in AutoUpdate.swift.
  */
 
-/** How often a device checks its channel with the setting on: Beta and Nightly. */
+/** How often a device checks its channel with the setting on. */
 const val AUTO_CHECK_FAST_MILLIS = 30L * 60 * 1000
-
-/** Stable, with the setting on. */
-const val AUTO_CHECK_STABLE_MILLIS = 6L * 60 * 60 * 1000
 
 /** Without the setting: the daily check the updater always had. */
 const val AUTO_CHECK_OFF_MILLIS = 24L * 60 * 60 * 1000
@@ -68,17 +65,15 @@ object AutoUpdateRules {
     /** The setting: the person's own choice when they made one, otherwise the channel's default. */
     fun enabled(stored: Boolean?, channel: WireChannel): Boolean = stored ?: defaultOn(channel)
 
-    /** Every 30 minutes on Beta and Nightly and every 6 hours on Stable with the setting on; daily without it. */
-    fun checkInterval(enabled: Boolean, channel: WireChannel): Long = when {
-        !enabled -> AUTO_CHECK_OFF_MILLIS
-        channel == WireChannel.STABLE -> AUTO_CHECK_STABLE_MILLIS
-        else -> AUTO_CHECK_FAST_MILLIS
-    }
+    /** Every 30 minutes with the setting on; daily without it. */
+    fun checkInterval(enabled: Boolean): Long = if (enabled) AUTO_CHECK_FAST_MILLIS else AUTO_CHECK_OFF_MILLIS
 
-    /** Waking up or a network change: check unless any check (scheduled or not) ran in the last 10 minutes. */
-    fun eventCheckAllowed(lastCheckedAt: Long, lastEventCheckAt: Long, now: Long): Boolean {
-        val last = maxOf(lastCheckedAt, lastEventCheckAt)
-        return last <= 0 || now < last || now - last >= AUTO_EVENT_CHECK_GAP_MILLIS
+    /** Count every attempt, including failures, so simultaneous triggers cannot duplicate a check.
+     * A failed attempt is retried after the event gap, rather than the full scheduled interval. */
+    fun backgroundCheckDue(lastCheckedAt: Long, lastAttemptAt: Long, now: Long, interval: Long): Boolean {
+        val last = maxOf(lastCheckedAt, lastAttemptAt)
+        val delay = if (lastAttemptAt > lastCheckedAt) minOf(interval, AUTO_EVENT_CHECK_GAP_MILLIS) else interval
+        return last <= 0 || now < last || now - last >= delay
     }
 }
 

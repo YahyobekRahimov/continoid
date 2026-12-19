@@ -193,6 +193,8 @@
     <string name="settings_ping_detail">Ring another device to check the link</string>
     <string name="settings_battery_detail">Show this phone\'s battery on your other devices</string>
     <string name="settings_turn_off_detail">Stop sharing and close Continoid on this phone</string>
+    <string name="settings_connection_notification">Connection notification</string>
+    <string name="settings_connection_notification_detail">Hide the connection card in Android notification settings</string>
     <string name="settings_version">Version</string>
     <string name="settings_licences">Open-source licences</string>
     <string name="settings_licences_detail">Continoid and the libraries it uses</string>
@@ -911,8 +913,11 @@
     <string name="focus_section">Focus</string>
     <string name="call_control_keypad_on_phone">Keypad on phone</string>
     <string name="dialer_controls_title">Continoid dialer controls</string>
-    <string name="dialer_controls_description">Allow paired Macs to use buttons in the active phone dialer during a call. Continoid reads dialer button labels and only sends recognised control names and states. Recording uses the phone app’s own controls and prompts.</string>
-    <string name="dialer_controls_settings_detail">Enable Continoid dialer controls in Android Accessibility for Speaker, Record and other call buttons</string>
+    <string name="dialer_controls_description">Allows paired Macs to switch the speaker on or off during a call by reading recognised button labels in the phone dialer. Some banking and payment apps may stop working while this accessibility service is enabled. If that happens, turn off this service in Android Accessibility settings.</string>
+    <string name="dialer_controls_settings_detail">Allow Continoid dialer controls in Android Accessibility to use Speaker from your Mac during a call.</string>
+    <string name="dialer_controls_enabled">Speaker control is allowed in Android Accessibility</string>
+    <string name="accessibility_banking_warning">Some banking and payment apps may stop working while this accessibility permission is enabled. If that happens, revoke the permission for this Continoid service in Android Accessibility settings.</string>
+    <string name="control_accessibility_explanation">Allow Continoid control in Android Accessibility so you can lock and control this phone from an authorised Mac.</string>
     <string name="dialer_control_open">Open call on phone</string>
     <string name="dialer_control_speaker">Speaker</string>
     <string name="dialer_control_audio">Audio output</string>
@@ -1253,10 +1258,10 @@
     <string name="destination_none">No paired devices yet. Pair a Mac in Continoid to share with it.</string>
     <string name="destination_unavailable">This device is no longer available. Your items are still here; choose another device or reconnect it.</string>
     <string name="smart_routing_title">Smart notification routing</string>
-    <string name="smart_routing_detail">Alert on the Mac you are using, then your preferred Mac. Other Macs keep a quiet copy.</string>
+    <string name="smart_routing_detail">Alert on the Mac you are using, then your preferred Mac. Calls can also alert an idle Mac. Other Macs keep a quiet copy.</string>
     <string name="smart_routing_preferred">Preferred Mac</string>
-    <string name="smart_routing_none">None · keep alerts on the phone when activity is unclear</string>
-    <string name="smart_routing_status">Notifications now</string>
+    <string name="smart_routing_none">None · keep regular alerts on the phone when activity is unclear</string>
+    <string name="smart_routing_status">Regular notifications now</string>
     <string name="smart_routing_active_status">%1$s · currently active</string>
     <string name="smart_routing_preferred_status">%1$s · preferred fallback</string>
     <string name="smart_routing_phone_status">Phone only · no active or available preferred Mac</string>

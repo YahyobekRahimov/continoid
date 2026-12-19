@@ -41,7 +41,6 @@ import android.text.format.DateUtils
 import androidx.compose.ui.platform.LocalContext
 import dev.continoid.android.activity.ActivityItem
 import dev.continoid.android.activity.ActivityKind
-import dev.continoid.android.updates.AUTO_CHECK_STABLE_MILLIS
 import dev.continoid.android.updates.AUTO_FAILED_NOT_APPLIED
 import dev.continoid.android.updates.AutoCondition
 import dev.continoid.android.updates.AutoRunRecord
@@ -637,8 +636,7 @@ fun AutoUpdateSettings(view: AutoUpdateView, now: Long, setAuto: (Boolean) -> Un
         }
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (on) {
-                val every = if (view.checkEvery >= AUTO_CHECK_STABLE_MILLIS) R.string.update_auto_every_6_hours else R.string.update_auto_every_30_minutes
-                Text(stringResource(every), style = ContinoidType.small, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.update_auto_every_30_minutes), style = ContinoidType.small, color = colors.onSurfaceVariant)
                 view.condition?.let { condition ->
                     Text(autoConditionText(condition, now), style = ContinoidType.smallStrong, color = colors.onSurface)
                 }

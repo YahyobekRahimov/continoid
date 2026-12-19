@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,9 +37,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.continoid.android.ContinoidFeature
 import dev.continoid.android.BuildGates
 import dev.continoid.android.R
+import dev.continoid.android.dialer.DialerControlsService
 import dev.continoid.android.sync.SyncKey
 import dev.continoid.android.ui.search.settingsSearchHighlight
 import dev.continoid.android.ui.theme.ContinoidTheme
@@ -526,8 +530,22 @@ private fun MessagesCard(state: SettingsState, actions: SettingsActions) {
 @Composable
 private fun CallsCard(state: SettingsState, actions: SettingsActions) {
     val callsOn = state.featureOn(ContinoidFeature.CALLS)
+    val context = LocalContext.current
+    var speakerAllowed by remember { mutableStateOf(DialerControlsService.enabled(context)) }
+    var showingPermissionWarning by rememberSaveable { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { speakerAllowed = DialerControlsService.enabled(context) }
+    val openAccessibility = {
+        runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        Unit
+    }
+    val header = featureHeader(ContinoidFeature.CALLS, state, actions, detail = true)
     FeatureCard(
-        SettingsCard.CALLS, featureHeader(ContinoidFeature.CALLS, state, actions, detail = true), CardGap,
+        SettingsCard.CALLS,
+        header.copy(switch = header.switch?.copy(onChange = { enabled ->
+            actions.setGlobal(ContinoidFeature.CALLS, enabled)
+            if (enabled && BuildGates.phoneControl && !speakerAllowed) showingPermissionWarning = true
+        })),
+        CardGap,
         rows = {
             featureSync(ContinoidFeature.CALLS, state, actions)
             if (callsOn) {
@@ -538,15 +556,31 @@ private fun CallsCard(state: SettingsState, actions: SettingsActions) {
                     )
                 }
                 if (BuildGates.phoneControl) row { shape ->
-                    val context = LocalContext.current
-                    ListRow(shape, stringResource(R.string.dialer_controls_title), stringResource(R.string.dialer_controls_settings_detail),
-                        ContinoidIcons.Call, Tint.GREEN,
-                        onClick = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Icon(ContinoidIcons.OpenInNew, null) }
+                    val openSettings = { if (speakerAllowed) openAccessibility() else showingPermissionWarning = true }
+                    ListRow(
+                        shape, stringResource(R.string.dialer_controls_title),
+                        stringResource(if (speakerAllowed) R.string.dialer_controls_enabled else R.string.dialer_controls_settings_detail),
+                        ContinoidIcons.Call, if (speakerAllowed) Tint.GREEN else Tint.NEUTRAL,
+                        onClick = openSettings,
+                    ) { ManageLabel(speakerAllowed) }
                 }
             }
             choiceChips(R.string.feature_calls, state, actions)
         },
+        footer = {
+            if (callsOn && BuildGates.phoneControl) {
+                Note(stringResource(R.string.accessibility_banking_warning), Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp))
+            }
+        },
     )
+    if (showingPermissionWarning) {
+        AccessibilityPermissionDialog(
+            title = stringResource(R.string.dialer_controls_title),
+            explanation = stringResource(R.string.dialer_controls_settings_detail),
+            onDismiss = { showingPermissionWarning = false },
+            onOpenSettings = { showingPermissionWarning = false; openAccessibility() },
+        )
+    }
 }
 
 @Composable
@@ -677,6 +711,12 @@ private fun GeneralCard(state: SettingsState, actions: SettingsActions) {
                             label = stringResource(R.string.action_allow_background))
                     }
                 }
+            }
+            row { shape ->
+                ListRow(
+                    shape, stringResource(R.string.settings_connection_notification), stringResource(R.string.settings_connection_notification_detail),
+                    ContinoidIcons.Notifications, Tint.NEUTRAL, onClick = actions.openConnectionNotificationSettings,
+                )
             }
             row { shape ->
                 SwitchRow(

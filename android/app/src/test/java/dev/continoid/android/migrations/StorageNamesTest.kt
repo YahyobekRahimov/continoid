@@ -37,9 +37,16 @@ class StorageNamesTest {
         assertSource(
             "ContinoidApplication.kt",
             "getSharedPreferences(\"continoid\", MODE_PRIVATE)",
-            "getString(\"device_id\", null)",
+            "LocalDeviceIdStore(this)",
             "PREFERENCE_ENABLED = \"continoid_enabled\"",
             "File(noBackupFilesDir, ActivityLog.FILE_NAME)",
+        )
+        assertSource(
+            "LocalDeviceIdStore.kt",
+            "getSharedPreferences(\"continoid\", Context.MODE_PRIVATE)",
+            "getSharedPreferences(\"continoid.trust\", Context.MODE_PRIVATE)",
+            "getString(\"device_id\", null)",
+            "getString(\"local_device_id\", null)",
         )
         assertSource("MainActivity.kt", "getSharedPreferences(\"continoid_onboarding\", MODE_PRIVATE)", "getBoolean(\"completed\", false)")
     }

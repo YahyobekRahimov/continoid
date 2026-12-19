@@ -9,6 +9,9 @@ final class UpdateChannelDelegate: NSObject, SPUUpdaterDelegate {
     private let defaults: UserDefaults
     /// A check ended: true when it found a newer build.
     var onCheckEnded: (_ found: Bool) -> Void = { _ in }
+    /// Sparkle records its last check date even when the appcast could not be reached.
+    var onCheckFailed: (_ failed: Bool) -> Void = { _ in }
+    private var foundUpdate = false
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -18,11 +21,26 @@ final class UpdateChannelDelegate: NSObject, SPUUpdaterDelegate {
         UpdateChannel.stored(in: defaults).sparkleChannels
     }
 
-    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) { onCheckEnded(true) }
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        foundUpdate = true
+        onCheckFailed(false)
+        onCheckEnded(true)
+    }
 
-    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: Error) { onCheckEnded(false) }
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: Error) {
+        onCheckFailed(false)
+        onCheckEnded(false)
+    }
 
-    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) { onCheckEnded(false) }
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        // Errors after finding a build belong to the download or installation, not the feed check.
+        if !foundUpdate {
+            let nsError = error as NSError?
+            onCheckFailed(nsError != nil && !(nsError?.domain == SUSparkleErrorDomain && nsError?.code == 1001))
+        }
+        foundUpdate = false
+        onCheckEnded(false)
+    }
 }
 
 /// Sparkle user driver that draws nothing itself: it turns Sparkle's callbacks into an
@@ -271,8 +289,7 @@ final class AppUpdater: ObservableObject {
     @Published private(set) var failureReason: PeerUpdateReason?
     /// The last version handed to Sparkle that did not apply (this Mac relaunched on its old build).
     @Published private(set) var notApplied: UpdateAttemptStore.Attempt?
-    /// The last check started by waking up or a network change (automatic updates rate-limit these).
-    private(set) var lastEventCheck: Date?
+    private(set) var lastCheckFailed = false
     /// Every check's end, in order: automatic updates and the command line wait on it.
     var onCheckEnded: (_ found: Bool) -> Void = { _ in }
 
@@ -318,6 +335,7 @@ final class AppUpdater: ObservableObject {
             self.notApplied = self.attempts.notApplied
         }
         channelDelegate.onCheckEnded = { [weak self] found in self?.onCheckEnded(found) }
+        channelDelegate.onCheckFailed = { [weak self] failed in self?.lastCheckFailed = failed }
         attempts.launched(installedBuild: buildNumber, now: Date())
         notApplied = attempts.notApplied
         guard isAvailable else { return }
@@ -328,6 +346,7 @@ final class AppUpdater: ObservableObject {
             flow = .failed(message: UpdateFlowText.errorMessage(domain: nsError.domain, code: nsError.code))
             return
         }
+        lastCheck = updater.lastUpdateCheckDate
         updater.publisher(for: \.canCheckForUpdates)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.canCheckForUpdates = $0 }
@@ -361,9 +380,10 @@ final class AppUpdater: ObservableObject {
     /// A quiet check (automatic updates, the command line, waking up): nothing shows unless it finds a
     /// build, which then appears as usual. Returns false when Sparkle cannot check now (one is running).
     @discardableResult
-    func checkInBackground(event: Bool = false) -> Bool {
-        guard isAvailable, updater.canCheckForUpdates, !flow.isBusy else { return false }
-        if event { lastEventCheck = Date() }
+    func checkInBackground() -> Bool {
+        // Sparkle allows a manual check to focus an existing offer while a session is in progress,
+        // but it rejects a quiet check in that state.
+        guard isAvailable, updater.canCheckForUpdates, !updater.sessionInProgress, !flow.isBusy else { return false }
         updater.checkForUpdatesInBackground()
         return true
     }

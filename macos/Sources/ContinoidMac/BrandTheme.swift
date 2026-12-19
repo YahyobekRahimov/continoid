@@ -481,18 +481,19 @@ enum PillKind {
     case gradient, tonal, accent, outline, neutral, danger, good
 }
 
-/// Buttons: native macOS push buttons in the live app, pure SwiftUI pills for ImageRenderer snapshots.
+/// Native macOS push buttons by default, with pure SwiftUI pills for custom styling and snapshots.
 struct PillButtonStyle: PrimitiveButtonStyle {
     var kind: PillKind = .tonal
     var height: CGFloat = 32
     var horizontalPadding: CGFloat = 14
+    var usesNativeStyle = true
     @Environment(\.brand) private var c
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.brandReduceMotion) private var reduce
     @Environment(\.snapshotRendering) private var snapshot
 
     func makeBody(configuration: Configuration) -> some View {
-        if snapshot {
+        if snapshot || !usesNativeStyle {
             Button(role: configuration.role, action: configuration.trigger) {
                 configuration.label
                     .font(BrandFont.body(13, .semibold))

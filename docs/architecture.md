@@ -141,10 +141,13 @@ there are no hidden keep-alive tricks. macOS uses a menu-bar scene and network
 path/wake notifications. Both clients persist state before UI teardown.
 
 Android Back navigation closes only the activity UI and intentionally leaves
-the enabled connection service running. `Turn off Continoid`, available both in
-the app and its foreground notification, is the explicit lifecycle boundary:
+the enabled connection service running. `Turn off Continoid`, available on the
+Devices tab and in General settings, is the explicit lifecycle boundary:
 it stops discovery and transport, removes the notification, and persists the
 disabled state. Launching the main-profile app explicitly enables it again.
+Android requires the running foreground service to post a notification. On phones
+that allow dismissal, swiping it away keeps the connection running. General
+settings also links directly to the Android connection notification channel.
 
 The Android MVP activates networking only for the system/main user. Samsung
 Secure Folder and managed-profile copies have isolated app storage and would

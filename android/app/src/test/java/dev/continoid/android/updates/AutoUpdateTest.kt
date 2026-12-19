@@ -67,21 +67,28 @@ class AutoUpdateTest {
         assertFalse(AutoUpdateRules.settling(t0, t0 + 5_000, emptyList(), emptySet()))
     }
 
-    @Test fun checksEvery30MinutesOn6HoursOnStableAndDailyOff() {
-        assertEquals(30L * 60_000, AutoUpdateRules.checkInterval(true, WireChannel.BETA))
-        assertEquals(30L * 60_000, AutoUpdateRules.checkInterval(true, WireChannel.NIGHTLY))
-        assertEquals(6L * 60 * 60_000, AutoUpdateRules.checkInterval(true, WireChannel.STABLE))
-        assertEquals(24L * 60 * 60_000, AutoUpdateRules.checkInterval(false, WireChannel.NIGHTLY))
-        assertEquals(24L * 60 * 60_000, AutoUpdateRules.checkInterval(false, WireChannel.STABLE))
+    @Test fun checksEvery30MinutesWhenOnAndDailyWhenOff() {
+        assertEquals(30L * 60_000, AutoUpdateRules.checkInterval(true))
+        assertEquals(24L * 60 * 60_000, AutoUpdateRules.checkInterval(false))
     }
 
     @Test fun wakingUpAndNetworkChangesCheckAtMostEvery10Minutes() {
-        assertTrue(AutoUpdateRules.eventCheckAllowed(0, 0, now))
-        assertFalse(AutoUpdateRules.eventCheckAllowed(now - 9 * 60_000, 0, now))
-        assertFalse(AutoUpdateRules.eventCheckAllowed(now - 60L * 60_000, now - 9 * 60_000, now))
-        assertTrue(AutoUpdateRules.eventCheckAllowed(now - 10 * 60_000, now - 11 * 60_000, now))
+        val gap = AUTO_EVENT_CHECK_GAP_MILLIS
+        assertTrue(AutoUpdateRules.backgroundCheckDue(0, 0, now, gap))
+        assertFalse(AutoUpdateRules.backgroundCheckDue(now - 9 * 60_000, 0, now, gap))
+        assertFalse(AutoUpdateRules.backgroundCheckDue(now - 60L * 60_000, now - 9 * 60_000, now, gap))
+        assertTrue(AutoUpdateRules.backgroundCheckDue(now - 10 * 60_000, now - 11 * 60_000, now, gap))
         // A clock set back does not block checks.
-        assertTrue(AutoUpdateRules.eventCheckAllowed(now + 60_000, 0, now))
+        assertTrue(AutoUpdateRules.backgroundCheckDue(now + 60_000, 0, now, gap))
+    }
+
+    @Test fun failedCheckRetriesSoonAndSuccessfulCheckUsesTheNormalSchedule() {
+        val interval = AutoUpdateRules.checkInterval(true)
+        val previousSuccess = now - 30 * 60_000
+        assertFalse(AutoUpdateRules.backgroundCheckDue(previousSuccess, now, now + 9 * 60_000, interval))
+        assertTrue(AutoUpdateRules.backgroundCheckDue(previousSuccess, now, now + 10 * 60_000, interval))
+        assertFalse(AutoUpdateRules.backgroundCheckDue(now, now, now + 10 * 60_000, interval))
+        assertTrue(AutoUpdateRules.backgroundCheckDue(now, now, now + 30 * 60_000, interval))
     }
 
     // MARK: Deciding

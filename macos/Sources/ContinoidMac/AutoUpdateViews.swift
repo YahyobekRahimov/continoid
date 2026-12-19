@@ -110,9 +110,7 @@ enum AutoUpdateText {
         case .notApplied:
             lines.append(L10n.text("autoUpdate.notApplied", fallback: "The last update didn\u{2019}t apply here, so it isn\u{2019}t tried again on its own."))
         case .off, .nothingToDo, .start:
-            lines.append(display.channel == .stable
-                ? L10n.text("autoUpdate.checks.stable", fallback: "Checks every 6 hours")
-                : L10n.text("autoUpdate.checks.fast", fallback: "Checks every 30 minutes"))
+            lines.append(L10n.text("autoUpdate.checks.fast", fallback: "Checks every 30 minutes"))
         }
         if let last = display.lastRun { lines.append(lastRun(last, now: display.now)) }
         return lines

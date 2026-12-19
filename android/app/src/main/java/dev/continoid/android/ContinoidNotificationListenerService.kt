@@ -32,7 +32,6 @@ import dev.continoid.android.codes.emailPreview
 import dev.continoid.android.codes.isEmailAppNotification
 import dev.continoid.android.codes.isRedactedEmailNotification
 import dev.continoid.android.codes.isRedactedNotificationText
-import dev.continoid.android.dialer.DialerButton
 import dev.continoid.android.dialer.DialerCallScope
 import dev.continoid.android.dialer.DialerControlsService
 import java.security.MessageDigest
@@ -384,7 +383,11 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
                 isCall = isCall || action.systemCallAction != null,
             )
             storedTokens.add(token)
-            if (index < MAX_FORWARDED_ACTIONS) {
+            val role = classifyExtraCallControlRole(title).first
+            val forwardAction = !isCall || (remoteInputs.isEmpty() &&
+                (action.systemCallAction != null || action.fallbackSystemRole != null ||
+                    role in SYSTEM_CALL_ROLES || role == CallControlRole.MUTE))
+            if (forwardAction && forwarded.size < MAX_FORWARDED_ACTIONS) {
                 forwarded.add(
                     ForwardedNotificationAction(
                         token = token,
@@ -815,7 +818,6 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
             buildAndStoreCallSnapshotLocked(meta, audioController())
         }
         ensureAudioObserving()
-        DialerControlsService.refresh()
         val continoid = application as ContinoidApplication
         if (continoid.isPrimaryUser && continoid.isContinoidEnabled) {
             continoid.pairing.sendCallControls(snapshot, sentTo)
@@ -833,40 +835,23 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
             systemActions = meta.systemActions,
             extraNotificationActions = meta.extraNotificationActions,
             audioMuted = audio?.muted,
-            speakerOn = audio?.speakerOn,
-            systemKeypadTitle = if (meta.isTelephonyCall && canShowCallKeypad()) getString(R.string.call_control_keypad_on_phone) else null,
+            speakerOn = audio?.speakerOn?.takeIf { DialerControlsService.enabled() },
+            preferNotificationSpeaker = !meta.isTelephonyCall,
         ).map { entry ->
-            val fallbackToken = if (entry.systemCallAction == null && entry.actionToken == null) {
-                meta.fallbackSystemTokens[entry.controlId]
-            } else {
-                null
+            val fallbackToken = meta.fallbackSystemTokens[entry.controlId]
+            when {
+                fallbackToken != null -> entry.copy(systemCallAction = null, actionToken = fallbackToken)
+                entry.controlId == DIALER_SPEAKER_CONTROL_ID && entry.actionToken == null ->
+                    entry.copy(title = getString(R.string.dialer_control_speaker))
+                else -> entry
             }
-            if (fallbackToken != null) entry.copy(actionToken = fallbackToken) else entry
         }
-        val dialerControls = if (DialerControlsService.enabled() && dialerCallScope()?.id == meta.notificationId) {
-            val visible = DialerControlsService.controls(meta.notificationId).toMutableList()
-            if (meta.openCall != null || canShowCallKeypad()) {
-                if (visible.isEmpty()) {
-                    visible.add(StoredCallControlRef("dialer:open", CallControlRole.OTHER, getString(R.string.dialer_control_open)))
-                }
-                if (entries.any { it.controlId == AUDIO_SPEAKER_CONTROL_ID } &&
-                    visible.none { it.role == CallControlRole.SPEAKER }) {
-                    // Keep Speaker available even if the phone's dialer is in the background.
-                    visible.add(0, StoredCallControlRef(
-                        DialerButton.SPEAKER.controlId, CallControlRole.SPEAKER, getString(DialerButton.SPEAKER.label),
-                    ))
-                }
-            }
-            visible.map { if (it.role == CallControlRole.SPEAKER) it.copy(active = audio?.speakerOn) else it }
-        } else emptyList()
-
-        activeCallControlsById[meta.notificationId] = entries + dialerControls
+        activeCallControlsById[meta.notificationId] = entries
         fun StoredCallControlRef.toItem() = CallControlItem(controlId, role, title, active, enabled)
         return CallControlsSnapshot(
             notificationId = meta.notificationId,
             callType = meta.callType,
             controls = entries.map { it.toItem() },
-            dialerControls = dialerControls.map { it.toItem() },
         )
     }
 
@@ -892,7 +877,6 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
             restoreAllCallAudio()
             audioPlatform.stopObserving()
         }
-        DialerControlsService.refresh()
     }
 
     private fun restoreAllCallAudio() {
@@ -957,9 +941,18 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
             }
         }
 
-        if (control.controlId == AUDIO_SPEAKER_CONTROL_ID || control.controlId == DialerButton.SPEAKER.controlId) {
+        if (control.controlId == DIALER_SPEAKER_CONTROL_ID && !DialerControlsService.enabled()) {
+            val updated = synchronized(this) {
+                activeCallMetaById[request.notificationId]?.let { buildAndStoreCallSnapshotLocked(it, controller) }
+            }
+            return CallControlResult(
+                request.requestId, request.notificationId, request.controlId,
+                CallControlStatus.REFUSED, reason = CallControlRefusal.PERMISSION_REQUIRED,
+            ) to updated
+        }
+        if (control.controlId == DIALER_SPEAKER_CONTROL_ID && control.actionToken == null) {
             val allowed = {
-                allowedByPeer() && synchronized(this) {
+                allowedByPeer() && DialerControlsService.enabled() && synchronized(this) {
                     activeCallMetaById[request.notificationId]?.callType == CallControlCallType.ONGOING
                 }
             }
@@ -969,7 +962,7 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
             val outcome = controller.setSpeaker(request.desiredActive, allowed) { desired ->
                 if (dialerAllowed()) {
                     DialerControlsService.invoke(
-                        request.notificationId, DialerButton.SPEAKER.controlId, desired,
+                        request.notificationId, desired,
                         allowed = dialerAllowed,
                         openCallScreen = { openTrackedCallScreen(meta) },
                     ) { controller.currentState().speakerOn }
@@ -978,7 +971,7 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
             val updated = synchronized(this) {
                 activeCallMetaById[request.notificationId]?.let { buildAndStoreCallSnapshotLocked(it, controller) }
             }
-            val reason = if (outcome.applied) null else if (meta.isTelephonyCall && !DialerControlsService.enabled()) {
+            val reason = if (outcome.applied) null else if (!DialerControlsService.enabled()) {
                 CallControlRefusal.PERMISSION_REQUIRED
             } else CallControlRefusal.UNAVAILABLE
             return CallControlResult(
@@ -986,25 +979,6 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
                 if (outcome.applied) CallControlStatus.DONE else CallControlStatus.REFUSED,
                 reason = reason,
                 active = outcome.active,
-            ) to updated
-        }
-
-        if (control.controlId.startsWith("dialer:")) {
-            val allowed = allowedByPeer() && DialerControlsService.enabled() && dialerCallScopeForSession()?.id == request.notificationId
-            val applied = allowed && if (control.controlId == "dialer:open") {
-                openTrackedCallScreen(meta)
-            } else {
-                DialerControlsService.invoke(request.notificationId, control.controlId, request.desiredActive, allowedByPeer) {
-                    controller.currentState().speakerOn
-                }
-            }
-            val updated = synchronized(this) {
-                activeCallMetaById[request.notificationId]?.let { buildAndStoreCallSnapshotLocked(it, controller) }
-            }
-            return CallControlResult(
-                request.requestId, request.notificationId, request.controlId,
-                if (applied) CallControlStatus.DONE else CallControlStatus.REFUSED,
-                reason = if (applied) null else CallControlRefusal.UNAVAILABLE,
             ) to updated
         }
 
@@ -1030,24 +1004,6 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
                     status = CallControlStatus.DONE,
                     active = outcome.active,
                 ) to updated
-            }
-
-            SYSTEM_KEYPAD_CONTROL_ID -> {
-                val opened = meta.isTelephonyCall && meta.callType == CallControlCallType.ONGOING && canShowCallKeypad() &&
-                    runCatching {
-                        val telecom = getSystemService(TelecomManager::class.java) ?: return@runCatching false
-                        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED ||
-                            currentTelephonyCallType() != "ongoing" || !telecom.isInCall) return@runCatching false
-                        telecom.showInCallScreen(true)
-                        true
-                    }.getOrDefault(false)
-                return CallControlResult(
-                    requestId = request.requestId,
-                    notificationId = request.notificationId,
-                    controlId = request.controlId,
-                    status = if (opened) CallControlStatus.DONE else CallControlStatus.REFUSED,
-                    reason = if (opened) null else CallControlRefusal.UNAVAILABLE,
-                ) to null
             }
         }
 
@@ -1094,6 +1050,9 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
         ) to null
 
         val sendResult = runCatching {
+            if (control.role == CallControlRole.SPEAKER && !DialerControlsService.enabled()) {
+                return@runCatching CallControlRefusal.PERMISSION_REQUIRED
+            }
             val pi = storedAction.pendingIntent ?: return@runCatching CallControlRefusal.UNAVAILABLE
             pi.send()
             null
@@ -1228,7 +1187,6 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
         }
 
         fun resendCallControls(deviceId: String? = null) {
-            DialerControlsService.refresh()
             activeService?.get()?.mainHandler?.post {
                 activeService?.get()?.resendAllCallControls(deviceId)
             }

@@ -456,7 +456,8 @@ func recentMatches(_ call: RecentCall, query: String) -> Bool {
 /// The list for [query]: recent calls and this Mac's contacts when nothing is typed; otherwise a row
 /// to call a typed number, the phone's matching contacts, this Mac's matching contacts, then matching
 /// recent calls. A number already shown is not listed twice, so a person on both devices appears once.
-/// Recent calls keep only the newest per number.
+/// The history shows each call, including multiple calls to the same number. Search results
+/// retain the most recent call per number because they are used to choose a number to dial.
 func callsRows(query: String, contacts: [DialerContact], localContacts: [MacContact] = [],
                recents: [RecentCall], limit: Int) -> [CallsRow] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -466,7 +467,7 @@ func callsRows(query: String, contacts: [DialerContact], localContacts: [MacCont
         return seen.insert(key).inserted
     }
     if trimmed.isEmpty {
-        var rows = Array(newestRecents.prefix(limit)).map(CallsRow.recent)
+        var rows = Array(recents.prefix(limit)).map(CallsRow.recent)
         var shown = Set(rows.compactMap(\.number).map(dialerDigits))
         rows += localContacts.prefix(max(0, limit - rows.count)).compactMap { contact in
             guard let first = contact.numbers.first else { return nil }

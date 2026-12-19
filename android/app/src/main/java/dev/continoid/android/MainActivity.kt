@@ -260,7 +260,6 @@ class MainActivity : ComponentActivity() {
         inviteLink = intent.toInviteLink()
         agentOpen = intent.toAgentOpen()
         startForegroundService(Intent(this, ContinoidConnectionService::class.java))
-        if (savedInstanceState == null) continoid.updater.checkOnAppOpen()
         setContent {
             ContinoidTheme {
                 ContinoidApp(
@@ -294,6 +293,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onRequestAppNotifications = ::requestAppNotifications,
                     onOpenAppNotificationSettings = ::openAppNotificationSettings,
+                    onOpenConnectionNotificationSettings = ::openConnectionNotificationSettings,
                     onOpenNotificationAccessSettings = {
                         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     },
@@ -337,6 +337,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissionState()
+        if (::pairing.isInitialized) (application as ContinoidApplication).updater.checkOnAppOpen()
         if (::pairing.isInitialized) (application as ContinoidApplication).codeAccess.refresh()
         // Connect anywhere: the foreground is a moment to try a better route (spec 4.6).
         dev.continoid.android.connect.ConnectTiming.mark("app.foreground")
@@ -550,6 +551,16 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun openConnectionNotificationSettings() {
+        runCatching {
+            startActivity(
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, ContinoidConnectionService.CONNECTION_CHANNEL_ID),
+            )
+        }.onFailure { openAppNotificationSettings() }
+    }
+
     /** The system's "Let Continoid always run in the background?" dialog. */
     @android.annotation.SuppressLint("BatteryLife")
     private fun requestBatteryExemption() {
@@ -672,6 +683,7 @@ private fun ContinoidApp(
     onTurnOff: () -> Unit,
     onRequestAppNotifications: () -> Unit,
     onOpenAppNotificationSettings: () -> Unit,
+    onOpenConnectionNotificationSettings: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
     onRequestDirectCalls: () -> Unit,
     onExportDiagnostics: () -> Unit,
@@ -1051,6 +1063,7 @@ private fun ContinoidApp(
                         },
                         attach = { attach.open(target?.deviceId) },
                         lookForDevices = pairing::lookForDevices,
+                        turnOff = onTurnOff,
                         live = liveActions,
                     ),
                     snackbar = snackbar,
@@ -1397,6 +1410,7 @@ private fun ContinoidApp(
                             setLogging = settings::setLogging,
                             clearLogs = pairing::clearDiagnostics,
                             turnOff = onTurnOff,
+                            openConnectionNotificationSettings = onOpenConnectionNotificationSettings,
                             checkNow = updater::checkNow,
                             setChannel = updater::setChannel,
                             install = updater::install,

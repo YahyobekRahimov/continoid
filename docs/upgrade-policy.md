@@ -172,6 +172,7 @@ Commits are on `main`; "Beta N" is the first edition tag `v0.6.0-rev.1-beta.N` t
 | Identity key | Android Keystore alias `continoid.identity.p256.v1` | EC P-256 signing key, never leaves the Keystore | Upstream 0.1 (fd97fd1), unchanged | name pinned in `StorageNamesTest` |
 | Trusted Macs | SharedPreferences `continoid.trust` | `peer.<id>.name`, `peer.<id>.identityKey` (base64 public key); a key without a name shows as "Unknown device" | Upstream 0.1 (fd97fd1), unchanged | `shared_prefs/beta.*/continoid.trust.xml` |
 | Device id and service switch | SharedPreferences `continoid` | `device_id` (UUID), `continoid_enabled` | Upstream | `continoid.xml` |
+| | SharedPreferences `continoid.trust` | `local_device_id` (copy of the local UUID, used to restore a missing general preference) | After 1.0.1 | Covered by `SharedPrefsMigrationTest` |
 | Onboarding | SharedPreferences `continoid_onboarding` | `completed` | Upstream | `continoid_onboarding.xml` |
 | Settings | SharedPreferences `continoid.settings` | `device_name`, `global.<feature>`, `device.<id>.<feature>`, `notification.application.<package>`, `notification.disabled_packages` (string set), `calls.direct_enabled` | Beta 1 (upstream keys) | `shared_prefs/beta.1/` |
 | | | `clipboard.auto.global`, `clipboard.auto.device.<id>`, `clipboard.background.enabled` | Beta 4 (c3edc84) | `beta.4/` |

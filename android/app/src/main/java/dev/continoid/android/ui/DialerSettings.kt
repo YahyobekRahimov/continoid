@@ -58,7 +58,7 @@ internal fun GroupScope.dialerRows(state: DialerSettingsState, actions: DialerSe
     dialerMoreRows(state, actions)
 }
 
-/** The Calls window card's main rows: Place calls, Ask on this phone first (and the notifications it needs). */
+/** The Calls window card's main rows: Place calls, call history, Ask on this phone first (and the notifications it needs). */
 internal fun GroupScope.dialerMainRows(state: DialerSettingsState, actions: DialerSettingsActions) {
     row { shape ->
         DialerAccessRow(
@@ -66,6 +66,15 @@ internal fun GroupScope.dialerMainRows(state: DialerSettingsState, actions: Dial
             stringResource(if (state.placeAllowed) R.string.dialer_place_access_on else R.string.dialer_place_access_off),
             state.placeAllowed, ContinoidIcons.Call, actions.allowPlace,
         )
+    }
+    if (state.callLogBuilt) {
+        row { shape ->
+            DialerAccessRow(
+                shape, stringResource(R.string.perm_call_log_name),
+                stringResource(if (state.callLogAllowed) R.string.dialer_call_log_access_on else R.string.dialer_call_log_access_off),
+                state.callLogAllowed, ContinoidIcons.Update, actions.allowCallLog,
+            )
+        }
     }
     row { shape ->
         SwitchRow(
@@ -84,7 +93,7 @@ internal fun GroupScope.dialerMainRows(state: DialerSettingsState, actions: Dial
     }
 }
 
-/** The Calls window card's More options: contacts and call history. */
+/** The Calls window card's More options: contacts. */
 internal fun GroupScope.dialerMoreRows(state: DialerSettingsState, actions: DialerSettingsActions) {
     if (state.contactsBuilt) {
         row { shape ->
@@ -92,15 +101,6 @@ internal fun GroupScope.dialerMoreRows(state: DialerSettingsState, actions: Dial
                 shape, stringResource(R.string.perm_contacts_name),
                 stringResource(if (state.contactsAllowed) R.string.dialer_contacts_access_on else R.string.dialer_contacts_access_off),
                 state.contactsAllowed, ContinoidIcons.Contacts, actions.allowContacts,
-            )
-        }
-    }
-    if (state.callLogBuilt) {
-        row { shape ->
-            DialerAccessRow(
-                shape, stringResource(R.string.perm_call_log_name),
-                stringResource(if (state.callLogAllowed) R.string.dialer_call_log_access_on else R.string.dialer_call_log_access_off),
-                state.callLogAllowed, ContinoidIcons.Update, actions.allowCallLog,
             )
         }
     }

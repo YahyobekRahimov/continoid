@@ -74,6 +74,28 @@ final class PhoneCallsTests: XCTestCase {
         XCTAssertTrue(calls.data(phone).recents.isEmpty)
     }
 
+    func testCompletedPhoneCallRefreshesTheHistory() throws {
+        status()
+        let id = try XCTUnwrap(sent[0].payload["requestId"] as? String)
+        calls.receive(kind: DialerKinds.recentsResult, data: json(["version": 1, "requestId": id, "calls": []]), from: phone)
+        calls.callEnded(phone)
+        runScheduled(upTo: 2)
+        XCTAssertEqual(sent.map(\.kind), [DialerKinds.recents, DialerKinds.recents])
+    }
+
+    func testRevokingCallHistoryDropsAnInFlightResponse() throws {
+        status()
+        let id = try XCTUnwrap(sent[0].payload["requestId"] as? String)
+        status(recents: "off")
+        calls.receive(kind: DialerKinds.recentsResult, data: json(["version": 1, "requestId": id, "calls": [
+            ["id": 1, "address": "100200", "type": "missed", "date": 1_000, "duration": 0],
+        ]]), from: phone)
+        XCTAssertTrue(calls.data(phone).recents.isEmpty)
+        XCTAssertFalse(calls.data(phone).loadingRecents)
+        status()
+        XCTAssertEqual(sent.map(\.kind), [DialerKinds.recents, DialerKinds.recents])
+    }
+
     func testAnOlderSearchsAnswerIsDropped() throws {
         status()
         sent.removeAll()

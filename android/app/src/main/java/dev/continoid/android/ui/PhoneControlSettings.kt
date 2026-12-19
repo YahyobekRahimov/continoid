@@ -101,10 +101,14 @@ private fun choiceLabel(choice: PhoneControlGrantMode?, defaultMode: PhoneContro
 internal fun PhoneControlCard(state: PhoneControlSettingsState, actions: PhoneControlSettingsActions, modifier: Modifier = Modifier) {
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     var asked by rememberSaveable { mutableStateOf(false) }
+    var showingPermissionWarning by rememberSaveable { mutableStateOf(false) }
     var unattendedRefused by rememberSaveable { mutableStateOf(false) }
     val openSettings = {
-        asked = true
-        actions.openServiceSettings()
+        if (state.serviceEnabled) {
+            actions.openServiceSettings()
+        } else {
+            showingPermissionWarning = true
+        }
     }
     FeatureCard(
         SettingsCard.PHONE_CONTROL, null, modifier,
@@ -178,11 +182,43 @@ internal fun PhoneControlCard(state: PhoneControlSettingsState, actions: PhoneCo
                 stringResource(if (state.typing) R.string.control_settings_note else R.string.control_settings_note_no_typing),
                 Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
             )
+            Note(
+                stringResource(R.string.accessibility_banking_warning),
+                Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
+            )
         },
     )
+    if (showingPermissionWarning) {
+        AccessibilityPermissionDialog(
+            title = stringResource(R.string.control_service_label),
+            explanation = stringResource(R.string.control_accessibility_explanation),
+            onDismiss = { showingPermissionWarning = false },
+            onOpenSettings = {
+                showingPermissionWarning = false
+                asked = true
+                actions.openServiceSettings()
+            },
+        )
+    }
     state.macs.firstOrNull { it.id == choosing }?.let { mac ->
         PhoneControlModeDialog(mac, state.defaultMode, state.controlledBy, onDismiss = { choosing = null }) { mode -> actions.setMode(mac.id, mode) }
     }
+}
+
+@Composable
+internal fun AccessibilityPermissionDialog(
+    title: String,
+    explanation: String,
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(explanation + "\n\n" + stringResource(R.string.accessibility_banking_warning)) },
+        confirmButton = { TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.control_service_open)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /**

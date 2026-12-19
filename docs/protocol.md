@@ -2870,7 +2870,7 @@ there, and its audio is the Mac's. Nothing about it goes to the phone.
 
 `device_presence_draft1` and `notification_routing_draft1` are optional protocol-2 capabilities for trusted devices, never restricted agents. The Mac publishes encrypted `presence.state` only to a compatible phone while Share when I'm using this device is on (the phone share flow's presence; notification routing reuses it). A version-1 sample has an increasing per-session sequence, state `active`, `idle`, `locked` or `unknown`, and integer `idleSeconds` only for active/idle. Active is under 120 seconds, idle is 120 through 86400; locked/unknown omit the field. The sample is at most 512 bytes, has unique keys and no extra fields. The phone expires it after 20 seconds of its own monotonic time; replay cannot refresh that lease. No sender wall clock is used. Session replacement, disconnect, revocation and Forget invalidate old samples.
 
-The phone chooses an eligible active Mac, then an explicitly preferred connected Mac, otherwise phone-only. `notifications.post` may include `presentation: "alert" | "quiet"` only when both parties advertised notification routing. Missing means the legacy alert behavior; malformed or unnegotiated presentation is rejected. Quiet suppresses all automatic presentation effects including call overlays/ringing and code banners/floats/autocopy, while preserving permitted history, code extraction/reporting and call/media state. The first alert destination is retained for reposts of a logical message. Optional eventId is exactly 64 lowercase hexadecimal SHA-256 characters, only with negotiated routing and never on a call. It distinguishes a new message in a reused conversation notification; new events choose the currently active/preferred Mac and can alert again. Message metadata is used where Android exposes it; content-only fallback cannot distinguish identical messages from reposts. Calls and non-message updates stay pinned until removal. Non-chosen legacy peers receive no notification because they cannot honor quiet. `calls.quiet_state` keeps its independent all-device permissions and lifecycle.
+The phone chooses an eligible active Mac, then an explicitly preferred connected Mac. Calls can also fall back to the most recently used Mac with fresh unlocked activity, or to a sole eligible Mac that is not known to be locked. Without a destination, alerts stay on the phone. `notifications.post` may include `presentation: "alert" | "quiet"` only when both parties advertised notification routing. Missing means the legacy alert behavior; malformed or unnegotiated presentation is rejected. Quiet suppresses all automatic presentation effects including call overlays/ringing and code banners/floats/autocopy, while preserving permitted history, code extraction/reporting and call/media state. The first alert destination is retained for reposts of a logical message. Optional eventId is exactly 64 lowercase hexadecimal SHA-256 characters, only with negotiated routing and never on a call. It distinguishes a new message in a reused conversation notification; new events choose the currently active/preferred Mac and can alert again. Message metadata is used where Android exposes it; content-only fallback cannot distinguish identical messages from reposts. Calls and non-message updates stay pinned until removal. Non-chosen legacy peers receive no notification because they cannot honor quiet. `calls.quiet_state` keeps its independent all-device permissions and lifecycle.
 
 Full behavior, defaults and acceptance limits: [smart device routing](smart-device-routing.md).
 
@@ -2908,12 +2908,12 @@ objects:
 - The phone sends `calls.controls` alongside or after `notifications.post` for a call and whenever
   available controls or toggle states change; an empty `controls` array clears stale controls. Ending
   the call (`notifications.remove` with `callEnded: true` or expiry) tears down the controls.
-- A person can enable the separate Continoid dialer controls accessibility service on Android for
-  extra `dialerControls` entries during an ongoing call. Its optional array uses the same fields with
-  `dialer:` IDs and holds up to 12 recognised controls within the existing 2,048-byte packet limit.
-  Older Macs ignore the array. The service checks the foreground dialer and the tracked call before
-  each action. It sends Continoid’s own labels and state values and leaves recording and confirmation
-  to the dialer. Screen control uses its own accessibility service and consent.
+- The call card offers Answer, Decline or Hang Up, Mute and Speaker. Android advertises
+  `dialer:speaker` only while the separate Continoid dialer controls accessibility service is
+  enabled. The service checks the foreground dialer and the tracked call before using its speaker
+  button. Macs also accept the optional legacy `dialerControls` array of up to 12 entries with
+  the same fields and `dialer:` IDs within the existing 2,048-byte packet limit.
+  Screen control uses its own accessibility service and consent.
 - For `calls.control`, a malformed payload is dropped without a reply. A valid request answers
   `calls.control_result`, where `reason` on `refused` is `disabled`, `not_found`, `unavailable`,
   `permission_required`, or `failed` (unknown or missing reads as `failed`; any `reason` on `done` is

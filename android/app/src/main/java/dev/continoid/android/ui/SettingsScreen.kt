@@ -205,6 +205,7 @@ class SettingsActions(
     val setLogging: (LoggingPolicy) -> Unit = {},
     val clearLogs: () -> Unit = {},
     val turnOff: () -> Unit = {},
+    val openConnectionNotificationSettings: () -> Unit = {},
     val checkNow: () -> Unit = {},
     val setChannel: (UpdateChannel) -> Unit = {},
     val install: () -> Unit = {},

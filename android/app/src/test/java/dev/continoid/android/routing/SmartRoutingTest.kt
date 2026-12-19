@@ -120,6 +120,54 @@ class SmartRoutingTest {
         assertNull(chooseRoutingTarget(emptyList(), "offline", 0).deviceId)
     }
 
+    @Test fun callsAlertTheOnlyConnectedMacEvenIfIdleOrActivityIsUnavailable() {
+        for (presence in listOf(observed(PresenceState.IDLE, 300), observed(PresenceState.UNKNOWN, null), observed(at = 0), null)) {
+            val candidates = listOf(RoutingCandidate("mac", presence))
+            val now = PRESENCE_FRESH_MILLIS
+            assertNull(chooseRoutingTarget(candidates, null, now).deviceId)
+            assertEquals("mac", chooseCallAlertTarget(candidates, null, now))
+        }
+        val idle = listOf(RoutingCandidate("mac", observed(PresenceState.IDLE, 300)))
+        assertEquals("mac", chooseCallAlertTarget(idle, null, 0))
+    }
+
+    @Test fun callsPreferActiveThenPreferredThenMostRecentlyUsedIdleMac() {
+        val idle = RoutingCandidate("idle", observed(PresenceState.IDLE, 300))
+        val recentlyIdle = RoutingCandidate("recent", observed(PresenceState.IDLE, 125))
+        val active = RoutingCandidate("active", observed())
+        val unknown = RoutingCandidate("unknown", null)
+        assertEquals("active", chooseCallAlertTarget(listOf(idle, active, recentlyIdle), "idle", 0))
+        assertEquals("idle", chooseCallAlertTarget(listOf(idle, recentlyIdle), "idle", 0))
+        assertEquals("recent", chooseCallAlertTarget(listOf(idle, unknown, recentlyIdle), null, 0))
+        assertEquals("recent", chooseCallAlertTarget(listOf(recentlyIdle, unknown, idle), null, 0))
+    }
+
+    @Test fun callFallbackDoesNotSelectLockedOrAmbiguousUnavailableMacs() {
+        val locked = RoutingCandidate("locked", observed(PresenceState.LOCKED, null))
+        val unknown = RoutingCandidate("unknown", null)
+        val other = RoutingCandidate("other", observed(PresenceState.IDLE, 300))
+        assertNull(chooseCallAlertTarget(emptyList(), null, 0))
+        assertNull(chooseCallAlertTarget(listOf(locked), "locked", PRESENCE_FRESH_MILLIS))
+        assertEquals("unknown", chooseCallAlertTarget(listOf(locked, unknown), "locked", 0))
+        assertNull(chooseCallAlertTarget(listOf(unknown, other), null, PRESENCE_FRESH_MILLIS))
+    }
+
+    @Test fun callFallbackDispatchesOneAlertAndKeepsItsOwnerUntilRemoval() {
+        val idle = RoutingCandidate("idle", observed(PresenceState.IDLE, 300))
+        val locked = RoutingCandidate("locked", observed(PresenceState.LOCKED, null))
+        val routes = NotificationAlertRoutes()
+        val call = routes.plan("call") { chooseCallAlertTarget(listOf(idle, locked), null, 0) }!!
+        val sent = mutableListOf<Pair<String, Boolean>>()
+        dispatchNotification(call, listOf("idle", "locked"), false, { routes.current(call) }, { it }) { mac, alert ->
+            sent += mac to alert
+            true
+        }
+        assertEquals(listOf("idle" to true, "locked" to false), sent)
+        assertEquals("idle", routes.plan("call") { "locked" }!!.owner)
+        routes.remove("call")
+        assertEquals("locked", routes.plan("call") { "locked" }!!.owner)
+    }
+
     @Test fun explicitPreferenceWorksForIdleOrUnknownActivityButNeverKnownLocked() {
         assertEquals(RoutingDecision("a", RoutingReason.PREFERRED), chooseRoutingTarget(listOf(RoutingCandidate("a", null)), "a", 0))
         assertEquals("a", chooseRoutingTarget(listOf(RoutingCandidate("a", observed(PresenceState.IDLE, 120))), "a", 0).deviceId)

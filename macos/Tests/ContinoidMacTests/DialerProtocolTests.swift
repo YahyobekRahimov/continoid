@@ -128,9 +128,9 @@ final class DialerProtocolTests: XCTestCase {
         ]
     }
 
-    func testNothingTypedListsRecentCallsOncePerNumber() {
+    func testNothingTypedListsEveryRecentCallInOrder() {
         let rows = callsRows(query: " ", contacts: [], recents: recents, limit: 20)
-        XCTAssertEqual(rows.map(\.id), ["r:5", "r:3", "r:2", "r:1"], "Anna's older call is folded into her newest")
+        XCTAssertEqual(rows.map(\.id), ["r:5", "r:4", "r:3", "r:2", "r:1"], "Anna's missed and outgoing calls both appear")
         XCTAssertEqual(callsRows(query: "", contacts: [], recents: recents, limit: 2).count, 2)
         XCTAssertNil(CallsRow.recent(recents[3]).number, "a private number cannot be called back")
     }

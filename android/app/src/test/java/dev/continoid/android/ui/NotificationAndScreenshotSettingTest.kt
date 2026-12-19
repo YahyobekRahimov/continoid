@@ -2,9 +2,7 @@ package dev.continoid.android.ui
 
 import android.app.Application
 import android.app.Notification
-import android.app.PendingIntent
 import android.content.ComponentName
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.os.Looper
@@ -40,8 +38,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The connection notification as the system draws it (DecoratedCustomViewStyle header, our content,
- * the Turn off action) on a light and a dark shade, and Settings > Clipboard with Send a fresh
+ * The connection notification as the system draws it (DecoratedCustomViewStyle header and our content)
+ * on a light and a dark shade, and Settings > Clipboard with Send a fresh
  * screenshot. The notification is inflated with the app theme, as the system does, so a theme
  * attribute that stays dark on a dark shade fails here. PNGs only with -Pscreenshots=<dir>.
  */
@@ -70,7 +68,6 @@ class NotificationAndScreenshotSettingTest {
             setTextViewText(R.id.notification_status, "Connected to Work Mac")
             setTextViewText(R.id.notification_send, context.getString(R.string.notification_send_copied_text))
         }
-        val turnOff = PendingIntent.getService(context, 4, Intent("off"), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(context, "continoid_clipboard_v2")
             .setSmallIcon(R.drawable.ic_continoid_notification)
             .setContentTitle("Continoid")
@@ -78,7 +75,6 @@ class NotificationAndScreenshotSettingTest {
             .setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(content)
             .setCustomBigContentView(content)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.notification_turn_off), turnOff)
             .build()
     }
 

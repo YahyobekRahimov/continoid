@@ -10,6 +10,7 @@ import dev.continoid.android.ContinoidLogging
 import dev.continoid.android.ContinoidSettings
 import dev.continoid.android.KnownAddressBook
 import dev.continoid.android.LoggingPolicy
+import dev.continoid.android.LocalDeviceIdStore
 import dev.continoid.android.SharedPreferencesAddressBookStore
 import dev.continoid.android.TrustedDevice
 import dev.continoid.android.UpdateChannel
@@ -216,11 +217,46 @@ class SharedPrefsMigrationTest(private val release: Int) {
 
     @Test
     fun deviceIdAndOnboardingSurvive() {
-        // Read by ContinoidApplication and MainActivity straight from these files.
         val main = context.getSharedPreferences("continoid", Context.MODE_PRIVATE)
+        val identity = LocalDeviceIdStore(context)
+        assertEquals(MigrationFixtures.PHONE_ID, identity.existingId)
+        assertEquals(MigrationFixtures.PHONE_ID, identity.loadOrCreate())
         assertEquals(MigrationFixtures.PHONE_ID, main.getString("device_id", null))
         assertTrue(main.getBoolean("continoid_enabled", false))
         assertTrue(context.getSharedPreferences("continoid_onboarding", Context.MODE_PRIVATE).getBoolean("completed", false))
+    }
+
+    @Test
+    fun missingGeneralDeviceIdDoesNotCreateANewPairedPhone() {
+        // Upgrade the old preference, then simulate loss of that preference on a later launch.
+        assertEquals(MigrationFixtures.PHONE_ID, LocalDeviceIdStore(context).loadOrCreate())
+        val main = context.getSharedPreferences("continoid", Context.MODE_PRIVATE)
+        assertTrue(main.edit().remove("device_id").commit())
+        val restored = LocalDeviceIdStore(context)
+        assertEquals(MigrationFixtures.PHONE_ID, restored.existingId)
+        assertEquals(MigrationFixtures.PHONE_ID, restored.loadOrCreate())
+        assertEquals(MigrationFixtures.PHONE_ID, main.getString("device_id", null))
+
+        val trust = TrustRegistryProbe(context)
+        assertEquals(setOf(MAC_A, MAC_B, MAC_C), trust.ids())
+        assertEquals(KEY_A, trust.identityKey(MAC_A))
+        assertEquals(KEY_B, trust.identityKey(MAC_B))
+        assertEquals(KEY_C, trust.identityKey(MAC_C))
+    }
+
+    @Test
+    fun clearingBothIdentityStoresCreatesANewPhone() {
+        assertEquals(MigrationFixtures.PHONE_ID, LocalDeviceIdStore(context).loadOrCreate())
+        assertTrue(context.getSharedPreferences("continoid", Context.MODE_PRIVATE).edit().clear().commit())
+        assertTrue(context.getSharedPreferences("continoid.trust", Context.MODE_PRIVATE).edit().clear().commit())
+
+        val fresh = LocalDeviceIdStore(context)
+        assertNull(fresh.existingId)
+        val id = fresh.loadOrCreate()
+        assertFalse(MigrationFixtures.PHONE_ID == id)
+        assertEquals(id, fresh.loadOrCreate())
+        assertEquals(id, LocalDeviceIdStore(context).loadOrCreate())
+        assertTrue(TrustRegistryProbe(context).ids().isEmpty())
     }
 
     @Test

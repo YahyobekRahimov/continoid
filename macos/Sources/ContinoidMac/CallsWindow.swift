@@ -84,6 +84,7 @@ struct CallsActions {
     var openContactsSettings: () -> Void = {}
     var enableMacContacts: () -> Void = {}
     var dismissNotice: () -> Void = {}
+    var refreshRecents: () -> Void = {}
 }
 
 // MARK: - Window
@@ -188,6 +189,9 @@ private struct CallsLiveView: View {
             keyMonitor = nil
         }
         .onChange(of: pairing.callsPhones.map(\.id)) { _ in reconcile() }
+        .onChange(of: settings.callsRecentCount) { _ in
+            if let phoneID { calls.loadRecents(phoneID) }
+        }
         .onChange(of: settings.callsMacContacts) { on in
             Task { await macContacts.prepare(enabled: on) }
         }
@@ -292,6 +296,7 @@ private struct CallsLiveView: View {
             calls.dismissNotice()
             pairing.dismissCallStatus()
         }
+        actions.refreshRecents = { if let phoneID { calls.loadRecents(phoneID) } }
         return actions
     }
 
@@ -686,6 +691,15 @@ private struct CallsList: View {
                     .font(BrandFont.body(13, .semibold)).foregroundStyle(c.on)
                 if model.searching || model.recentsLoading { ProgressView().controlSize(.mini).padding(.leading, 4) }
                 Spacer()
+                if model.status?.recents == .on {
+                    Button(action: actions.refreshRecents) {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(model.recentsLoading)
+                    .help(L10n.text("calls.recents.refresh", fallback: "Refresh call history"))
+                    .accessibilityLabel(L10n.text("calls.recents.refresh", fallback: "Refresh call history"))
+                }
             }
             .padding(.horizontal, 20)
             .frame(height: 52)
@@ -697,6 +711,15 @@ private struct CallsList: View {
                 macContactsBanner
             } else if !model.macContactsOn {
                 macContactsOffBanner
+            }
+            if !model.rows.isEmpty, model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let message = recentsMessage {
+                Text(message)
+                    .font(BrandFont.body(11))
+                    .foregroundStyle(c.on2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
             }
             if model.rows.isEmpty {
                 empty.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -764,8 +787,28 @@ private struct CallsList: View {
         .padding(.bottom, 8)
     }
 
+    private var recentsMessage: String? {
+        let phone = model.phoneName
+        switch model.status?.recents {
+        case .off?:
+            return String(format: L10n.text("calls.empty.recentsOff", fallback: "Allow Call history in Continoid on %@ to see recent calls here."), phone)
+        case .unavailable?:
+            return String(format: L10n.text("calls.empty.recentsUnavailable", fallback: "%@ doesn’t share recent calls. Type a number or a name."), phone)
+        case nil:
+            return String(format: L10n.text("calls.empty.recentsSetup", fallback: "Enable Calls window in Continoid on %@ and allow Call history to see recent calls."), phone)
+        case .on?:
+            if model.recentsError != nil {
+                return L10n.text("calls.empty.recentsError", fallback: "Couldn’t load call history. Use Refresh to try again.")
+            }
+            return nil
+        }
+    }
+
     private var emptyText: String {
         let phone = model.phoneName
+        if model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let message = recentsMessage {
+            return message
+        }
         if model.query.trimmingCharacters(in: .whitespaces).isEmpty,
            model.macContactsOn,
            model.macContactsAccess == .denied || model.macContactsAccess == .restricted {
@@ -778,20 +821,7 @@ private struct CallsList: View {
             if model.status?.contacts == .unavailable { return L10n.text("calls.empty.contactsUnavailable", fallback: "Type a number to call it.") }
             return model.searching ? "" : L10n.text("calls.empty.noMatch", fallback: "No contacts match.")
         }
-        if model.status == nil {
-            if !model.macContactsOn {
-                return L10n.text("calls.empty.enableMacContacts", fallback: "Turn on Contacts from this Mac or type a number to call it.")
-            }
-            if model.macContactsAccess == .notDetermined {
-                return L10n.text("calls.empty.macContactsPrompt", fallback: "Allow Contacts access when prompted to see this Mac\u{2019}s contacts.")
-            }
-            return L10n.text("calls.empty.macContactsNone", fallback: "No contacts with phone numbers on this Mac. Type a number to call it.")
-        }
-        switch model.status?.recents {
-        case .off?: return String(format: L10n.text("calls.empty.recentsOff", fallback: "Allow Call history in Continoid on %@ to see recent calls here."), phone)
-        case .unavailable?: return String(format: L10n.text("calls.empty.recentsUnavailable", fallback: "%@ doesn\u{2019}t share recent calls. Type a number or a name."), phone)
-        default: return model.recentsLoading ? "" : L10n.text("calls.empty.noRecents", fallback: "No recent calls.")
-        }
+        return model.recentsLoading ? "" : L10n.text("calls.empty.noRecents", fallback: "No recent calls.")
     }
 
     private var empty: some View {

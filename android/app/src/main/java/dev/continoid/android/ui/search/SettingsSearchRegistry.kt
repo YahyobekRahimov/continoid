@@ -246,7 +246,7 @@ object SettingsSearchRegistry {
         SettingsSearchEntry("calls.quiet.peers", SettingsCard.CALL_QUIET.more, null, R.string.call_quiet_peers, null, CALL_WORDS + MEDIA_WORDS, revealedBy = R.string.call_quiet_title),
         feature("calls.window", SettingsCard.CALLS_WINDOW.place, R.string.dialer_title, R.string.dialer_detail, ContinoidFeature.DIALER, DIALER_WORDS),
         SettingsSearchEntry("calls.window.place", SettingsCard.CALLS_WINDOW.place, R.string.dialer_title, R.string.dialer_place_access, null, DIALER_WORDS, revealedBy = R.string.dialer_title),
-        SettingsSearchEntry("calls.window.callLog", SettingsCard.CALLS_WINDOW.more, R.string.dialer_title, R.string.perm_call_log_name, null, DIALER_WORDS + listOf("recent", "history", "недавние"), revealedBy = R.string.dialer_title),
+        SettingsSearchEntry("calls.window.callLog", SettingsCard.CALLS_WINDOW.place, R.string.dialer_title, R.string.perm_call_log_name, null, DIALER_WORDS + listOf("recent", "history", "недавние"), revealedBy = R.string.dialer_title),
         SettingsSearchEntry("calls.window.askFirst", SettingsCard.CALLS_WINDOW.place, R.string.dialer_title, R.string.dialer_ask_first, R.string.dialer_ask_first_detail, DIALER_WORDS + listOf("confirm", "tap", "подтвердить"), revealedBy = R.string.dialer_title),
         SettingsSearchEntry("calls.window.contacts", SettingsCard.CALLS_WINDOW.more, R.string.dialer_title, R.string.perm_contacts_name, null, DIALER_WORDS + listOf("names", "имена"), revealedBy = R.string.dialer_title),
 
@@ -309,6 +309,7 @@ object SettingsSearchRegistry {
 
         // General
         SettingsSearchEntry("general.background", SettingsCard.GENERAL.place, null, R.string.settings_background_title, null, BACKGROUND_WORDS),
+        SettingsSearchEntry("general.connectionNotification", SettingsCard.GENERAL.place, null, R.string.settings_connection_notification, R.string.settings_connection_notification_detail, listOf("hide", "notification", "connection", "уведомление")),
         SettingsSearchEntry("general.wifiAwake", SettingsCard.GENERAL.more, null, R.string.settings_wifi_awake_title, R.string.settings_wifi_awake_detail, listOf("wifi", "wi-fi", "sleep", "вайфай")),
         SettingsSearchEntry("general.oem", SettingsCard.GENERAL.place, null, R.string.settings_search_oem, null, BACKGROUND_WORDS + listOf("autostart", "oneplus", "xiaomi", "samsung", "автозапуск"), revealedBy = R.string.settings_background_title),
         SettingsSearchEntry("general.sync", SettingsCard.SYNC.place, null, R.string.settings_sync_title, R.string.settings_sync_detail, SYNC_WORDS),

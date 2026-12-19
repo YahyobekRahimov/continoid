@@ -52,17 +52,31 @@ final class MirroredNotificationsTests: XCTestCase {
         XCTAssertTrue(banner.codeCopiedAutomatically)
         XCTAssertTrue(banner == banner)
         let target = LiveCodeCard(id: "a", code: "482913", sender: "Bank", deviceName: "Phone", receivedAt: Date())
+        let remote = RemoteNotificationActionPayload(actionToken: String(repeating: "a", count: 64), title: "Archive", allowsReply: false)
+        let actions = mirroredBannerActions([remote], smsReply: false, codeReference: target.id)
+        XCTAssertEqual(actions.map(\.kind), [.copyCode(reference: target.id), .remote(token: remote.actionToken, allowsReply: false)])
         let item = NotificationBannerItem(
             id: "code", deviceID: "phone", notificationID: "n", packageName: "com.google.android.gm",
             applicationName: "Gmail", title: "Gmail", subtitle: "Bank", body: "Your code is ••••",
             applicationIconData: nil, isEmail: true, codeReference: target.id, smsThreadID: nil,
-            opensConversation: false, actions: [], eventID: nil,
-            codeCopied: true, codeCopiedAutomatically: true
+            opensConversation: false, actions: actions, eventID: nil,
+            codeCopied: true, codeCopiedAutomatically: true, automaticallyCopiedCode: target.code
         )
         XCTAssertEqual(item.codeReference, target.id)
         XCTAssertTrue(item.isEmail)
         XCTAssertTrue(item.codeCopied)
         XCTAssertTrue(item.codeCopiedAutomatically)
+        XCTAssertEqual(item.automaticallyCopiedCode, target.code)
+        XCTAssertEqual(item.visibleActions.map(\.kind), [.remote(token: remote.actionToken, allowsReply: false)])
+
+        var manual = item
+        manual.codeCopied = false
+        manual.codeCopiedAutomatically = false
+        manual.automaticallyCopiedCode = nil
+        XCTAssertEqual(manual.visibleActions, actions)
+        let ordinaryHeight = try XCTUnwrap(renderBanner(item: manual)).height
+        let autoCopiedHeight = try XCTUnwrap(renderBanner(item: item)).height
+        XCTAssertGreaterThan(autoCopiedHeight, ordinaryHeight, "the copied code gets its own row")
     }
 
     func testSmsReplyReplacesAndroidInlineReplyAndInvalidActionsAreIgnored() {
@@ -148,7 +162,11 @@ final class MirroredNotificationsTests: XCTestCase {
     }
 
     private func renderBanner(actions: [NotificationBannerAction]) -> CGImage? {
-        let view = NotificationBannerView(item: item(actions: actions), onHover: { _ in }, onDismiss: {}, onClick: {},
+        renderBanner(item: item(actions: actions))
+    }
+
+    private func renderBanner(item: NotificationBannerItem) -> CGImage? {
+        let view = NotificationBannerView(item: item, onHover: { _ in }, onDismiss: {}, onClick: {},
                                           onAction: { _, _ in }, onReply: {})
         let renderer = ImageRenderer(content: BrandRoot(reduceMotion: true) { view }.environment(\.snapshotRendering, true))
         return renderer.cgImage

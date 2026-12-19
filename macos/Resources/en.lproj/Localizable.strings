@@ -37,6 +37,8 @@
 "calls.empty.macContactsPrompt" = "Allow Contacts access when prompted to see this Mac’s contacts.";
 "calls.empty.noMatch" = "No contacts match.";
 "calls.empty.noRecents" = "No recent calls.";
+"calls.empty.recentsSetup" = "Enable Calls window in Continoid on %@ and allow Call history to see recent calls.";
+"calls.empty.recentsError" = "Couldn’t load call history. Use Refresh to try again.";
 "calls.empty.recentsOff" = "Allow Call history in Continoid on %@ to see recent calls here.";
 "calls.empty.recentsUnavailable" = "%@ doesn’t share recent calls. Type a number or a name.";
 "calls.entry.help" = "Call through your phone from this Mac";
@@ -65,6 +67,7 @@
 "calls.notice.unavailable" = "WhatsApp isn’t available on %@.";
 "calls.notice.whatsApp" = "WhatsApp is calling on %@.";
 "calls.private" = "Private number";
+"calls.recents.refresh" = "Refresh call history";
 "calls.recents" = "Recent calls";
 "calls.recentsAndContacts" = "Recent calls and contacts";
 "calls.results" = "Results";

@@ -431,8 +431,8 @@ struct CallOverlayView: View {
                     .accessibilityLabel(L10n.text("callcard.hide", fallback: "Hide call controls"))
                 }
 
-                if !call.actions.isEmpty {
-                    let rows = splitCallActionRows(call.actions, limit: call.actionsLimit)
+                let rows = splitCallActionRows(call.actions, limit: CallControlsLimits.visibleControls)
+                if !rows.isEmpty {
                     VStack(spacing: 8) {
                         ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                             HStack(spacing: 8) {

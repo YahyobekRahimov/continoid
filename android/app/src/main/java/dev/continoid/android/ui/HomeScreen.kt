@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -94,6 +95,7 @@ class HomeActions(
     /** Restarts discovery, announces this phone again and retries every paired device now. */
     val lookForDevices: () -> Unit = {},
     val live: LiveActions = LiveActions(),
+    val turnOff: () -> Unit = {},
 )
 
 enum class MainTab(val route: Route, val title: Int, val icon: () -> ImageVector) {
@@ -145,10 +147,12 @@ fun HomeScreen(
     deviceName: (ActivityItem) -> String,
     activityPage: Boolean = false,
 ) {
+    var confirmTurnOff by rememberSaveable { mutableStateOf(false) }
     MainPage(if (activityPage) MainTab.ACTIVITY else MainTab.DEVICES, actions.selectTab, actions = {
         if (!activityPage) {
             BarIconButton(ContinoidIcons.Add, stringResource(R.string.devices_pair_new), actions.addDevice)
             BarIconButton(ContinoidIcons.Refresh, stringResource(R.string.look_again), actions.lookForDevices, enabled = !state.rediscovering)
+            BarIconButton(ContinoidIcons.PowerSettingsNew, stringResource(R.string.settings_turn_off), { confirmTurnOff = true })
         }
     }) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -163,6 +167,24 @@ fun HomeScreen(
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(12.dp))
         }
+    }
+    if (confirmTurnOff && !activityPage) {
+        AlertDialog(
+            onDismissRequest = { confirmTurnOff = false },
+            title = { Text(stringResource(R.string.settings_turn_off)) },
+            text = { Text(stringResource(R.string.settings_turn_off_detail)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmTurnOff = false
+                    actions.turnOff()
+                }) {
+                    Text(stringResource(R.string.notification_turn_off))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmTurnOff = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

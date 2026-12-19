@@ -272,13 +272,14 @@ class PairingCoordinator(
     private val notificationAlertRoutes = NotificationAlertRoutes()
 
     /** One recommendation for notifications and the in-app sending surfaces, built on the share presence state. */
-    fun suggestedDevice(feature: ContinoidFeature): RoutingDecision {
-        val candidates = registry.connectedIds().mapNotNull { id ->
+    fun suggestedDevice(feature: ContinoidFeature): RoutingDecision =
+        chooseRoutingTarget(routingCandidates(feature), settings.state.value.preferredNotificationDeviceId, SystemClock.elapsedRealtime())
+
+    private fun routingCandidates(feature: ContinoidFeature): List<RoutingCandidate> =
+        registry.connectedIds().mapNotNull { id ->
             if (isAgent(id) || id !in trust.trustedDeviceIds.value || !isFeatureAvailable(feature, id)) return@mapNotNull null
             RoutingCandidate(id, sharePresence(id))
         }
-        return chooseRoutingTarget(candidates, settings.state.value.preferredNotificationDeviceId, SystemClock.elapsedRealtime())
-    }
 
     fun deviceActivityLabel(deviceId: String): String? {
         if (registry.session(deviceId) == null) return null
@@ -3165,7 +3166,9 @@ class PairingCoordinator(
     ): List<DeviceConnection> = synchronized(notificationDispatchLock) {
         val routed = settings.state.value.smartNotificationRouting
         val ticket = notificationAlertRoutes.plan(notificationId, pinOwner = routed, eventId = alertEventId.takeIf { callType == null }) {
-            suggestedDevice(ContinoidFeature.NOTIFICATIONS).deviceId
+            if (callType == null) suggestedDevice(ContinoidFeature.NOTIFICATIONS).deviceId
+            else chooseCallAlertTarget(routingCandidates(ContinoidFeature.NOTIFICATIONS),
+                settings.state.value.preferredNotificationDeviceId, SystemClock.elapsedRealtime())
         } ?: return@synchronized emptyList()
         val targets = notificationTargets(ticket.owner, routed)
         // A Mac with Calls off still sees the call, but gets no Answer, Decline or Hang Up.

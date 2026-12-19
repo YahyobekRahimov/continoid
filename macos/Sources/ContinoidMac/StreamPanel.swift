@@ -1129,7 +1129,8 @@ private struct CallLiveCard: View {
                          detail: call.caller.isEmpty ? call.applicationName : call.caller,
                          detailLines: 2)
             }
-            if call.actions.isEmpty {
+            let rows = splitCallActionRows(call.actions, limit: CallControlsLimits.visibleControls)
+            if rows.isEmpty {
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
                     Text(L10n.text("panel.call.usePhone", fallback: "Use the phone to control this call."))
@@ -1137,7 +1138,6 @@ private struct CallLiveCard: View {
                         .foregroundStyle(c.on2)
                 }
             } else {
-                let rows = splitCallActionRows(call.actions, limit: call.actionsLimit)
                 if rows.count == 1 && rows[0].count == 1 {
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)

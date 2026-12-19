@@ -41,6 +41,15 @@ struct NotificationBannerItem: Identifiable, Equatable {
     let eventID: String?
     var codeCopied = false
     var codeCopiedAutomatically = false
+    var automaticallyCopiedCode: String?
+
+    var visibleActions: [NotificationBannerAction] {
+        guard codeCopiedAutomatically else { return actions }
+        return actions.filter { action in
+            if case .copyCode = action.kind { return false }
+            return true
+        }
+    }
 }
 
 // MARK: - Banner view
@@ -98,7 +107,7 @@ struct NotificationBannerView: View {
                                     .lineLimit(3)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                            if item.codeCopied {
+                            if item.codeCopied && item.automaticallyCopiedCode == nil {
                                 Text(item.codeCopiedAutomatically
                                      ? L10n.text("codes.notification.copiedAutomatically", fallback: "Code copied automatically")
                                      : L10n.text("codes.notification.copied", fallback: "Code copied"))
@@ -124,6 +133,26 @@ struct NotificationBannerView: View {
                 .accessibilityLabel(L10n.text("action.dismiss", fallback: "Dismiss"))
             }
 
+            if let code = item.automaticallyCopiedCode {
+                HStack(spacing: 12) {
+                    Text(code)
+                        .font(.system(size: 20, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(c.on)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+
+                    Spacer(minLength: 0)
+
+                    Label(L10n.text("codes.float.copied", fallback: "Copied"), systemImage: "checkmark")
+                        .font(BrandFont.body(12, .semibold))
+                        .foregroundStyle(c.good)
+                        .fixedSize()
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(c.s2))
+            }
+
             if let activeReply = replyingAction {
                 HStack(spacing: 8) {
                     TextField(L10n.text("sms.reply.placeholder", fallback: "Text message"), text: $replyText)
@@ -139,15 +168,15 @@ struct NotificationBannerView: View {
                     Button(L10n.text("sms.send", fallback: "Send")) {
                         submitReply(activeReply)
                     }
-                    .buttonStyle(PillButtonStyle(kind: .accent, height: 28))
+                    .buttonStyle(PillButtonStyle(kind: .tonal, height: 28, usesNativeStyle: false))
                     .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .onExitCommand {
                     resetReply()
                 }
-            } else if !item.actions.isEmpty {
+            } else if !item.visibleActions.isEmpty {
                 BannerActionFlowLayout(spacing: 12, rowSpacing: 6) {
-                    ForEach(item.actions) { action in
+                    ForEach(item.visibleActions) { action in
                         Button {
                             if action.allowsReply {
                                 replyingAction = action
@@ -160,7 +189,7 @@ struct NotificationBannerView: View {
                         } label: {
                             Text(action.title).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(PillButtonStyle(kind: .accent, height: 26, horizontalPadding: 10))
+                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 26, horizontalPadding: 10, usesNativeStyle: false))
                         .help(action.title)
                     }
                 }
@@ -178,7 +207,7 @@ struct NotificationBannerView: View {
         .onChange(of: replyingAction) { _ in
             DispatchQueue.main.async { onLayoutNeeded() }
         }
-        .onChange(of: item.actions) { actions in
+        .onChange(of: item.visibleActions) { actions in
             if let replyingAction, !actions.contains(replyingAction) { resetReply() }
         }
     }
@@ -388,11 +417,12 @@ final class NotificationBannerWindowController {
         layoutStack()
     }
 
-    func markCopied(_ reference: String, automatically: Bool = false) {
+    func markCopied(_ reference: String, code: String, automatically: Bool = false) {
         guard let entry = entries.first(where: { $0.item.codeReference == reference }) else { return }
         var item = entry.item
         item.codeCopied = true
         item.codeCopiedAutomatically = automatically
+        item.automaticallyCopiedCode = automatically ? code : nil
         show(item, alert: false)
     }
 

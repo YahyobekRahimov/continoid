@@ -27,6 +27,7 @@ class ContinoidConnectionService : Service() {
     private lateinit var notificationManager: NotificationManager
     private var supportedProfile = true
     private var lastStatus = ""
+    private var notificationDismissed = false
     private var wifiKeeper: WifiKeeper? = null
     private var localClipboardAction: ClipboardContextAction? = null
     private var pendingLocalClipboardAction: PendingIntent? = null
@@ -43,7 +44,7 @@ class ContinoidConnectionService : Service() {
         }
         notificationManager = getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.channel_connection), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            NotificationChannel(CONNECTION_CHANNEL_ID, getString(R.string.channel_connection), NotificationManager.IMPORTANCE_LOW).apply {
                 description = getString(R.string.channel_connection_detail)
                 setSound(null, null)
                 enableVibration(false)
@@ -93,7 +94,15 @@ class ContinoidConnectionService : Service() {
         // Each of these re-posted the connection notification on every change, up to five posts for one event; they
         // now ask the throttle, which posts the latest state once.
         serviceScope.launch { continoid.pairing.fileTransferActive.collect { refreshNotification() } }
-        serviceScope.launch { continoid.settings.state.collect { refreshNotification() } }
+        serviceScope.launch {
+            var clipboardEnabled = continoid.settings.state.value.clipboardNotificationEnabled
+            continoid.settings.state.collect { settings ->
+                // Explicitly enabling the clipboard notification shows its controls again after a dismissal.
+                if (!clipboardEnabled && settings.clipboardNotificationEnabled) notificationDismissed = false
+                clipboardEnabled = settings.clipboardNotificationEnabled
+                refreshNotification()
+            }
+        }
         serviceScope.launch { continoid.pairing.connections.collect { refreshNotification() } }
         serviceScope.launch { continoid.clipboardContext.action.collect { refreshNotification() } }
         serviceScope.launch { continoid.pairing.fileTransfers.collect(::updateTransferNotifications) }
@@ -259,6 +268,7 @@ class ContinoidConnectionService : Service() {
 
     /** Posts the connection notification's latest state through the throttle, built when it goes out. */
     private fun refreshNotification(urgency: NotificationUrgency = NotificationUrgency.NORMAL) {
+        if (notificationDismissed) return
         AppNotifications.post(this, NOTIFICATION_ID, urgency = urgency) { buildNotification(lastStatus) }
     }
 
@@ -288,23 +298,15 @@ class ContinoidConnectionService : Service() {
             captureIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val restoreNotification = PendingIntent.getService(
+        val dismissNotification = PendingIntent.getService(
             this,
             3,
             Intent()
                 .setComponent(ComponentName(this, ContinoidConnectionService::class.java))
-                .setAction(ACTION_RESTORE_NOTIFICATION),
+                .setAction(ACTION_DISMISS_NOTIFICATION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val turnOff = PendingIntent.getService(
-            this,
-            4,
-            Intent()
-                .setComponent(ComponentName(this, ContinoidConnectionService::class.java))
-                .setAction(ACTION_TURN_OFF),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = android.app.Notification.Builder(this, CHANNEL_ID)
+        val notification = android.app.Notification.Builder(this, CONNECTION_CHANNEL_ID)
             .setSmallIcon(dev.continoid.android.R.drawable.ic_continoid_notification)
             .setContentTitle(getString(R.string.brand_name))
             .setContentText(status)
@@ -312,9 +314,9 @@ class ContinoidConnectionService : Service() {
             .setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setContentIntent(pendingOpenApp)
-            .setDeleteIntent(restoreNotification)
+            .setDeleteIntent(dismissNotification)
             .setAutoCancel(false)
-            .setOngoing(true)
+            .setOngoing(false)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             notification.setForegroundServiceBehavior(android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
@@ -330,9 +332,7 @@ class ContinoidConnectionService : Service() {
                 customLayouts = customNotificationLayoutsAllowed(System.currentTimeMillis(), firstInstallTime, lastUpdateTime),
             )
         } else localClipboardPendingIntent(null, captureIntent)
-        return notification
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.notification_turn_off), turnOff)
-            .build()
+        return notification.build()
     }
 
     private fun localClipboardPendingIntent(action: ClipboardContextAction?, capture: Intent): PendingIntent? {
@@ -382,12 +382,16 @@ class ContinoidConnectionService : Service() {
             }, 250)
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_DISMISS_NOTIFICATION || intent?.action == ACTION_RESTORE_NOTIFICATION) {
+            notificationDismissed = true
+            AppNotifications.cancel(this, NOTIFICATION_ID)
+            return START_STICKY
+        }
         if (intent?.action == ACTION_CANCEL_TRANSFER) {
             val transferId = intent.getStringExtra(EXTRA_TRANSFER_ID)
             if (transferId != null) (application as ContinoidApplication).pairing.cancelFileTransfer(transferId)
             else (application as ContinoidApplication).pairing.cancelFileTransfer()
             updateTransferNotifications((application as ContinoidApplication).pairing.fileTransfers.value)
-            AppNotifications.startForeground(this, NOTIFICATION_ID, buildNotification(lastStatus))
             return START_STICKY
         }
         if (intent?.action == ACTION_FOLDER_ANSWER) {
@@ -405,9 +409,7 @@ class ContinoidConnectionService : Service() {
             AppNotifications.cancel(this, FIND_NOTIFICATION_ID)
             return START_STICKY
         }
-        // Re-post even when the service is already alive: Android 13+ and some
-        // Samsung builds allow users to dismiss foreground-service cards.
-        AppNotifications.startForeground(this, NOTIFICATION_ID, buildNotification(lastStatus))
+        // onCreate enters the foreground once. Opening the app must not restore a dismissed card.
         return START_STICKY
     }
     override fun onBind(intent: Intent?): IBinder? = null
@@ -428,12 +430,13 @@ class ContinoidConnectionService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "continoid_clipboard_v2"
+        internal const val CONNECTION_CHANNEL_ID = "continoid_clipboard_v2"
         private const val NOTIFICATION_ID = 42_458
         private const val TRANSFER_CHANNEL_ID = "continoid_file_transfers_v1"
         private const val FIND_CHANNEL_ID = "continoid_find_device_v1"
         private const val FIND_NOTIFICATION_ID = 42_459
         private const val ACTION_RESTORE_NOTIFICATION = "dev.continoid.android.RESTORE_NOTIFICATION"
+        private const val ACTION_DISMISS_NOTIFICATION = "dev.continoid.android.DISMISS_NOTIFICATION"
         const val ACTION_TURN_OFF = "dev.continoid.android.TURN_OFF"
         private const val ACTION_CANCEL_TRANSFER = "dev.continoid.android.CANCEL_TRANSFER"
         private const val ACTION_STOP_FINDING = "dev.continoid.android.STOP_FINDING"

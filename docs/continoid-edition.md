@@ -556,10 +556,10 @@ How channels combine:
 
 ### Android
 
-- Checks when the app opens (at most every 15 minutes) and, while the connection service
+- Checks when the app enters the foreground (at most every 15 minutes) and, while the connection service
   runs, at most once per 24 hours (a coroutine in the service; no WorkManager). With **Update all
-  devices automatically** on, every 30 minutes on Beta and Nightly and every 6 hours on Stable, and
-  also when the screen turns on or the network changes (at most once every 10 minutes).
+  devices automatically** on, every 30 minutes on all channels, and also at startup, when the app enters the
+  foreground, the screen turns on or the network changes (at most once every 10 minutes).
 - A background check that finds an update posts one "Update available" notification per
   version. Opening the app shows a dialog with the notes, **Install** and **Later**. Later
   hides the dialog for that version for 24 hours; Settings still offers it.
@@ -586,7 +586,7 @@ How channels combine:
   5 Stable, 5 Beta and 10 Nightly items.
 - Settings → Updates: channel, automatic checks (on by default, daily), **Update all devices
   automatically**, Check Now, version and last check. With that setting on, this Mac also checks
-  quietly every 30 minutes on Beta and Nightly and every 6 hours on Stable, and on wake and network
+  quietly every 30 minutes on all channels, and on launch, wake and network
   changes (at most once every 10 minutes); it needs automatic checks, so turning it on turns them on.
   A custom Sparkle user driver (`InAppUpdateDriver` in `AppUpdater.swift`)
   shows every step in the app instead of Sparkle's windows: update found (notes, Install,
@@ -659,8 +659,8 @@ signature checks, and a device whose "Let paired devices start updates" is off i
   With settings sync on, a choice reaches the paired devices (`updates.auto_all`) and counts as
   their own choice too; a value that only follows the channel is never sent. Keep mine and Apply to
   all on it are choices as well.
-- **Checks.** Every 30 minutes on Beta and Nightly and every 6 hours on Stable, plus on wake and on a
-  network change, at most once every 10 minutes for those.
+- **Checks.** Every 30 minutes on all channels, plus on launch, wake and network changes, at most once
+  every 10 minutes for those. A failed check is retried after 10 minutes.
 - **Waits for the person.** It does not start while any connected device reports a call (ringing or
   ongoing), a screen share, remote control, a file or folder transfer, a Phone files download, or
   setup or pairing going on (a code on screen, waiting for the other device to allow pairing, or Allow

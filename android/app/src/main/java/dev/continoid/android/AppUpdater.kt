@@ -13,12 +13,15 @@ import android.os.Build
 import dev.continoid.android.updates.UpdateReason
 import dev.continoid.android.updates.UpdateState
 import dev.continoid.android.updates.UpdateStatus
+import dev.continoid.android.updates.AutoUpdateRules
+import dev.continoid.android.updates.AUTO_EVENT_CHECK_GAP_MILLIS
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -80,13 +83,13 @@ class AppUpdater(
 
     /**
      * Set by Update all: "Update all devices automatically" is on. Then the scheduled check runs every 30
-     * minutes (6 hours on Stable), waking up and network changes check too, and a new version starts the
+     * minutes, waking up and network changes check too, and a new version starts the
      * automatic run instead of the "Update available" prompt and notification.
      */
     @Volatile var automatic: () -> Boolean = { false }
 
-    /** The last check started by waking up or a network change (not saved: a fresh process may check once). */
-    @Volatile private var lastEventCheckAt = 0L
+    /** All check attempts, including failures; accessed under checkMutex. */
+    private var lastAttemptAt = 0L
 
     /** The updater can run: this build has an HTTPS channel feed. */
     val canUpdate: Boolean = BuildConfig.UPDATE_FEED_BASE_URL.startsWith("https://")
@@ -137,28 +140,22 @@ class AppUpdater(
     }
 
     fun checkOnAppOpen() {
-        if (UpdateFeeds.isCheckDue(lastCheckedAt(), System.currentTimeMillis(), UpdateFeeds.APP_OPEN_MIN_INTERVAL_MILLIS)) {
-            scope.launch { check(notify = false, userInitiated = false) }
+        scope.launch {
+            val interval = if (automatic()) AUTO_EVENT_CHECK_GAP_MILLIS else UpdateFeeds.APP_OPEN_MIN_INTERVAL_MILLIS
+            check(notify = false, userInitiated = false, interval = interval)
         }
     }
 
     /**
-     * Runs while the connection service runs: one check a day, or every 30 minutes on Beta and Nightly
-     * and every 6 hours on Stable with Update all devices automatically on. Wakes every few minutes to
+     * Runs while the connection service runs: one check a day, or every 30 minutes with
+     * Update all devices automatically on. Wakes every few minutes to
      * see whether one is due (a delay does not run during deep sleep, so a due check runs on waking).
      */
     suspend fun runPeriodicChecks() {
         while (true) {
-            if (UpdateFeeds.isCheckDue(lastCheckedAt(), System.currentTimeMillis(), checkInterval())) {
-                check(notify = true, userInitiated = false)
-            }
+            check(notify = true, userInitiated = false, interval = AutoUpdateRules.checkInterval(automatic()))
             delay(PERIODIC_WAKE_MILLIS)
         }
-    }
-
-    private fun checkInterval(): Long {
-        val channel = dev.continoid.android.updates.WireChannel.fromWire(mutableState.value.channel.key) ?: dev.continoid.android.updates.WireChannel.STABLE
-        return dev.continoid.android.updates.AutoUpdateRules.checkInterval(automatic(), channel)
     }
 
     /**
@@ -167,10 +164,7 @@ class AppUpdater(
      */
     fun checkOnEvent() {
         if (!canUpdate || !automatic()) return
-        val now = System.currentTimeMillis()
-        if (!dev.continoid.android.updates.AutoUpdateRules.eventCheckAllowed(lastCheckedAt(), lastEventCheckAt, now)) return
-        lastEventCheckAt = now
-        scope.launch { check(notify = true, userInitiated = false) }
+        scope.launch { check(notify = true, userInitiated = false, interval = AUTO_EVENT_CHECK_GAP_MILLIS) }
     }
 
     fun later() {
@@ -426,12 +420,30 @@ class AppUpdater(
 
     private fun lastCheckedAt(): Long = preferences.getLong(KEY_LAST_CHECKED, 0L)
 
-    private suspend fun check(notify: Boolean, userInitiated: Boolean) = checkMutex.withLock {
+    private suspend fun check(notify: Boolean, userInitiated: Boolean, interval: Long? = null) = checkMutex.withLock {
         if (!canUpdate) return@withLock
+        if (interval != null) {
+            val state = mutableState.value
+            if (state.downloadProgress != null || state.readyToInstall || state.installing || state.awaitingConfirmation) return@withLock
+            // Recheck the schedule under the mutex: a service, wake and foreground check may all arrive together.
+            if (!AutoUpdateRules.backgroundCheckDue(lastCheckedAt(), lastAttemptAt, System.currentTimeMillis(), interval)) return@withLock
+        }
+        lastAttemptAt = System.currentTimeMillis()
         mutableState.update { it.copy(checking = true, error = if (userInitiated) null else it.error) }
         val channel = mutableState.value.channel
-        val result = withContext(Dispatchers.IO) { runCatching { fetchCandidates(channel) } }
+        val result = try {
+            withContext(Dispatchers.IO) { runCatching { fetchCandidates(channel) } }
+        } catch (cancelled: CancellationException) {
+            // The connection service can stop during a check; the next check must be able to run.
+            mutableState.update { it.copy(checking = false) }
+            throw cancelled
+        }
         val now = System.currentTimeMillis()
+        lastAttemptAt = now
+        if (channel != mutableState.value.channel) {
+            mutableState.update { it.copy(checking = false) }
+            return@withLock
+        }
         result.fold(
             onSuccess = { candidates ->
                 preferences.edit().putLong(KEY_LAST_CHECKED, now).apply()
@@ -479,13 +491,14 @@ class AppUpdater(
         channel.feedChannels.forEach { feedChannel ->
             val text = runCatching { fetchFeed(UpdateFeeds.feedUrl(BuildConfig.UPDATE_FEED_BASE_URL, feedChannel)) }
                 .getOrElse { return@forEach }
-            reachedAny = true
             text ?: return@forEach
-            runCatching {
+            val candidate = runCatching {
                 UpdateFeeds.parseAndroid(text, feedChannel, context.packageName, BuildConfig.UPDATE_ASSET_URL_PREFIX)
-            }.getOrNull()?.let(candidates::add)
+            }.getOrElse { return@forEach }
+            reachedAny = true
+            candidate?.let(candidates::add)
         }
-        if (!reachedAny) throw IOException("No update feed was reachable")
+        if (!reachedAny) throw IOException("No valid update feed was reachable")
         return candidates
     }
 

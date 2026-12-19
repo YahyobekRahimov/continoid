@@ -24,7 +24,6 @@ import dev.continoid.android.ui.UiPreferences
 import dev.continoid.core.discovery.LocalDiscoveryIdentity
 import dev.continoid.core.discovery.NsdDiscoveryService
 import java.io.File
-import java.util.UUID
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,11 +141,10 @@ class ContinoidApplication : Application() {
         isPrimaryUser = getSystemService(UserManager::class.java).isSystemUser
         if (!isPrimaryUser) return
         val preferences = getSharedPreferences("continoid", MODE_PRIVATE)
+        val identity = LocalDeviceIdStore(this)
         // Before the device ID is written: an install that ran before keeps its feature defaults.
-        val defaultsGeneration = dev.continoid.android.setup.DefaultsGeneration.settle(this, priorInstall = preferences.contains("device_id"))
-        val deviceId = preferences.getString("device_id", null) ?: UUID.randomUUID().toString().also {
-            preferences.edit().putString("device_id", it).apply()
-        }
+        val defaultsGeneration = dev.continoid.android.setup.DefaultsGeneration.settle(this, priorInstall = identity.existingId != null)
+        val deviceId = identity.loadOrCreate()
         val systemDeviceName = Settings.Global.getString(contentResolver, "device_name") ?: "Android device"
         settings = ContinoidSettings(this, systemDeviceName, defaultsGeneration)
         updater = AppUpdater(this, applicationScope)

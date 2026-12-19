@@ -39,7 +39,7 @@ final class NotificationCallTests: XCTestCase {
     }
 
     func testCallOverlayNeverDropsHangUp() {
-        let speaker = RemoteCallAction(id: "speaker", title: "Speaker")
+        let speaker = RemoteCallAction(id: "dialer:speaker", title: "Speaker", isAuthoritative: true)
         let mute = RemoteCallAction(id: "mute", title: "Mute")
         let hangUp = RemoteCallAction(id: "hang-up", title: "Hang Up")
         XCTAssertEqual(visibleCallActions([speaker, mute, hangUp], limit: 2), [speaker, hangUp])
@@ -65,20 +65,20 @@ final class NotificationCallTests: XCTestCase {
         XCTAssertEqual(callActionRole("Bluetooth"), .other)
     }
 
-    func testVisibleAndSplitCallActionRowsSupportUpToSixControls() {
+    func testVisibleAndSplitCallActionRowsHideAdditionalControls() {
         let mute = RemoteCallAction(id: "mute", title: "Mute", role: .mute, isActive: false, isEnabled: true, isAuthoritative: true)
-        let speaker = RemoteCallAction(id: "speaker", title: "Speaker", role: .speaker, isActive: false, isEnabled: true, isAuthoritative: true)
+        let speaker = RemoteCallAction(id: "dialer:speaker", title: "Speaker", role: .speaker, isActive: false, isEnabled: true, isAuthoritative: true)
         let hold = RemoteCallAction(id: "hold", title: "Hold", role: .hold, isActive: false, isEnabled: true, isAuthoritative: true)
         let keypad = RemoteCallAction(id: "keypad", title: "Keypad", role: .other, isActive: nil, isEnabled: true, isAuthoritative: true)
         let record = RemoteCallAction(id: "record", title: "Record", role: .other, isActive: false, isEnabled: true, isAuthoritative: true)
         let hangUp = RemoteCallAction(id: "hang-up", title: "Hang Up", role: .hangUp, isActive: nil, isEnabled: true, isAuthoritative: true)
         let all = [mute, speaker, hold, keypad, record, hangUp]
 
-        XCTAssertEqual(visibleCallActions(all, limit: 6), all)
+        XCTAssertEqual(visibleCallActions(all, limit: 6), [mute, speaker, hangUp])
         XCTAssertEqual(splitCallActionRows([mute, hangUp], limit: 6), [[mute, hangUp]])
         XCTAssertEqual(splitCallActionRows([mute, speaker, hangUp], limit: 6), [[mute, speaker], [hangUp]])
-        XCTAssertEqual(splitCallActionRows([mute, speaker, hold, hangUp], limit: 6), [[mute, speaker, hold], [hangUp]])
-        XCTAssertEqual(splitCallActionRows(all, limit: 6), [[mute, speaker, hold], [keypad, record], [hangUp]])
+        XCTAssertEqual(splitCallActionRows([mute, speaker, hold, hangUp], limit: 6), [[mute, speaker], [hangUp]])
+        XCTAssertEqual(splitCallActionRows(all, limit: 6), [[mute, speaker], [hangUp]])
     }
 
     func testCallWaitingShowsIncomingCallAndFallsBackWhenItEnds() {

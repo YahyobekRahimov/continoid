@@ -2,16 +2,13 @@ package dev.continoid.android.dialer
 
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import dev.continoid.android.CallControlRole
 import dev.continoid.android.ContinoidNotificationListenerService
-import dev.continoid.android.R
-import dev.continoid.android.StoredCallControlRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -21,43 +18,22 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class DialerCallScope(val id: String, val packages: Set<String>)
 
-internal enum class DialerButton(val label: Int, val role: CallControlRole = CallControlRole.OTHER) {
-    SPEAKER(R.string.dialer_control_speaker, CallControlRole.SPEAKER),
-    AUDIO(R.string.dialer_control_audio), HANDSET(R.string.dialer_control_handset),
-    BLUETOOTH(R.string.dialer_control_bluetooth), MUTE(R.string.dialer_control_mute, CallControlRole.MUTE),
-    RECORD(R.string.dialer_control_record), STOP_RECORD(R.string.dialer_control_stop_record),
-    KEYPAD(R.string.call_control_keypad_on_phone), ADD(R.string.dialer_control_add),
-    HOLD(R.string.dialer_control_hold, CallControlRole.HOLD), RESUME(R.string.dialer_control_resume, CallControlRole.HOLD),
-    MERGE(R.string.dialer_control_merge), SWAP(R.string.dialer_control_swap), VIDEO(R.string.dialer_control_video),
-    MORE(R.string.dialer_control_more);
-
-    val controlId: String get() = "dialer:${name.lowercase()}"
+internal enum class DialerButton {
+    SPEAKER, AUDIO, HANDSET, MUTE, HOLD, RESUME,
 }
 
 private val dialerLabels = mapOf(
     DialerButton.SPEAKER to setOf("speaker", "phone speaker", "speakerphone", "loudspeaker", "turn speaker on", "turn speaker off", "turn on speaker", "turn off speaker", "speaker on", "speaker off", "динамик", "громкая связь"),
     DialerButton.AUDIO to setOf("audio", "audio output", "audio route", "sound output", "вывод звука"),
     DialerButton.HANDSET to setOf("phone", "handset", "earpiece", "phone earpiece", "this phone", "телефон"),
-    DialerButton.BLUETOOTH to setOf("bluetooth"),
     DialerButton.MUTE to setOf("mute", "unmute", "mute microphone", "unmute microphone", "микрофон"),
-    DialerButton.RECORD to setOf("record", "record call", "call recording", "start recording", "start call recording", "запись", "записать звонок"),
-    DialerButton.STOP_RECORD to setOf("stop recording", "stop call recording", "end recording", "остановить запись"),
-    DialerButton.KEYPAD to setOf("keypad", "dialpad", "dial pad", "show keypad", "hide keypad", "клавиатура"),
-    DialerButton.ADD to setOf("add call", "add a call", "добавить вызов"),
     DialerButton.HOLD to setOf("hold", "hold call", "put on hold", "удержание"),
     DialerButton.RESUME to setOf("unhold", "resume", "resume call", "возобновить"),
-    DialerButton.MERGE to setOf("merge", "merge calls", "объединить вызовы"),
-    DialerButton.SWAP to setOf("swap", "swap calls", "switch calls", "переключить вызовы"),
-    DialerButton.VIDEO to setOf("video call", "switch to video", "видеовызов"),
-    DialerButton.MORE to setOf("more", "more options", "more call options", "more call controls", "ещё"),
 )
 
 private val dialerIds = mapOf(
     "incall_audio_button" to DialerButton.AUDIO, "audio_button" to DialerButton.AUDIO, "audio_route_button" to DialerButton.AUDIO,
     "speaker_button" to DialerButton.SPEAKER, "speakerphone_button" to DialerButton.SPEAKER, "toggle_speaker" to DialerButton.SPEAKER,
-    "dialpad_button" to DialerButton.KEYPAD, "keypad_button" to DialerButton.KEYPAD,
-    "add_call_button" to DialerButton.ADD, "merge_call_button" to DialerButton.MERGE,
-    "swap_call_button" to DialerButton.SWAP,
 )
 
 internal fun dialerButton(description: String?, text: String?, resource: String?): DialerButton? {
@@ -71,19 +47,11 @@ internal fun dialerButton(description: String?, text: String?, resource: String?
 
 /** Separate opt-in service. Only reads button metadata from the dialer during a tracked call. */
 class DialerControlsService : AccessibilityService() {
-    private data class Snapshot(val id: String, val controls: List<StoredCallControlRef>)
-
-    private val handler = Handler(Looper.getMainLooper())
     private val speakerLane = Mutex()
-    @Volatile private var snapshot: Snapshot? = null
-    private var openMoreMenuUntil = 0L
-    private var openMoreMenuFor: String? = null
-    private val refreshTask = Runnable { refreshControls() }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         current = this
-        refreshControls()
         ContinoidNotificationListenerService.dialerControlsChanged()
     }
 
@@ -91,10 +59,8 @@ class DialerControlsService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     private fun disconnect() {
-        handler.removeCallbacks(refreshTask)
         if (current === this) {
             current = null
-            snapshot = null
             ContinoidNotificationListenerService.dialerControlsChanged()
         }
     }
@@ -107,23 +73,6 @@ class DialerControlsService : AccessibilityService() {
     override fun onDestroy() {
         disconnect()
         super.onDestroy()
-    }
-
-    private fun refreshControls() {
-        handler.removeCallbacks(refreshTask)
-        val scope = ContinoidNotificationListenerService.dialerCallScope()
-        val updated = scope?.let { Snapshot(it.id, controlsFor(buttons(it).keys)) }
-        if (updated != snapshot) {
-            snapshot = updated
-            ContinoidNotificationListenerService.dialerControlsChanged()
-        }
-        if (scope != null) handler.postDelayed(refreshTask, 650)
-    }
-
-    private fun controlsFor(buttons: Set<DialerButton>): List<StoredCallControlRef> {
-        val controls = DialerButton.entries.filter { it in buttons && it != DialerButton.HANDSET && it != DialerButton.MUTE }.toMutableList()
-        if (DialerButton.AUDIO in controls && DialerButton.SPEAKER !in controls) controls.add(0, DialerButton.SPEAKER)
-        return controls.map { StoredCallControlRef(it.controlId, it.role, getString(it.label)) }
     }
 
     private fun buttons(scope: DialerCallScope): Map<DialerButton, AccessibilityNodeInfo> {
@@ -156,47 +105,31 @@ class DialerControlsService : AccessibilityService() {
         matches.keys.removeAll(ambiguous)
         val anchors = matches.keys.count { it in inCallAnchors }
         val audioPicker = DialerButton.HANDSET in matches && DialerButton.SPEAKER in matches
-        val moreMenu = openMoreMenuFor == scope.id && SystemClock.elapsedRealtime() < openMoreMenuUntil &&
-            (DialerButton.RECORD in matches || DialerButton.STOP_RECORD in matches)
-        return if (anchors >= 2 || (anchors > 0 && hasInCallResource) || audioPicker || moreMenu) matches else emptyMap()
+        return if (anchors >= 2 || (anchors > 0 && hasInCallResource) || audioPicker) matches else emptyMap()
     }
 
-    private suspend fun perform(id: String, control: String, desiredSpeaker: Boolean?, allowed: () -> Boolean, openCallScreen: () -> Boolean, readSpeaker: () -> Boolean): Boolean =
+    private suspend fun perform(id: String, desiredSpeaker: Boolean?, allowed: () -> Boolean, openCallScreen: () -> Boolean, readSpeaker: () -> Boolean): Boolean =
         withContext(Dispatchers.Main.immediate) {
-            if (control == DialerButton.SPEAKER.controlId) {
-                return@withContext speakerLane.withLock {
-                    val scope = callScope(id, allowed) ?: return@withLock false
-                    val desired = desiredSpeaker ?: !readSpeaker()
-                    val available = buttons(scope)
-                    val speakerControls = if (DialerButton.SPEAKER in available || DialerButton.AUDIO in available) {
-                        available
-                    } else if (readSpeaker() != desired && openCallScreen()) {
-                        withTimeoutOrNull(2_000) {
-                            var controls = buttons(scope)
-                            while (callScope(id, allowed) == scope &&
-                                DialerButton.SPEAKER !in controls && DialerButton.AUDIO !in controls) {
-                                delay(100)
-                                controls = buttons(scope)
-                            }
-                            controls
-                        }.orEmpty()
-                    } else emptyMap()
-                    val applied = callScope(id, allowed) == scope &&
-                        changeSpeaker(scope, speakerControls, desired, allowed, readSpeaker)
-                    refreshControls()
-                    applied
-                }
+            speakerLane.withLock {
+                val scope = callScope(id, allowed) ?: return@withLock false
+                val desired = desiredSpeaker ?: !readSpeaker()
+                val available = buttons(scope)
+                val speakerControls = if (DialerButton.SPEAKER in available || DialerButton.AUDIO in available) {
+                    available
+                } else if (readSpeaker() != desired && openCallScreen()) {
+                    withTimeoutOrNull(2_000) {
+                        var controls = buttons(scope)
+                        while (callScope(id, allowed) == scope &&
+                            DialerButton.SPEAKER !in controls && DialerButton.AUDIO !in controls) {
+                            delay(100)
+                            controls = buttons(scope)
+                        }
+                        controls
+                    }.orEmpty()
+                } else emptyMap()
+                callScope(id, allowed) == scope &&
+                    changeSpeaker(scope, speakerControls, desired, allowed, readSpeaker)
             }
-            val scope = callScope(id, allowed) ?: return@withContext false
-            val available = buttons(scope)
-            val button = DialerButton.entries.firstOrNull { it.controlId == control } ?: return@withContext false
-            val applied = available[button]?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
-            if (applied && button == DialerButton.MORE) {
-                openMoreMenuFor = scope.id
-                openMoreMenuUntil = SystemClock.elapsedRealtime() + 20_000
-            }
-            refreshControls()
-            applied
         }
 
     private fun callScope(id: String, allowed: () -> Boolean): DialerCallScope? {
@@ -237,26 +170,22 @@ class DialerControlsService : AccessibilityService() {
         private val inCallAnchors = setOf(DialerButton.SPEAKER, DialerButton.AUDIO, DialerButton.MUTE, DialerButton.HOLD, DialerButton.RESUME)
         @Volatile private var current: DialerControlsService? = null
 
-        internal fun enabled(): Boolean = current != null
+        internal fun enabled(): Boolean = current?.let { enabled(it) } == true
 
-        internal fun refresh() {
-            current?.let { service ->
-                service.handler.removeCallbacks(service.refreshTask)
-                service.handler.post(service.refreshTask)
-            }
+        fun enabled(context: Context): Boolean {
+            val list = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                ?: return false
+            val component = ComponentName(context, DialerControlsService::class.java)
+            return list.split(':').any { ComponentName.unflattenFromString(it) == component }
         }
-
-        internal fun controls(id: String): List<StoredCallControlRef> =
-            current?.snapshot?.takeIf { it.id == id }?.controls.orEmpty()
 
         internal suspend fun invoke(
             id: String,
-            control: String,
             speaker: Boolean?,
             allowed: () -> Boolean,
             openCallScreen: () -> Boolean = { false },
             readSpeaker: () -> Boolean,
         ): Boolean =
-            current?.perform(id, control, speaker, allowed, openCallScreen, readSpeaker) == true
+            current?.perform(id, speaker, allowed, openCallScreen, readSpeaker) == true
     }
 }

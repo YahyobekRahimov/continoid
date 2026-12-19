@@ -137,6 +137,12 @@ class UpdateAllCoordinator(
                     evaluate()
                 }
         }
+        scope.launch {
+            // Also check when automatic updates become enabled, including at process startup.
+            combine(updater.state, settings.state) { _, _ -> autoEnabled() }
+                .distinctUntilChanged()
+                .collect { enabled -> if (enabled) updater.checkOnEvent() }
+        }
         if (machine.run?.finished == false) startTicker()
     }
 

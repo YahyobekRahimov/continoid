@@ -2,7 +2,7 @@
 <!-- A Mac controls this phone (phone_control_draft1): Continoid control, the prompt, the indicator and Settings. -->
 <resources>
     <string name="control_service_label">Continoid control</string>
-    <string name="control_service_description">Lets a Mac you allow in Continoid tap, swipe, go Back or Home and type on this phone while it sees your screen. When nobody is here to approve video, it can send screenshots to a Mac you allow without asking. Continoid never reads text or buttons from the screen and never uses your clipboard. You can stop it on the phone at any time.</string>
+    <string name="control_service_description">Lets a Mac you allow in Continoid tap, swipe, go Back or Home and type on this phone while it sees your screen. When nobody is here to approve video, it can send screenshots to a Mac you allow without asking. Continoid never reads text or buttons from the screen and never uses your clipboard. You can stop it on the phone at any time. Some banking and payment apps may stop working while this accessibility service is enabled. If that happens, turn off this service in Android Accessibility settings.</string>
     <string name="control_indicator_text">%1$s is controlling this phone</string>
     <string name="control_stop">Stop</string>
     <string name="control_stop_description">Stop %1$s controlling this phone</string>

@@ -4,8 +4,8 @@ import Foundation
 import Network
 
 /*
- * Update all devices automatically on this Mac: the setting, the checks (every 30 minutes on Beta and
- * Nightly, 6 hours on Stable, and on wake and network changes), what the person is doing (so a run
+ * Update all devices automatically on this Mac: the setting, the checks (every 30 minutes,
+ * and on launch, wake and network changes), what the person is doing (so a run
  * waits), the decision (AutoUpdatePolicy), the notice with Later, the activity entries and the
  * command line (`ContinoidMac --update-all`, served by UpdateControlServer).
  */
@@ -134,6 +134,8 @@ final class AutoUpdateCoordinator: ObservableObject {
     private var lastPeerStart: Date?
     /// The last scheduled check this coordinator asked for (a failed one is not retried every minute).
     private var lastScheduledCheck: Date?
+    /// Launch, a setting change or a wake/network event requests a check as soon as the gap permits.
+    private var checkSoon = true
     private var checkWaiters: [(Bool) -> Void] = []
     /// `--update-all` requests being answered: the automatic rules stand aside until each one has.
     private var commandLineRequests = 0
@@ -177,6 +179,7 @@ final class AutoUpdateCoordinator: ObservableObject {
     }
 
     private func settingChanged() {
+        checkSoon = true
         objectWillChange.send()
         updateAll?.statusInputsChanged()
         scheduleEvaluate()
@@ -206,6 +209,8 @@ final class AutoUpdateCoordinator: ObservableObject {
         updater.$flow.removeDuplicates().sink { [weak self] _ in self?.scheduleEvaluate() }.store(in: &cancellables)
         updater.$channel.removeDuplicates().dropFirst().sink { [weak self] _ in self?.settingChanged() }.store(in: &cancellables)
         updater.$automaticallyChecks.removeDuplicates().dropFirst().sink { [weak self] _ in self?.settingChanged() }.store(in: &cancellables)
+        updater.$canCheckForUpdates.removeDuplicates().filter { $0 }.receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.scheduledCheckIfDue() }.store(in: &cancellables)
         pairing.$connectedPhones.removeDuplicates().sink { [weak self] _ in self?.scheduleEvaluate() }.store(in: &cancellables)
         updateAll.$run.removeDuplicates().sink { [weak self] _ in self?.scheduleEvaluate() }.store(in: &cancellables)
         updater.onCheckEnded = { [weak self] found in self?.checkEnded(found) }
@@ -227,18 +232,20 @@ final class AutoUpdateCoordinator: ObservableObject {
     }
 
     private func scheduledCheckIfDue() {
-        guard enabled, let updater, let interval = AutoUpdateRules.checkInterval(enabled: true, channel: updater.channel) else { return }
+        guard enabled, let updater, let interval = AutoUpdateRules.checkInterval(enabled: true) else { return }
         let now = clock()
-        guard AutoUpdateRules.checkDue(lastCheck: updater.lastCheck, now: now, interval: interval) else { return }
-        // A check that failed (offline) is tried again after the event gap, not every minute.
-        if let last = lastScheduledCheck, now >= last, now.timeIntervalSince(last) < AutoUpdateRules.eventCheckGap { return }
-        if updater.checkInBackground() { lastScheduledCheck = now }
+        guard AutoUpdateRules.backgroundCheckDue(lastCheck: updater.lastCheck, lastAttempt: lastScheduledCheck,
+                                                 now: now, interval: interval, checkSoon: checkSoon || updater.lastCheckFailed) else { return }
+        if updater.checkInBackground() {
+            lastScheduledCheck = now
+            checkSoon = false
+        }
     }
 
     private func eventCheck() {
-        guard enabled, let updater else { return }
-        guard AutoUpdateRules.eventCheckAllowed(lastCheck: updater.lastCheck, lastEventCheck: updater.lastEventCheck, now: clock()) else { return }
-        updater.checkInBackground(event: true)
+        guard enabled else { return }
+        checkSoon = true
+        scheduledCheckIfDue()
     }
 
     private func watchWakeAndNetwork() {
@@ -269,6 +276,7 @@ final class AutoUpdateCoordinator: ObservableObject {
     }
 
     private func checkEnded(_ found: Bool) {
+        checkSoon = false
         let waiters = checkWaiters
         checkWaiters = []
         for waiter in waiters { waiter(found) }

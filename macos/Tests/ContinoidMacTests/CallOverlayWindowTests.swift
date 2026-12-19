@@ -362,7 +362,7 @@ final class CallOverlayWindowTests: XCTestCase {
 
         let sixActions = [
             RemoteCallAction(id: "mute", title: "Mute", role: .mute, isActive: true, isEnabled: true, isAuthoritative: true),
-            RemoteCallAction(id: "speaker", title: "Speaker", role: .speaker, isActive: false, isEnabled: true, isAuthoritative: true),
+            RemoteCallAction(id: "dialer:speaker", title: "Speaker", role: .speaker, isActive: false, isEnabled: true, isAuthoritative: true),
             RemoteCallAction(id: "hold", title: "Hold", role: .hold, isActive: false, isEnabled: true, isAuthoritative: true),
             RemoteCallAction(id: "keypad", title: "Keypad", role: .other, isActive: nil, isEnabled: true, isAuthoritative: true),
             RemoteCallAction(id: "bt", title: "Bluetooth", role: .other, isActive: false, isEnabled: true, isAuthoritative: true),
@@ -371,10 +371,17 @@ final class CallOverlayWindowTests: XCTestCase {
         controller.show(RemoteCallStatus(
             notificationID: "call-1", deviceID: "phone-1", applicationName: "Phone",
             caller: "Ghazal", detail: "Ongoing call", type: "ongoing",
+            actions: [sixActions[0], sixActions[1], sixActions[5]]
+        ))
+        let expectedFrame = panel.frame
+        controller.show(RemoteCallStatus(
+            notificationID: "call-1", deviceID: "phone-1", applicationName: "Phone",
+            caller: "Ghazal", detail: "Ongoing call", type: "ongoing",
             actions: sixActions
         ))
         let expandedFrame = panel.frame
         XCTAssertGreaterThan(expandedFrame.height, compactFrame.height)
+        XCTAssertEqual(expandedFrame.height, expectedFrame.height, accuracy: 1.0)
         XCTAssertEqual(expandedFrame.maxY, compactFrame.maxY, accuracy: 1.0)
         XCTAssertEqual(expandedFrame.width, compactFrame.width, accuracy: 1.0)
         controller.hide()

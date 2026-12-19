@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.0.2
+
+- Improved incoming call routing so an idle or sole available Mac can receive calls when appropriate.
+- Simplified call controls and made recent calls easier to refresh and browse, including repeat calls to the same number.
+- Made the Android connection notification dismissible on supported devices, added a notification settings shortcut, and added a power button on the Devices tab.
+- Improved automatic updates across all channels, including faster checks and retries after failed checks.
+- Preserved the Android pairing identity when restoring a missing device ID preference.
+- Improved macOS notification banners for automatically copied verification codes.
+
 ## 1.0.1
 
 - Unified settings categories and simplified setup across Android and macOS, with clearer per-device permissions.

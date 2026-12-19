@@ -141,8 +141,13 @@ final class PhoneCalls: ObservableObject {
         let requestID = newRequestID()
         guard send(phoneID, DialerKinds.recents, DialerRequests.recents(requestID: requestID, limit: min(DialerLimits.recents, recentCount()), includePhotos: true)) else { return }
         pending[requestID] = .recents(phoneID: phoneID)
-        update(phoneID) { $0.loadingRecents = true }
+        update(phoneID) { $0.loadingRecents = true; $0.recentsError = nil }
         expire(requestID)
+    }
+
+    /// Android writes the completed call to its history after the call UI closes.
+    func callEnded(_ phoneID: String) {
+        schedule(2) { [weak self] in self?.loadRecents(phoneID) }
     }
 
     /// What was typed changed: the phone is asked a moment after typing stops; an empty search clears.
@@ -202,7 +207,7 @@ final class PhoneCalls: ObservableObject {
             case .contacts:
                 self.searching = false
             case let .recents(phoneID):
-                self.update(phoneID) { $0.loadingRecents = false }
+                self.update(phoneID) { $0.loadingRecents = false; $0.recentsError = "timeout" }
             }
         }
     }
@@ -222,9 +227,19 @@ final class PhoneCalls: ObservableObject {
         case DialerKinds.status:
             guard let status = decodeDialerStatus(data) else { return }
             let first = phones[phoneID]?.status == nil
+            if status.recents != .on {
+                for (id, request) in pending where request == .recents(phoneID: phoneID) {
+                    pending.removeValue(forKey: id)
+                }
+            }
             update(phoneID) { phone in
                 phone.status = status
-                if status.recents != .on { phone.recents = []; phone.recentsLoaded = false }
+                if status.recents != .on {
+                    phone.recents = []
+                    phone.recentsLoaded = false
+                    phone.loadingRecents = false
+                    phone.recentsError = nil
+                }
             }
             if first || !self.data(phoneID).recentsLoaded { loadRecents(phoneID) }
         case DialerKinds.contactsResult:
@@ -245,6 +260,9 @@ final class PhoneCalls: ObservableObject {
                 if result.error == nil {
                     phone.recents = result.calls.sorted { $0.date > $1.date }
                     phone.recentsLoaded = true
+                } else if result.error != "rate_limited" {
+                    phone.recents = []
+                    phone.recentsLoaded = false
                 }
             }
         case DialerKinds.callResult:

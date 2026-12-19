@@ -10,10 +10,8 @@ import Foundation
  */
 
 enum AutoUpdateRules {
-    /// How often a device checks its channel with the setting on: Beta and Nightly.
+    /// How often a device checks its channel with the setting on.
     static let fastCheck: TimeInterval = 30 * 60
-    /// Stable, with the setting on.
-    static let stableCheck: TimeInterval = 6 * 3600
     /// Wake and network changes check too, at most this often (counting every other check).
     static let eventCheckGap: TimeInterval = 10 * 60
     /// While someone is busy, look again this often.
@@ -54,11 +52,10 @@ enum AutoUpdateRules {
     /// The setting: the person's own choice when they made one, otherwise the channel's default.
     static func enabled(stored: Bool?, channel: UpdateChannel) -> Bool { stored ?? defaultOn(channel) }
 
-    /// How often this Mac checks: every 30 minutes on Beta and Nightly and every 6 hours on Stable with
-    /// the setting on; nil leaves it to Sparkle's own daily schedule.
-    static func checkInterval(enabled: Bool, channel: UpdateChannel) -> TimeInterval? {
+    /// Every 30 minutes with automatic updates on; nil leaves it to Sparkle's own daily schedule.
+    static func checkInterval(enabled: Bool) -> TimeInterval? {
         guard enabled else { return nil }
-        return channel == .stable ? stableCheck : fastCheck
+        return fastCheck
     }
 
     static func checkDue(lastCheck: Date?, now: Date, interval: TimeInterval) -> Bool {
@@ -66,11 +63,10 @@ enum AutoUpdateRules {
         return now < lastCheck || now.timeIntervalSince(lastCheck) >= interval
     }
 
-    /// Wake or a network change: check unless any check (scheduled or not) ran in the last 10 minutes.
-    static func eventCheckAllowed(lastCheck: Date?, lastEventCheck: Date?, now: Date) -> Bool {
-        let last = [lastCheck, lastEventCheck].compactMap { $0 }.max()
-        guard let last else { return true }
-        return now < last || now.timeIntervalSince(last) >= eventCheckGap
+    /// A failed check is retried sooner; the launch and wake checks use the same minimum gap.
+    static func backgroundCheckDue(lastCheck: Date?, lastAttempt: Date?, now: Date, interval: TimeInterval, checkSoon: Bool) -> Bool {
+        let last = [lastCheck, lastAttempt].compactMap { $0 }.max()
+        return checkDue(lastCheck: last, now: now, interval: checkSoon ? eventCheckGap : interval)
     }
 }
 

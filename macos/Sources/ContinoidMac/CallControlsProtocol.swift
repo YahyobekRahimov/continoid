@@ -16,6 +16,7 @@ enum CallControlsKinds {
 enum CallControlsLimits {
     static let controlsBytes = 2_048
     static let smallBytes = 512
+    static let visibleControls = 4
     static let maxControls = 6
     static let maxDialerControls = 12
     static let maxNotificationID = 512
@@ -72,10 +73,17 @@ func callActionSymbol(for action: RemoteCallAction) -> String {
 
 func visibleCallActions(_ actions: [RemoteCallAction], limit: Int) -> [RemoteCallAction] {
     guard limit > 0 else { return [] }
-    var visible = Array(actions.prefix(limit))
+    // Only the accessibility-backed speaker ID confirms that Android granted the service.
+    var seen = Set<CallActionRole>()
+    let available = actions.filter {
+        ($0.role.isPrimary || $0.role == .mute ||
+            ($0.role == .speaker && $0.isAuthoritative && $0.id == "dialer:speaker")) &&
+            seen.insert($0.role.isTerminal ? .decline : $0.role).inserted
+    }
+    var visible = Array(available.prefix(limit))
     guard !visible.isEmpty,
           !visible.contains(where: { $0.role.isTerminal }),
-          let end = actions.dropFirst(limit).first(where: { $0.role.isTerminal }) else {
+          let end = available.dropFirst(limit).first(where: { $0.role.isTerminal }) else {
         return visible
     }
     visible[visible.count - 1] = end
@@ -90,14 +98,7 @@ func splitCallActionRows(_ actions: [RemoteCallAction], limit: Int) -> [[RemoteC
     if visible.count <= 2 { return [visible] }
     let secondary = visible.filter { !$0.role.isPrimary }
     let primary = visible.filter { $0.role.isPrimary }
-    func chunk(_ items: [RemoteCallAction]) -> [[RemoteCallAction]] {
-        guard !items.isEmpty else { return [] }
-        let rowSize = items.count == 4 ? 2 : 3
-        return stride(from: 0, to: items.count, by: rowSize).map {
-            Array(items[$0..<min($0 + rowSize, items.count)])
-        }
-    }
-    return chunk(secondary) + chunk(primary)
+    return [secondary, primary].filter { !$0.isEmpty }
 }
 
 /// Only answering, declining, or ending the call stops the local incoming ring; Mute, Speaker, and Hold keep the ring/card intact.
@@ -111,8 +112,9 @@ func resolveCallActions(
     controlsPermitted: Bool,
     legacyActions: [(token: String, title: String, allowsReply: Bool)]
 ) -> [RemoteCallAction] {
+    let actions: [RemoteCallAction]
     if let snapshot, controlsPermitted {
-        return snapshot.controls.map {
+        actions = snapshot.controls.map {
             RemoteCallAction(
                 id: $0.id,
                 title: $0.title,
@@ -122,10 +124,12 @@ func resolveCallActions(
                 isAuthoritative: true
             )
         }
+    } else {
+        actions = legacyActions.filter { !$0.allowsReply }.map {
+            RemoteCallAction(id: $0.token, title: $0.title)
+        }
     }
-    return legacyActions.filter { !$0.allowsReply }.prefix(4).map {
-        RemoteCallAction(id: $0.token, title: $0.title)
-    }
+    return visibleCallActions(actions, limit: CallControlsLimits.visibleControls)
 }
 
 /// Canonical English status line mapped by `StatusText` into EN/RU for a refused `calls.control_result`.

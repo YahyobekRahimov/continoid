@@ -272,8 +272,7 @@ internal const val SYSTEM_ANSWER_CONTROL_ID = "sys:answer"
 internal const val SYSTEM_DECLINE_CONTROL_ID = "sys:decline"
 internal const val SYSTEM_HANG_UP_CONTROL_ID = "sys:hang_up"
 internal const val AUDIO_MUTE_CONTROL_ID = "audio:mute"
-internal const val AUDIO_SPEAKER_CONTROL_ID = "audio:speaker"
-internal const val SYSTEM_KEYPAD_CONTROL_ID = "system:keypad"
+internal const val DIALER_SPEAKER_CONTROL_ID = "dialer:speaker"
 private const val AUDIO_MUTE_CONTROL_TITLE = "Mute"
 private const val AUDIO_SPEAKER_CONTROL_TITLE = "Speaker"
 
@@ -295,10 +294,10 @@ internal fun isDuplicateSystemCallTitle(title: String): Boolean =
 internal fun classifyExtraCallControlRole(title: String): Pair<CallControlRole, Boolean?> {
     val norm = normalizedControlWord(title)
     return when {
-        norm in setOf("answer", "accept", "pick up") -> CallControlRole.ANSWER to null
-        norm in setOf("decline", "reject", "dismiss", "ignore") -> CallControlRole.DECLINE to null
-        norm in setOf("hang up", "hangup", "end", "end call", "disconnect") -> CallControlRole.HANG_UP to null
-        norm in setOf("mute", "unmute", "mute mic", "unmute mic", "microphone") -> CallControlRole.MUTE to null
+        norm in setOf("answer", "accept", "pick up", "ответить", "принять") -> CallControlRole.ANSWER to null
+        norm in setOf("decline", "reject", "dismiss", "ignore", "отклонить") -> CallControlRole.DECLINE to null
+        norm in setOf("hang up", "hangup", "end", "end call", "disconnect", "сбросить", "завершить") -> CallControlRole.HANG_UP to null
+        norm in setOf("mute", "unmute", "mute mic", "unmute mic", "microphone", "микрофон", "без звука") -> CallControlRole.MUTE to null
         norm in setOf("turn on speaker", "turn on speakerphone") -> CallControlRole.SPEAKER to false
         norm in setOf("turn off speaker", "turn off speakerphone") -> CallControlRole.SPEAKER to true
         norm in setOf("speaker", "speakerphone", "speaker off", "speaker on", "loudspeaker", "динамик", "громкая связь") -> CallControlRole.SPEAKER to null
@@ -329,8 +328,8 @@ internal data class StoredCallControlRef(
 )
 
 /**
- * Pure control builder for one active call: combines system call actions, authoritative Mute/Speaker
- * toggles for ongoing calls, and any non-duplicate notification actions up to [CallControlsLimits.CONTROLS_MAX].
+ * The remote call card exposes Answer, Decline/End, Mute and, when accessibility is available,
+ * Speaker. A null speaker state means the permission is unavailable.
  */
 internal fun buildCallControlEntries(
     callType: CallControlCallType,
@@ -338,110 +337,43 @@ internal fun buildCallControlEntries(
     extraNotificationActions: List<Pair<String, String>>,
     audioMuted: Boolean?,
     speakerOn: Boolean?,
-    systemKeypadTitle: String? = null,
+    preferNotificationSpeaker: Boolean = false,
 ): List<StoredCallControlRef> {
     val notificationControls = extraNotificationActions.mapNotNull { (token, rawTitle) ->
         val title = sanitizeControlTitle(rawTitle) ?: return@mapNotNull null
         val (role, active) = classifyExtraCallControlRole(title)
         StoredCallControlRef(notificationControlId(token), role, title, active, actionToken = token)
     }
-    val result = ArrayList<StoredCallControlRef>(CallControlsLimits.CONTROLS_MAX)
-    val seenIds = HashSet<String>()
-    fun addUnique(item: StoredCallControlRef): Boolean {
-        if (result.size >= CallControlsLimits.CONTROLS_MAX) return false
-        if (!seenIds.add(item.controlId)) return false
-        result.add(item)
-        return true
+    val systemControls = systemActions.mapNotNull { (actionKey, rawTitle) ->
+        val title = sanitizeControlTitle(rawTitle) ?: return@mapNotNull null
+        val (id, role) = when (actionKey) {
+            "answer" -> SYSTEM_ANSWER_CONTROL_ID to CallControlRole.ANSWER
+            "decline" -> SYSTEM_DECLINE_CONTROL_ID to CallControlRole.DECLINE
+            "hang_up" -> SYSTEM_HANG_UP_CONTROL_ID to CallControlRole.HANG_UP
+            else -> return@mapNotNull null
+        }
+        StoredCallControlRef(id, role, title, systemCallAction = actionKey)
+    }
+    val available = systemControls + notificationControls
+    if (callType != CallControlCallType.ONGOING) {
+        return available.filter { it.role in SYSTEM_CALL_ROLES }.distinctBy { it.role }
     }
 
-    val nonOngoingSystem = ArrayList<StoredCallControlRef>(systemActions.size)
-    val coveredSystemRoles = HashSet<CallControlRole>()
-    var hangUpControl: StoredCallControlRef? = null
-    for ((actionKey, rawTitle) in systemActions) {
-        val title = sanitizeControlTitle(rawTitle) ?: continue
-        val ref = when (actionKey) {
-            "answer" -> StoredCallControlRef(
-                controlId = SYSTEM_ANSWER_CONTROL_ID,
-                role = CallControlRole.ANSWER,
-                title = title,
-                systemCallAction = actionKey,
-            )
-            "decline" -> StoredCallControlRef(
-                controlId = SYSTEM_DECLINE_CONTROL_ID,
-                role = CallControlRole.DECLINE,
-                title = title,
-                systemCallAction = actionKey,
-            )
-            "hang_up" -> StoredCallControlRef(
-                controlId = SYSTEM_HANG_UP_CONTROL_ID,
-                role = CallControlRole.HANG_UP,
-                title = title,
-                systemCallAction = actionKey,
-            )
-            else -> null
-        } ?: continue
-        coveredSystemRoles.add(ref.role)
-        if (actionKey == "hang_up") hangUpControl = ref
-        nonOngoingSystem.add(ref)
-    }
-
-    if (callType == CallControlCallType.ONGOING && hangUpControl == null) {
-        hangUpControl = notificationControls.firstOrNull { it.role == CallControlRole.HANG_UP }
-        if (hangUpControl != null) coveredSystemRoles.add(CallControlRole.HANG_UP)
-    }
-
-    val reserveHangUp = if (callType == CallControlCallType.ONGOING && hangUpControl != null) 1 else 0
-
-    if (callType == CallControlCallType.ONGOING) {
+    return buildList {
         if (audioMuted != null) {
-            addUnique(
-                StoredCallControlRef(
-                    controlId = AUDIO_MUTE_CONTROL_ID,
-                    role = CallControlRole.MUTE,
-                    title = AUDIO_MUTE_CONTROL_TITLE,
-                    active = audioMuted,
-                )
-            )
+            add(StoredCallControlRef(AUDIO_MUTE_CONTROL_ID, CallControlRole.MUTE, AUDIO_MUTE_CONTROL_TITLE, audioMuted))
+        } else {
+            notificationControls.firstOrNull { it.role == CallControlRole.MUTE }?.let { add(it) }
         }
-        val dialerSpeaker = notificationControls.firstOrNull { it.role == CallControlRole.SPEAKER }
-        if (dialerSpeaker != null) {
-            addUnique(dialerSpeaker)
-        } else if (speakerOn != null) {
-            addUnique(
-                StoredCallControlRef(
-                    controlId = AUDIO_SPEAKER_CONTROL_ID,
-                    role = CallControlRole.SPEAKER,
-                    title = AUDIO_SPEAKER_CONTROL_TITLE,
-                    active = speakerOn,
-                )
-            )
+        if (speakerOn != null) {
+            val nativeSpeaker = if (preferNotificationSpeaker) {
+                notificationControls.firstOrNull { it.role == CallControlRole.SPEAKER }
+            } else null
+            add(nativeSpeaker?.copy(controlId = DIALER_SPEAKER_CONTROL_ID)
+                ?: StoredCallControlRef(DIALER_SPEAKER_CONTROL_ID, CallControlRole.SPEAKER, AUDIO_SPEAKER_CONTROL_TITLE, speakerOn))
         }
-    } else {
-        for (item in nonOngoingSystem) {
-            addUnique(item)
-        }
+        available.firstOrNull { it.role == CallControlRole.HANG_UP || it.role == CallControlRole.DECLINE }?.let { add(it) }
     }
-
-    for (control in notificationControls) {
-        if (result.size >= CallControlsLimits.CONTROLS_MAX - reserveHangUp) break
-        val role = control.role
-        if (callType == CallControlCallType.ONGOING && audioMuted != null && role == CallControlRole.MUTE) continue
-        if (role in SYSTEM_CALL_ROLES && !coveredSystemRoles.add(role)) continue
-        addUnique(control)
-    }
-
-    if (callType == CallControlCallType.ONGOING && systemKeypadTitle != null &&
-        result.size < CallControlsLimits.CONTROLS_MAX - reserveHangUp &&
-        result.none { normalizedControlWord(it.title) in setOf("keypad", "dialpad", "dial pad", "клавиатура") }
-    ) {
-        addUnique(StoredCallControlRef(SYSTEM_KEYPAD_CONTROL_ID, CallControlRole.OTHER, systemKeypadTitle))
-    }
-
-    if (reserveHangUp == 1 && hangUpControl != null) {
-        addUnique(hangUpControl)
-    }
-
-    return result
 }
 
 internal fun shouldRetainActionTokenAfterPerform(isCall: Boolean, systemCallAction: String?): Boolean =

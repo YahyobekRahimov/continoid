@@ -21,9 +21,9 @@ class CallControlsProtocolTest {
         assertEquals(DialerButton.AUDIO, dialerButton("Audio output, Bluetooth", null, null))
         assertEquals(DialerButton.AUDIO, dialerButton(null, null, "com.google.android.dialer:id/incall_audio_button"))
         assertEquals(DialerButton.SPEAKER, dialerButton(null, null, "com.samsung.android.incallui:id/toggle_speaker"))
-        assertEquals(DialerButton.RECORD, dialerButton(null, "Record call", null))
-        assertEquals(DialerButton.STOP_RECORD, dialerButton(null, "Stop recording", null))
-        assertEquals(DialerButton.MORE, dialerButton("More options", null, null))
+        assertNull(dialerButton(null, "Record call", null))
+        assertNull(dialerButton(null, "Stop recording", null))
+        assertNull(dialerButton("More options", null, null))
         assertNull(dialerButton(null, "View call recording history", null))
     }
 
@@ -150,7 +150,7 @@ class CallControlsProtocolTest {
         assertEquals(res, decodeCallControlResult(res.toJson().toString().toByteArray()))
     }
 
-    @Test fun ongoingCallControlsPlaceMuteSpeakerExtraHoldAndReserveHangUpLast() {
+    @Test fun ongoingCallControlsOnlyExposeMuteSpeakerAndHangUp() {
         val entries = buildCallControlEntries(
             callType = CallControlCallType.ONGOING,
             systemActions = listOf("hang_up" to "Hang Up"),
@@ -166,30 +166,15 @@ class CallControlsProtocolTest {
             audioMuted = true,
             speakerOn = false,
         )
-        assertEquals(6, entries.size)
-        assertEquals(
-            listOf(
-                AUDIO_MUTE_CONTROL_ID,
-                notificationControlId("tok-speaker-dup"),
-                notificationControlId("tok-hold"),
-                notificationControlId("tok-bt"),
-                notificationControlId("tok-rec"),
-                SYSTEM_HANG_UP_CONTROL_ID,
-            ),
-            entries.map { it.controlId },
-        )
+        assertEquals(listOf(AUDIO_MUTE_CONTROL_ID, DIALER_SPEAKER_CONTROL_ID, SYSTEM_HANG_UP_CONTROL_ID), entries.map { it.controlId })
         assertEquals(true, entries[0].active)
         assertEquals(CallControlRole.MUTE, entries[0].role)
-        assertNull(entries[1].active)
-        assertEquals("tok-speaker-dup", entries[1].actionToken)
+        assertEquals(false, entries[1].active)
         assertEquals(CallControlRole.SPEAKER, entries[1].role)
-        assertEquals(CallControlRole.HOLD, entries[2].role)
-        assertEquals(false, entries[2].active)
-        assertEquals(CallControlRole.OTHER, entries[3].role)
         assertEquals(CallControlRole.HANG_UP, entries.last().role)
     }
 
-    @Test fun incomingAndScreeningControlsExcludeAudioTogglesAndKeepExtraActions() {
+    @Test fun incomingAndScreeningControlsOnlyExposeAnswerAndEnd() {
         val incoming = buildCallControlEntries(
             callType = CallControlCallType.INCOMING,
             systemActions = listOf("decline" to "Decline", "answer" to "Answer"),
@@ -197,8 +182,8 @@ class CallControlsProtocolTest {
             audioMuted = false,
             speakerOn = false,
         )
-        assertEquals(listOf(SYSTEM_DECLINE_CONTROL_ID, SYSTEM_ANSWER_CONTROL_ID, notificationControlId("tok-msg")), incoming.map { it.controlId })
-        assertEquals(listOf(CallControlRole.DECLINE, CallControlRole.ANSWER, CallControlRole.OTHER), incoming.map { it.role })
+        assertEquals(listOf(SYSTEM_DECLINE_CONTROL_ID, SYSTEM_ANSWER_CONTROL_ID), incoming.map { it.controlId })
+        assertEquals(listOf(CallControlRole.DECLINE, CallControlRole.ANSWER), incoming.map { it.role })
 
         val screening = buildCallControlEntries(
             callType = CallControlCallType.SCREENING,
@@ -244,11 +229,11 @@ class CallControlsProtocolTest {
             speakerOn = null,
         )
         assertEquals(
-            listOf(notificationControlId("tok-ans"), notificationControlId("tok-dec"), notificationControlId("tok-msg")),
+            listOf(notificationControlId("tok-ans"), notificationControlId("tok-dec")),
             incomingVoip.map { it.controlId },
         )
         assertEquals(
-            listOf(CallControlRole.ANSWER, CallControlRole.DECLINE, CallControlRole.OTHER),
+            listOf(CallControlRole.ANSWER, CallControlRole.DECLINE),
             incomingVoip.map { it.role },
         )
 
@@ -286,39 +271,25 @@ class CallControlsProtocolTest {
             ),
             audioMuted = false,
             speakerOn = true,
+            preferNotificationSpeaker = true,
         )
-        assertEquals(6, ongoingVoip.size)
-        assertEquals(
-            listOf(
-                AUDIO_MUTE_CONTROL_ID,
-                notificationControlId("tok-spk"),
-                notificationControlId("tok-hold"),
-                notificationControlId("tok-bt"),
-                notificationControlId("tok-kp"),
-                notificationControlId("tok-hang"),
-            ),
-            ongoingVoip.map { it.controlId },
-        )
+        assertEquals(listOf(AUDIO_MUTE_CONTROL_ID, DIALER_SPEAKER_CONTROL_ID, notificationControlId("tok-hang")), ongoingVoip.map { it.controlId })
+        assertEquals("tok-spk", ongoingVoip[1].actionToken)
         assertEquals(CallControlRole.HANG_UP, ongoingVoip.last().role)
         assertEquals("Hang Up", ongoingVoip.last().title)
         assertEquals("tok-hang", ongoingVoip.last().actionToken)
     }
 
-    @Test fun nativeKeypadAndExtraControlsAreKeptBeforeTheSystemKeypadFallback() {
-        fun entries(actions: List<Pair<String, String>>) = buildCallControlEntries(
+    @Test fun speakerIsHiddenWhenAccessibilityIsUnavailableEvenWithANotificationSpeakerAction() {
+        val entries = buildCallControlEntries(
             callType = CallControlCallType.ONGOING,
             systemActions = listOf("hang_up" to "Hang up"),
-            extraNotificationActions = actions,
+            extraNotificationActions = listOf("speaker" to "Speaker", "pad" to "Keypad", "hold" to "Hold"),
             audioMuted = true,
-            speakerOn = false,
-            systemKeypadTitle = "Keypad on phone",
+            speakerOn = null,
+            preferNotificationSpeaker = true,
         )
-
-        val withKeypad = entries(listOf("pad" to "Keypad", "add" to "Add call", "merge" to "Merge calls"))
-        assertEquals(listOf("Mute", "Speaker", "Keypad", "Add call", "Merge calls", "Hang up"), withKeypad.map { it.title })
-        assertEquals("pad", withKeypad.first { it.title == "Keypad" }.actionToken)
-        val fallback = entries(listOf("hold" to "Hold"))
-        assertEquals(SYSTEM_KEYPAD_CONTROL_ID, fallback[fallback.lastIndex - 1].controlId)
+        assertEquals(listOf(AUDIO_MUTE_CONTROL_ID, SYSTEM_HANG_UP_CONTROL_ID), entries.map { it.controlId })
     }
 
     @Test fun callAudioOwnershipTracksManualOverridesAndRestoresOnlyOwnedAudio() = runTest {

@@ -146,6 +146,24 @@ final class UpdateFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testSparkleReportsAnOfflineCheckDifferentlyFromNoUpdate() {
+        let delegate = UpdateChannelDelegate(defaults: .standard)
+        let driver = InAppUpdateDriver()
+        let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: delegate)
+        var failed = false
+        delegate.onCheckFailed = { failed = $0 }
+
+        delegate.updater(updater, didFinishUpdateCycleFor: .updatesInBackground,
+                         error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))
+        XCTAssertTrue(failed)
+
+        let noUpdate = NSError(domain: SUSparkleErrorDomain, code: 1001)
+        delegate.updaterDidNotFindUpdate(updater, error: noUpdate)
+        delegate.updater(updater, didFinishUpdateCycleFor: .updatesInBackground, error: noUpdate)
+        XCTAssertFalse(failed, "a successful empty appcast uses the normal schedule")
+    }
+
+    @MainActor
     func testLaterAtReadyDismissesAndManualCheckResultsStay() {
         let driver = InAppUpdateDriver()
         var choice: SPUUserUpdateChoice?

@@ -116,7 +116,7 @@ data class AutoUpdateView(
     val lastRun: AutoRunRecord? = null,
 ) {
     /** How often this phone checks its channel now. */
-    val checkEvery: Long get() = AutoUpdateRules.checkInterval(on && supported, channel)
+    val checkEvery: Long get() = AutoUpdateRules.checkInterval(on && supported)
 }
 
 /** The skip reasons the activity stream names (the Mac uses the same words); null for ones it leaves out. */

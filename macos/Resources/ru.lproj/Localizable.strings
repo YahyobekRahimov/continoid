@@ -37,6 +37,8 @@
 "calls.empty.macContactsPrompt" = "Разрешите доступ к Контактам по запросу, чтобы видеть контакты этого Mac.";
 "calls.empty.noMatch" = "Контакты не найдены.";
 "calls.empty.noRecents" = "Недавних звонков нет.";
+"calls.empty.recentsSetup" = "Включите окно звонков в Continoid на %@ и разрешите доступ к журналу звонков, чтобы видеть недавние звонки.";
+"calls.empty.recentsError" = "Не удалось загрузить журнал звонков. Нажмите «Обновить», чтобы повторить попытку.";
 "calls.empty.recentsOff" = "Разрешите Continoid доступ к журналу звонков на %@, чтобы видеть здесь недавние звонки.";
 "calls.empty.recentsUnavailable" = "%@ не передаёт недавние звонки. Введите номер или имя.";
 "calls.entry.help" = "Звонить через телефон с этого Mac";
@@ -65,6 +67,7 @@
 "calls.notice.unavailable" = "WhatsApp недоступен на %@.";
 "calls.notice.whatsApp" = "WhatsApp звонит на %@.";
 "calls.private" = "Скрытый номер";
+"calls.recents.refresh" = "Обновить журнал звонков";
 "calls.recents" = "Недавние звонки";
 "calls.recentsAndContacts" = "Недавние звонки и контакты";
 "calls.results" = "Результаты";

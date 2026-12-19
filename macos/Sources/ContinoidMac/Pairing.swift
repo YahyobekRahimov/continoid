@@ -87,8 +87,6 @@ struct RemoteCallStatus: Equatable {
     var applicationIconData: Data? = nil
     var callerPhoto: Data? = nil
 
-    var hasAuthoritativeControls: Bool { actions.contains(where: \.isAuthoritative) }
-    var actionsLimit: Int { hasAuthoritativeControls ? CallControlsLimits.maxControls + CallControlsLimits.maxDialerControls : 4 }
 }
 
 struct FileTransferRow: Identifiable, Equatable {
@@ -5738,7 +5736,8 @@ final class PairingCoordinator: ObservableObject {
             actions: mirroredBannerActions(payload.actions ?? [], smsReply: smsReply, codeReference: code?.id),
             eventID: payload.eventId,
             codeCopied: code?.copiedAt != nil,
-            codeCopiedAutomatically: code?.copiedAutomatically ?? false
+            codeCopiedAutomatically: code?.copiedAutomatically ?? false,
+            automaticallyCopiedCode: code?.copiedAutomatically == true ? code?.code : nil
         )
         guard notificationBanners.show(item, alert: alert, sound: notificationSoundsEnabled) else { return }
         let privateContent = isSmsNotification(packageName: payload.packageName, smsDefaultApp: payload.smsDefaultApp) || email
@@ -5948,7 +5947,7 @@ final class PairingCoordinator: ObservableObject {
         publishCodes()
         // Automatic copy is shown on the source email/text banner, never as a separate Copy card.
         if !automatic { codeFloat.markCopied(reference) }
-        notificationBanners.markCopied(reference, automatically: automatic)
+        notificationBanners.markCopied(reference, code: card.code, automatically: automatic)
         diagnostics.record(category: "notification", event: automatic ? "code_copied_auto" : "code_copied")
     }
 
@@ -6556,6 +6555,7 @@ final class PairingCoordinator: ObservableObject {
             activeRemoteCalls.remove(notificationID: ending.notificationID, deviceID: deviceID)
             forgetCallIdentity(ending)
             logCall("ended", ending, reason: "replaced")
+            phoneCalls.callEnded(deviceID)
             previous = nil
         }
         let actions = resolvedCallActions(
@@ -6679,16 +6679,7 @@ final class PairingCoordinator: ObservableObject {
         guard let existing = activeRemoteCalls.all.first(where: {
             $0.deviceID == deviceID && $0.notificationID == snapshot.notificationId
         }) else { return }
-        let actions = snapshot.controls.map {
-            RemoteCallAction(
-                id: $0.id,
-                title: $0.title,
-                role: $0.role,
-                isActive: $0.active,
-                isEnabled: $0.enabled,
-                isAuthoritative: true
-            )
-        }
+        let actions = resolveCallActions(snapshot: snapshot, controlsPermitted: true, legacyActions: [])
         activeRemoteCalls.update(RemoteCallStatus(
             notificationID: existing.notificationID,
             deviceID: existing.deviceID,
@@ -7044,6 +7035,7 @@ final class PairingCoordinator: ObservableObject {
             if let call = activeRemoteCalls.remove(notificationID: notificationID, deviceID: deviceID) {
                 forgetCallIdentity(call)
                 logCall("ended", call, reason: "phone_confirmed")
+                phoneCalls.callEnded(deviceID)
                 publishRemoteCall()
             }
         }
@@ -7061,6 +7053,7 @@ final class PairingCoordinator: ObservableObject {
             callMedia.legacySourceLost(call.deviceID)
             forgetCallIdentity(call)
             logCall("ended", call, reason: "removal_grace")
+            phoneCalls.callEnded(call.deviceID)
         }
         let identifiers = calls.map {
             remoteNotificationRequestIdentifier(deviceID: $0.deviceID, notificationID: $0.notificationID)

@@ -115,13 +115,14 @@ final class CallControlsProtocolTests: XCTestCase {
         XCTAssertFalse(callActionSilencesRinging(.other))
     }
 
-    func testResolveCallActionsPrefersAuthoritativeSnapshotAndCapsLegacy() {
+    func testResolveCallActionsKeepsOnlyBasicControlsAndRequiresAccessibilitySpeaker() {
         let snapshot = CallControlsSnapshot(
             notificationId: "call-1",
             callType: "ongoing",
             controls: [
                 CallControlItem(id: "sys:mute", role: .mute, title: "Mute", active: true, enabled: true),
-                CallControlItem(id: "sys:speaker", role: .speaker, title: "Speaker", active: false, enabled: true),
+                CallControlItem(id: "audio:speaker", role: .speaker, title: "Speaker", active: false, enabled: true),
+                CallControlItem(id: "dialer:speaker", role: .speaker, title: "Speaker", active: false, enabled: true),
                 CallControlItem(id: "sys:hold", role: .hold, title: "Hold", active: false, enabled: false),
                 CallControlItem(id: "sys:hang", role: .hangUp, title: "Hang Up", active: nil, enabled: true),
             ]
@@ -135,13 +136,17 @@ final class CallControlsProtocolTests: XCTestCase {
             ("t6", "Hang Up", false),
         ]
         let preferred = resolveCallActions(snapshot: snapshot, controlsPermitted: true, legacyActions: legacy)
-        XCTAssertEqual(preferred.map(\.id), ["sys:mute", "sys:speaker", "sys:hold", "sys:hang"])
+        XCTAssertEqual(preferred.map(\.id), ["sys:mute", "dialer:speaker", "sys:hang"])
         XCTAssertTrue(preferred.allSatisfy(\.isAuthoritative))
         XCTAssertEqual(preferred[0].isActive, true)
-        XCTAssertEqual(preferred[2].isEnabled, false)
+        XCTAssertEqual(preferred[1].isActive, false)
+        let withoutPermission = CallControlsSnapshot(notificationId: snapshot.notificationId, callType: snapshot.callType,
+                                                     controls: snapshot.controls.filter { $0.id != "dialer:speaker" })
+        XCTAssertEqual(resolveCallActions(snapshot: withoutPermission, controlsPermitted: true, legacyActions: []).map(\.id),
+                       ["sys:mute", "sys:hang"])
 
         let fallback = resolveCallActions(snapshot: snapshot, controlsPermitted: false, legacyActions: legacy)
-        XCTAssertEqual(fallback.map(\.id), ["t2", "t3", "t4", "t5"])
+        XCTAssertEqual(fallback.map(\.id), ["t2", "t6"])
         XCTAssertTrue(fallback.allSatisfy { !$0.isAuthoritative })
     }
 

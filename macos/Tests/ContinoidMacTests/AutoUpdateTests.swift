@@ -64,11 +64,9 @@ final class AutoUpdateTests: XCTestCase {
 
     // MARK: Checks
 
-    func testCheckIntervalByChannelAndSetting() {
-        XCTAssertNil(AutoUpdateRules.checkInterval(enabled: false, channel: .beta), "off: Sparkle's own daily schedule")
-        XCTAssertEqual(AutoUpdateRules.checkInterval(enabled: true, channel: .stable), 6 * 3600)
-        XCTAssertEqual(AutoUpdateRules.checkInterval(enabled: true, channel: .beta), 30 * 60)
-        XCTAssertEqual(AutoUpdateRules.checkInterval(enabled: true, channel: .nightly), 30 * 60)
+    func testCheckIntervalBySetting() {
+        XCTAssertNil(AutoUpdateRules.checkInterval(enabled: false), "off: Sparkle's own daily schedule")
+        XCTAssertEqual(AutoUpdateRules.checkInterval(enabled: true), 30 * 60)
         XCTAssertTrue(AutoUpdateRules.checkDue(lastCheck: nil, now: t0, interval: 1800))
         XCTAssertFalse(AutoUpdateRules.checkDue(lastCheck: t0, now: t0.addingTimeInterval(1799), interval: 1800))
         XCTAssertTrue(AutoUpdateRules.checkDue(lastCheck: t0, now: t0.addingTimeInterval(1800), interval: 1800))
@@ -84,10 +82,13 @@ final class AutoUpdateTests: XCTestCase {
     }
 
     func testWakeAndNetworkChecksAreRateLimited() {
-        XCTAssertTrue(AutoUpdateRules.eventCheckAllowed(lastCheck: nil, lastEventCheck: nil, now: t0))
-        XCTAssertFalse(AutoUpdateRules.eventCheckAllowed(lastCheck: t0, lastEventCheck: nil, now: t0.addingTimeInterval(599)))
-        XCTAssertFalse(AutoUpdateRules.eventCheckAllowed(lastCheck: t0.addingTimeInterval(-3600), lastEventCheck: t0, now: t0.addingTimeInterval(300)))
-        XCTAssertTrue(AutoUpdateRules.eventCheckAllowed(lastCheck: t0.addingTimeInterval(-3600), lastEventCheck: t0, now: t0.addingTimeInterval(600)))
+        let interval = AutoUpdateRules.fastCheck
+        XCTAssertTrue(AutoUpdateRules.backgroundCheckDue(lastCheck: nil, lastAttempt: nil, now: t0, interval: interval, checkSoon: true))
+        XCTAssertFalse(AutoUpdateRules.backgroundCheckDue(lastCheck: t0, lastAttempt: nil, now: t0.addingTimeInterval(599), interval: interval, checkSoon: true))
+        XCTAssertFalse(AutoUpdateRules.backgroundCheckDue(lastCheck: t0.addingTimeInterval(-3600), lastAttempt: t0, now: t0.addingTimeInterval(300), interval: interval, checkSoon: true))
+        XCTAssertTrue(AutoUpdateRules.backgroundCheckDue(lastCheck: t0.addingTimeInterval(-3600), lastAttempt: t0, now: t0.addingTimeInterval(600), interval: interval, checkSoon: true))
+        XCTAssertFalse(AutoUpdateRules.backgroundCheckDue(lastCheck: t0, lastAttempt: t0, now: t0.addingTimeInterval(600), interval: interval, checkSoon: false))
+        XCTAssertTrue(AutoUpdateRules.backgroundCheckDue(lastCheck: t0, lastAttempt: t0, now: t0.addingTimeInterval(1800), interval: interval, checkSoon: false))
     }
 
     // MARK: Defer rules
@@ -482,7 +483,7 @@ final class AutoUpdateTests: XCTestCase {
         var display = AutoUpdateDisplay(enabled: true, choice: nil, available: true, checksOff: false, channel: .beta, decision: .nothingToDo, now: t0)
         XCTAssertEqual(AutoUpdateText.statusLines(display), ["Checks every 30 minutes"])
         display.channel = .stable
-        XCTAssertEqual(AutoUpdateText.statusLines(display), ["Checks every 6 hours"])
+        XCTAssertEqual(AutoUpdateText.statusLines(display), ["Checks every 30 minutes"])
         display.decision = .wait(.call, device: "OnePlus 11", until: t0)
         var run = autoRun()
         run.result(from: highPhone, UpdateStartResult(requestID: run.phones[0].requestID!), now: t0)

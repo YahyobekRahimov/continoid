@@ -515,7 +515,7 @@ From the receiver, every 30 seconds while it re-reads a kept partial before answ
 
 Outside the frozen v1 shape (gated by a draft key): `presentation`, `eventId`, `callerPhoto`.
 
-Content is sensitive and never logged. Smart routing chooses one alert recipient on the phone; compatible other Macs receive quiet history. Legacy peers receive content only if chosen, since they cannot honor quiet. Alert ownership sticks per logical message; a new message event may choose the current Mac. Calls and non-message updates stay pinned until removal; call/media state uses its independent all-device protocol.
+Content is sensitive and never logged. Smart routing chooses one alert recipient on the phone; compatible other Macs receive quiet history. Legacy peers receive content only if chosen, since they cannot honor quiet. Alert ownership sticks per logical message; a new message event may choose the current Mac. Calls can fall back to the most recently used unlocked Mac or a sole eligible Mac whose lock state is not known to be locked. Calls and non-message updates stay pinned until removal; call/media state uses its independent all-device protocol.
 
 `notifications.remove`
 
