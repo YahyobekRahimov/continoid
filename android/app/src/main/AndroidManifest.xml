@@ -11,8 +11,9 @@
     <!-- The transfer speed test reads the Wi-Fi link rate, band and standard (never the network name). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Notification apps: let the person disable forwarding from any installed app before it posts. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Notification apps: let the person disable forwarding from any installed app before it posts,
+         including apps without launcher activities. The list is local to this sideloaded app. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
