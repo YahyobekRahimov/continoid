@@ -22,6 +22,7 @@ class ManifestPermissionsTest {
                 // The transfer speed test reads the Wi-Fi link rate and band (FastTransfer, SpeedTest.kt).
                 "android.permission.ACCESS_WIFI_STATE",
                 "android.permission.POST_NOTIFICATIONS",
+                "android.permission.QUERY_ALL_PACKAGES",
                 "android.permission.FOREGROUND_SERVICE",
                 "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
                 "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",

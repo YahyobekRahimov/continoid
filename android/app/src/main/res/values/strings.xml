@@ -324,8 +324,8 @@
     <string name="devices_per_device_note">Open a device to see its activity or forget it. Each feature\'s card chooses which devices get it.</string>
     <string name="devices_direct_calls">Call status and controls</string>
     <string name="devices_direct_calls_detail">Lets your paired device start, answer, decline and end calls</string>
-    <string name="notification_apps_intro">Choose which apps may show their notifications on your paired devices.</string>
-    <string name="notification_apps_empty">Apps appear here after they post a notification.</string>
+    <string name="notification_apps_intro">Choose which apps may show their notifications on your paired devices. If you already receive notifications from an app installed on your Mac, turn it off here to avoid duplicate notifications.</string>
+    <string name="notification_apps_empty">No apps available.</string>
 
     <string name="pair_title">Pair a device</string>
     <string name="pair_body">Open Continoid on your other device, on the same Wi-Fi as this phone. Choose it below, then check that both screens show the same code.</string>

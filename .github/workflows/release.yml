@@ -35,6 +35,8 @@ jobs:
       now: ${{ steps.meta.outputs.now }}
     steps:
       - uses: actions/checkout@v7
+      - name: Verify the public code model release
+        run: python3 scripts/continoid/release_tools.py verify-code-model
       - name: Resolve release metadata
         id: meta
         shell: bash

@@ -11,10 +11,10 @@ Subcommands
             plus the SBOMs and the provenance file when present.
   rebase    Re-merge an assembled release into feeds downloaded just now (publish.sh runs it under the
             channels lock, so a beta and a nightly published together never drop each other's item).
+  verify-code-model  Check the public model release against the bundled macOS manifest.
 
 Settings come from continoid-edition.properties; the Sparkle public key from SPARKLE_PUBLIC_ED_KEY.
-Nothing here talks to GitHub except an optional read-only download of the current feeds
-(--fetch-previous). Publishing lives in publish.sh.
+GitHub requests here are read-only. Publishing lives in publish.sh.
 """
 
 from __future__ import annotations
@@ -173,6 +173,41 @@ def fetch(url: str) -> bytes | None:
         if error.code == 404:
             return None
         raise
+
+
+def verify_code_model(props: dict[str, str]) -> None:
+    repository = props["GITHUB_REPO"]
+    tag = props["MODELS_TAG"]
+    asset_base = f"https://github.com/{repository}/releases/download/{tag}/"
+    manifest_url = props.get("OTP_MODEL_MANIFEST_URL")
+    if manifest_url != asset_base + "otp-model.json" or not asset_base.startswith(props["UPDATE_ASSET_URL_PREFIX"]):
+        raise ReleaseError("configure OTP_MODEL_MANIFEST_URL for the public models release")
+
+    bundled = json.loads((REPO_ROOT / "macos/Resources/otp-model.json").read_bytes())
+    model_name = f"continoid-otp-v{bundled['version']}.gguf"
+    if bundled["url"] != asset_base + model_name:
+        raise ReleaseError("bundled code model points outside the models release")
+
+    try:
+        release = json.loads(fetch(f"https://api.github.com/repos/{repository}/releases/tags/{tag}") or b"null")
+        remote_manifest = fetch(manifest_url)
+        published = json.loads(remote_manifest) if remote_manifest else None
+    except (OSError, ValueError) as error:
+        raise ReleaseError(f"could not read the public code model release: {error}") from error
+    if not release or release.get("draft") or not release.get("prerelease"):
+        raise ReleaseError(f"publish the {tag} release as a public prerelease before shipping the app")
+    if published != bundled:
+        raise ReleaseError("published otp-model.json does not match the bundled code model manifest")
+
+    assets = {asset["name"]: asset for asset in release["assets"] if asset["state"] == "uploaded"}
+    required = {model_name, "otp-model.json", "NOTICE", "GEMMA-TERMS-OF-USE.txt",
+                "GEMMA-PROHIBITED-USE-POLICY.txt", "CODE-MODEL-TERMS.txt"}
+    if missing := required - assets.keys():
+        raise ReleaseError(f"models release is missing {', '.join(sorted(missing))}")
+    model = assets[model_name]
+    if model["size"] != bundled["size"] or model.get("digest") != "sha256:" + bundled["sha256"]:
+        raise ReleaseError("published model size or SHA-256 does not match the bundled manifest")
+    print(f"verified public code model: {model_name}")
 
 
 def iso(moment: dt.datetime) -> str:
@@ -687,6 +722,8 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser.add_argument("--dist", required=True)
     verify_parser.add_argument("--ed-public-key", help=argparse.SUPPRESS)
 
+    sub.add_parser("verify-code-model", help="verify the public code model release and manifest")
+
     rebase_parser = sub.add_parser("rebase", help="re-merge an assembled release into freshly downloaded feeds")
     rebase_parser.add_argument("--dist", required=True)
     rebase_parser.add_argument("--previous-channels", required=True, help="directory with the feeds published right now")
@@ -712,6 +749,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "verify":
             for line in verify(Path(args.dist), props, args.ed_public_key or sparkle_public_key()):
                 print(line)
+        elif args.command == "verify-code-model":
+            verify_code_model(props)
         elif args.command == "rebase":
             for line in rebase(Path(args.dist), Path(args.previous_channels), props):
                 print(line)

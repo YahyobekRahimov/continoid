@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -961,20 +962,21 @@ fun NotificationAppsScreen(state: NotificationAppsState, back: () -> Unit, setEn
     SettingsPage(stringResource(R.string.settings_notification_apps), back) {
         item(key = "note") {
             Note(
-                stringResource(if (state.applications.isEmpty()) R.string.notification_apps_empty else R.string.notification_apps_intro),
+                stringResource(R.string.notification_apps_intro),
                 Modifier.padding(start = 32.dp, end = 32.dp, top = 20.dp),
             )
         }
-        item(key = "apps") {
-            RowGroup(Modifier.padding(top = 12.dp)) {
-                state.applications.forEach { (packageName, label) ->
-                    row { shape ->
-                        SwitchRow(
-                            shape, label, packageName, null, Tint.NEUTRAL, packageName !in state.disabled,
-                            { setEnabled(packageName, it) }, compact = true,
-                        )
-                    }
-                }
+        if (state.applications.isEmpty()) {
+            item(key = "empty") {
+                Note(stringResource(R.string.notification_apps_empty), Modifier.padding(start = 32.dp, end = 32.dp, top = 12.dp))
+            }
+        }
+        itemsIndexed(state.applications, key = { _, app -> app.first }) { index, (packageName, label) ->
+            Box(Modifier.padding(horizontal = 16.dp).padding(top = if (index == 0) 12.dp else 2.dp)) {
+                SwitchRow(
+                    groupShape(index, state.applications.size), label, packageName, null, Tint.NEUTRAL,
+                    packageName !in state.disabled, { setEnabled(packageName, it) }, compact = true,
+                )
             }
         }
     }

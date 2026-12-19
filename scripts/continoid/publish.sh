@@ -32,6 +32,10 @@ if ! git -C "$CONTINOID_ROOT" branch -r --contains "$TARGET" 2>/dev/null | grep 
 fi
 
 python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify --dist "$DIST"
+MAC_ZIP="$DIST/release/$(edition_value EDITION_ASSET_PREFIX)-$VERSION_NAME-macOS.zip"
+if [ -f "$MAC_ZIP" ]; then
+  python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify-code-model
+fi
 
 NOTES="$DIST/notes.md"
 if [ ! -f "$NOTES" ]; then

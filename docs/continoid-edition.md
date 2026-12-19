@@ -432,8 +432,8 @@ its terms are described below. Build with the macOS 26 SDK or later to include A
   Continoid's model terms. The manifest gives version, URL, size, SHA-256, the licence links and a
   terms version. The app ships the manifest it was built with (`macos/Resources/otp-model.json`)
   and reads `continoid-edition.properties` `OTP_MODEL_MANIFEST_URL` (at most every six hours, when the
-  Codes card opens); a higher version is offered as **Update** without an app update. Model URLs
-  must start with `UPDATE_ASSET_URL_PREFIX`.
+  Codes card opens). The app only accepts manifests pinned in `CodeModelManifest.pinned`; new
+  models require an app update. Model URLs must start with `UPDATE_ASSET_URL_PREFIX`.
 - **Before the download:** a sheet says what it does, that it runs on this Mac and nothing leaves
   it, the exact size ("253 MB, one time") and that this is normal for an on-device model, the free
   space, and "Wi-Fi recommended". The Download button needs a tick accepting the Gemma Terms of
@@ -462,9 +462,9 @@ its terms are described below. Build with the macOS 26 SDK or later to include A
   Mac shows as not available.
 - **Published:** model version 1 is `continoid-otp-v1.gguf` (253,115,744 bytes, SHA-256
   `69fe14b205ecaebbd1fa5d167f48a25c687b493341ff92476ca163a2ea12390f`) at
-  https://github.com/continoid/continoid/releases/tag/models. Its GGUF metadata
-  (`general.name`, `general.description`) states that Continoid modified it; the weights are the
-  research model v3 unchanged.
+  https://github.com/continoid/continoid/releases/tag/models. Its GGUF metadata preserves the
+  original `Bridgey OTP v1 (Gemma 3 270M, modified by Round Robin)` modification notice; the
+  weights are the research model v3 unchanged.
 - **Publishing a new model:** stamp the modification notice into the GGUF metadata, upload `continoid-otp-v<N>.gguf` to the `models` release, then replace
   `otp-model.json` with the new version, size and SHA-256, and update `macos/Resources/otp-model.json`
   for the next app build. Training data, evals and the decision rule are in Continoid's research

@@ -228,6 +228,14 @@ internal fun effectiveFeatureEnabled(
 internal fun effectiveFeatureAvailable(localEnabled: Boolean, remoteEnabled: Boolean): Boolean =
     localEnabled && remoteEnabled
 
+/** Include apps that have never posted a notification, including ones without a launcher icon. */
+internal fun installedNotificationApplications(context: Context): Map<String, String> {
+    val packageManager = context.packageManager
+    return packageManager.getInstalledApplications(0)
+        .filter { it.packageName != context.packageName }
+        .associate { it.packageName to packageManager.getApplicationLabel(it).toString().ifBlank { it.packageName } }
+}
+
 /**
  * [defaultsGeneration]: which defaults a feature without a stored value takes
  * ([dev.continoid.android.setup.DefaultsGeneration]); stored values always win.

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.3
+
+- Restored the optional on-device code model download on macOS and added release checks for its manifest, model and licence files.
+- Android lists installed apps in notification settings, so forwarding can be disabled before an app sends its first notification.
+
 ## 1.0.2
 
 - Improved incoming call routing so an idle or sole available Mac can receive calls when appropriate.

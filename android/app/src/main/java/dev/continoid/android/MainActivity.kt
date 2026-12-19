@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,6 +67,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.continoid.android.activity.ActivityItem
 import dev.continoid.android.activity.ActivityLog
 import dev.continoid.android.ui.DeviceActions
@@ -131,9 +135,11 @@ import dev.continoid.core.discovery.DiscoveredPeer
 import dev.continoid.core.discovery.NsdDiscoveryService
 import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.withContext
 
 private enum class PermissionPrompt {
     ContinoidNotifications,
@@ -748,6 +754,15 @@ private fun ContinoidApp(
     val stack = rememberBackStack(if (showOnboarding) listOf(Route.Home, Route.Setup) else listOf(Route.Home))
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val installedNotificationApps by produceState(emptyMap<String, String>(), context, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            value = withContext(Dispatchers.IO) { installedNotificationApplications(context) }
+        }
+    }
+    val notificationApplications = remember(installedNotificationApps, settingsState.notificationApplications) {
+        settingsState.notificationApplications + installedNotificationApps
+    }
     val (tailscaleState, tailscaleActions) = dev.continoid.android.ui.rememberTailscaleSetup()
     // Setup on screen: Update all devices automatically waits (busy "setup") while Continoid is in front with it.
     val setupOpen = Route.Setup in stack.entries
@@ -1091,7 +1106,7 @@ private fun ContinoidApp(
                             if (ContinoidFeature.MEDIA in available) add(LiveCard.Media(media, artwork))
                             addAll(homeLive)
                         }
-                        val (enabledApps, _) = notificationAppCounts(settingsState.notificationApplications, settingsState.disabledNotificationPackages)
+                        val (enabledApps, _) = notificationAppCounts(notificationApplications, settingsState.disabledNotificationPackages)
                         DeviceScreen(
                             state = DeviceState(
                                 ring = ring,
@@ -1178,7 +1193,7 @@ private fun ContinoidApp(
                     onBack = { stack.pop() },
                 )
                 Route.Settings, is Route.SettingsGroupPage, Route.Setup, Route.Permissions, Route.Reset, Route.SettingsSearch -> {
-                    val (enabledApps, totalApps) = notificationAppCounts(settingsState.notificationApplications, settingsState.disabledNotificationPackages)
+                    val (enabledApps, totalApps) = notificationAppCounts(notificationApplications, settingsState.disabledNotificationPackages)
                     val continoidApp = context.applicationContext as ContinoidApplication
                     val bgSourceStatus by continoidApp.backgroundClipboardSource.status.collectAsStateWithLifecycle()
                     val connectStatus by continoidApp.connect.status.collectAsStateWithLifecycle()
@@ -1641,13 +1656,14 @@ private fun ContinoidApp(
                 )
                 Route.NotificationApps -> NotificationAppsScreen(
                     state = NotificationAppsState(
-                        applications = settingsState.notificationApplications.entries
+                        applications = notificationApplications.entries
                             .sortedBy { "${it.value.lowercase()}\u0000${it.key}" }
                             .map { it.key to it.value },
                         disabled = settingsState.disabledNotificationPackages,
                     ),
                     back = { stack.pop() },
                     setEnabled = { packageName, enabled ->
+                        settings.observeNotificationApplication(packageName, notificationApplications.getValue(packageName))
                         settings.setNotificationApplicationEnabled(packageName, enabled)
                         ContinoidNotificationListenerService.filterChanged(packageName, enabled)
                     },

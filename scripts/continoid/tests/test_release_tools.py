@@ -106,6 +106,56 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(env["DISPLAY_VERSION"], "'1.0 Beta 3'")
 
 
+class CodeModelReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.props = release_tools.load_properties()
+        self.manifest = json.loads((ROOT / "macos/Resources/otp-model.json").read_bytes())
+        model = self.manifest["url"].rsplit("/", 1)[-1]
+        self.release = {
+            "draft": False,
+            "prerelease": True,
+            "assets": [
+                {"name": model, "state": "uploaded", "size": self.manifest["size"],
+                 "digest": "sha256:" + self.manifest["sha256"]},
+                *[{"name": name, "state": "uploaded"} for name in (
+                    "otp-model.json", "NOTICE", "GEMMA-TERMS-OF-USE.txt",
+                    "GEMMA-PROHIBITED-USE-POLICY.txt", "CODE-MODEL-TERMS.txt")],
+            ],
+        }
+
+    def test_published_model_matches_manifest(self):
+        with patch.object(release_tools, "fetch", side_effect=[json.dumps(self.release), json.dumps(self.manifest)]):
+            release_tools.verify_code_model(self.props)
+
+    def test_disabled_model_download_fails_before_network_access(self):
+        self.props["OTP_MODEL_MANIFEST_URL"] = ""
+        with patch.object(release_tools, "fetch") as fetch, self.assertRaises(release_tools.ReleaseError):
+            release_tools.verify_code_model(self.props)
+        fetch.assert_not_called()
+
+    def test_missing_release_fails(self):
+        with patch.object(release_tools, "fetch", return_value=None), self.assertRaises(release_tools.ReleaseError):
+            release_tools.verify_code_model(self.props)
+
+    def test_remote_manifest_must_match_the_bundled_manifest(self):
+        different_manifest = {**self.manifest, "version": 2}
+        with patch.object(release_tools, "fetch", side_effect=[json.dumps(self.release), json.dumps(different_manifest)]):
+            with self.assertRaisesRegex(release_tools.ReleaseError, "manifest"):
+                release_tools.verify_code_model(self.props)
+
+    def test_wrong_model_digest_fails(self):
+        self.release["assets"][0]["digest"] = "sha256:" + "0" * 64
+        with patch.object(release_tools, "fetch", side_effect=[json.dumps(self.release), json.dumps(self.manifest)]):
+            with self.assertRaisesRegex(release_tools.ReleaseError, "SHA-256"):
+                release_tools.verify_code_model(self.props)
+
+    def test_missing_model_terms_fails(self):
+        self.release["assets"].pop()
+        with patch.object(release_tools, "fetch", side_effect=[json.dumps(self.release), json.dumps(self.manifest)]):
+            with self.assertRaisesRegex(release_tools.ReleaseError, "CODE-MODEL-TERMS.txt"):
+                release_tools.verify_code_model(self.props)
+
+
 class AssembleTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

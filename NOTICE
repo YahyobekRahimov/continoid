@@ -22,8 +22,9 @@ Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/
 
 The optional code model is a Model Derivative of Gemma 3 270M (gemma-3-270m-it) by Google LLC.
 The weights were fine-tuned with LoRA on synthetic text messages to find one-time codes, merged
-with the adapter, and converted and quantised to GGUF (Q4_K_M). Continoid updates the filename
-and metadata of the GGUF file. Google does not endorse the derivative.
+with the adapter, and converted and quantised to GGUF (Q4_K_M). Continoid distributes the GGUF
+under a new filename and preserves the original modification notice in its metadata.
+Google does not endorse the derivative.
 
 Use of the model is subject to the use restrictions in Section 3.2 of the Gemma Terms of Use,
 including the Gemma Prohibited Use Policy (ai.google.dev/gemma/prohibited_use_policy). The code
