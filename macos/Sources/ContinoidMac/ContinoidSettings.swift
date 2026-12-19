@@ -19,8 +19,7 @@ enum ContinoidFeature: String, CaseIterable, Identifiable {
     /// Draft, edition only: a phone you allow may lock, sleep, change the volume, open listed apps
     /// and run listed Shortcuts (docs/protocol.md, "Mac actions"). Off by default, granted per device.
     case macActions = "mac_actions_draft1"
-    /// Draft, edition only: the Calls window (keypad, contacts, recent calls) through a phone you allow.
-    /// Off by default, granted per phone (docs/protocol.md, "Draft: Calls window").
+    /// Draft, edition only: the Calls window through a phone that grants this Mac access.
     case dialer = "dialer_draft1"
 
     var id: String { rawValue }
@@ -43,7 +42,7 @@ enum ContinoidFeature: String, CaseIterable, Identifiable {
     }
 
     /// Off by default and granted per device: the global switch alone allows nothing.
-    var needsDeviceGrant: Bool { self == .remoteInput || self == .macActions || self == .callQuiet || self == .dialer }
+    var needsDeviceGrant: Bool { self == .remoteInput || self == .macActions || self == .callQuiet }
 }
 
 func featureEnabledByLegacyPeer(_ feature: ContinoidFeature) -> Bool {
@@ -168,13 +167,13 @@ final class ContinoidSettings: ObservableObject {
     /// Settings > Calls > Calls window > Recent calls: how many the window lists (10, 20 or 50; 20 by default).
     @Published private(set) var callsRecentCount: Int
     nonisolated static let callsRecentChoices = [10, 20, 50]
-    /// Devices > Connect away from home (draft connect_draft1): what it does now, the choice or on while there
-    /// is none (an exception to off until chosen, Rahul 2026-10-30). An explicit off stays off.
+    /// Devices > Connect away from home (draft connect_draft1): the saved choice, or off while there
+    /// is none.
     @Published private(set) var connectAway: Bool
     /// The person's choice for Connect away from home (or a synced one); nil when nobody chose.
     @Published private(set) var connectAwayChoice: Bool?
     /// Connect away from home while nobody chose.
-    nonisolated static let connectAwayDefault = true
+    nonisolated static let connectAwayDefault = false
 
     private let defaults: UserDefaults
 
@@ -267,7 +266,7 @@ final class ContinoidSettings: ObservableObject {
         var perDevice: [String: [ContinoidFeature: Bool]] = [:]
         for (key, value) in storedDefaults.dictionaryRepresentation() where key.hasPrefix("settings.device.") {
             guard let enabled = value as? Bool else { continue }
-            for feature in ContinoidFeature.allCases where key.hasSuffix(".\(feature.rawValue)") {
+            for feature in ContinoidFeature.allCases where feature != .dialer && key.hasSuffix(".\(feature.rawValue)") {
                 let id = key
                     .replacingOccurrences(of: "settings.device.", with: "")
                     .replacingOccurrences(of: ".\(feature.rawValue)", with: "")
@@ -299,6 +298,7 @@ final class ContinoidSettings: ObservableObject {
     var raisingBlocked: () -> Bool = { false }
 
     func setGlobal(_ feature: ContinoidFeature, enabled: Bool) {
+        guard feature != .dialer else { return }
         if enabled, feature.needsDeviceGrant, globalFeatures[feature] != true, raisingBlocked() { return }
         defaults.set(enabled, forKey: "settings.global.\(feature.rawValue)")
         globalFeatures[feature] = enabled
@@ -541,6 +541,7 @@ final class ContinoidSettings: ObservableObject {
     }
 
     func setForDevice(_ deviceID: String, feature: ContinoidFeature, enabled: Bool) {
+        guard feature != .dialer else { return }
         if enabled, feature.needsDeviceGrant, deviceFeatures[deviceID]?[feature] != true, raisingBlocked() { return }
         defaults.set(enabled, forKey: "settings.device.\(deviceID).\(feature.rawValue)")
         deviceFeatures[deviceID, default: [:]][feature] = enabled
@@ -549,6 +550,7 @@ final class ContinoidSettings: ObservableObject {
     func isEnabled(_ feature: ContinoidFeature, for deviceID: String?) -> Bool {
         // A server paired with this Mac gets nothing (an agent device: everything off).
         if isAgent(deviceID) { return false }
+        if feature == .dialer { return true }
         if feature.needsDeviceGrant {
             return effectiveGrantEnabled(
                 globalEnabled: globalFeatures[feature] == true,

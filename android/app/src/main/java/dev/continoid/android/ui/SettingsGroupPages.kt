@@ -96,12 +96,14 @@ private fun CardContent(card: SettingsCard, state: SettingsState, actions: Setti
     when (card) {
         SettingsCard.THIS_PHONE -> ThisPhone(state, actions)
         SettingsCard.PAIRED -> PairedCard(state, actions)
+        SettingsCard.PAIR -> PairCard(actions)
+        SettingsCard.TAILSCALE -> TailscaleCard(state, actions)
         SettingsCard.AWAY -> AwayCard(state, actions)
-        SettingsCard.FIND_PING -> FindPingCard(state, actions)
+        SettingsCard.FIND -> ChoiceCard(card, ContinoidFeature.FIND_DEVICE, R.string.feature_find, state, actions)
+        SettingsCard.PING -> ChoiceCard(card, ContinoidFeature.PING, R.string.feature_ping, state, actions)
         SettingsCard.BATTERY -> ChoiceCard(card, ContinoidFeature.BATTERY, R.string.feature_battery, state, actions, detail = false)
         SettingsCard.CLIPBOARD -> ClipboardCard(state, actions)
         SettingsCard.FILES -> FilesCard(state, actions)
-        SettingsCard.MEDIA -> ChoiceCard(card, ContinoidFeature.MEDIA, R.string.feature_media, state, actions)
         SettingsCard.LINKS -> ChoiceCard(card, ContinoidFeature.LINKS, R.string.feature_links, state, actions, detail = false)
         SettingsCard.CAMERA -> ChoiceCard(card, ContinoidFeature.CAMERA, R.string.feature_camera, state, actions)
         SettingsCard.NOTIFICATIONS -> NotificationsCard(state, actions)
@@ -132,12 +134,11 @@ private fun CardContent(card: SettingsCard, state: SettingsState, actions: Setti
         SettingsCard.CALLS_WINDOW -> CallsWindowCard(state, actions)
         SettingsCard.CALL_QUIET -> CallQuietCard(state, actions)
         SettingsCard.REMOTE -> RemoteCard(state, actions)
-        SettingsCard.SEE_MAC_SCREEN -> ChoiceCard(card, ContinoidFeature.SCREEN_CONTROL, R.string.feature_screen_control, state, actions)
         SettingsCard.SHARE_SCREEN -> ChoiceCard(card, ContinoidFeature.SCREEN, R.string.feature_screen, state, actions)
         SettingsCard.PHONE_CONTROL -> PhoneControlCard(state.phoneControl, actions.phoneControl, CardGap)
-        SettingsCard.MAC_ACTIONS -> ChoiceCard(card, ContinoidFeature.MAC_ACTIONS, R.string.feature_mac_actions, state, actions)
         SettingsCard.ACTIVITY -> ActivityCard(state, actions)
-        SettingsCard.PERMISSIONS -> FeatureCard(SettingsCard.PERMISSIONS, null, CardGap, rows = { privacySetupRows(actions.setup) })
+        SettingsCard.PERMISSIONS -> RowGroup(CardGap) { permissionsSetupRow(actions.setup) }
+        SettingsCard.RESET -> RowGroup(CardGap) { resetSetupRow(actions.setup) }
         SettingsCard.LOGGING -> LoggingCard(state.logging, actions.setLogging, actions.exportDiagnostics, actions.clearLogs, CardGap)
         SettingsCard.UPDATES -> UpdatesCard(state, actions)
         SettingsCard.GENERAL -> GeneralCard(state, actions)
@@ -150,8 +151,11 @@ private fun CardContent(card: SettingsCard, state: SettingsState, actions: Setti
 /** A feature that is its switch and its Devices chips (Battery, Media, Links, Camera, the screens, Mac actions). */
 @Composable
 private fun ChoiceCard(card: SettingsCard, feature: ContinoidFeature, @StringRes choice: Int, state: SettingsState, actions: SettingsActions, detail: Boolean = true) {
+    val hasDeviceRow = DeviceChoices.first { it.titleRes == choice }.showsFor(state.devices.size)
+    val hasSyncRows = syncKeyFor(feature)?.let(state.sync::row)?.shows() == true
     FeatureCard(
         card, featureHeader(feature, state, actions, detail), CardGap,
+        hasDetails = hasDeviceRow || hasSyncRows,
         rows = {
             featureSync(feature, state, actions)
             choiceChips(choice, state, actions)
@@ -182,7 +186,9 @@ private fun GroupScope.featureSync(feature: ContinoidFeature, state: SettingsSta
 
 /** The Devices chips for a per-device feature choice (the device page's switch, as it read and wrote it). */
 private fun GroupScope.choiceChips(@StringRes choice: Int, state: SettingsState, actions: SettingsActions, @StringRes title: Int = R.string.settings_card_devices) {
-    val features = DeviceChoices.first { it.titleRes == choice }.features
+    val deviceChoice = DeviceChoices.first { it.titleRes == choice }
+    if (!deviceChoice.showsFor(state.devices.size)) return
+    val features = deviceChoice.features
     deviceChips(choice, featureChips(state, features, actions.setDeviceFeature), remotelyOffNames(state, features), title)
 }
 
@@ -219,43 +225,51 @@ private fun PairedCard(state: SettingsState, actions: SettingsActions) {
                     onClick = if (state.rediscovering) null else actions.lookForDevices,
                 )
             }
-            row { shape ->
-                ListRow(
-                    shape, stringResource(R.string.devices_pair_new), stringResource(R.string.devices_pair_new_detail),
-                    ContinoidIcons.Add, Tint.BLUE, onClick = actions.addDevice, role = Role.Button,
-                )
-            }
         },
         footer = {
-            Note(
-                stringResource(if (paired.isEmpty()) R.string.devices_none else R.string.devices_per_device_note),
-                Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
-            )
+            if (paired.isEmpty() || state.showsDeviceChoices) {
+                Note(
+                    stringResource(if (paired.isEmpty()) R.string.devices_none else R.string.devices_per_device_note),
+                    Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
+                )
+            }
         },
     )
 }
 
 @Composable
-private fun FindPingCard(state: SettingsState, actions: SettingsActions) {
+private fun PairCard(actions: SettingsActions) {
+    RowGroup(CardGap) {
+        row { shape ->
+            ListRow(
+                shape, stringResource(R.string.devices_pair_new), stringResource(R.string.devices_pair_new_detail),
+                ContinoidIcons.Add, Tint.BLUE, onClick = actions.addDevice, role = Role.Button,
+            ) { Chevron() }
+        }
+    }
+}
+
+@Composable
+private fun TailscaleCard(state: SettingsState, actions: SettingsActions) {
     FeatureCard(
-        SettingsCard.FIND_PING, featureHeader(ContinoidFeature.FIND_DEVICE, state, actions), CardGap,
+        SettingsCard.TAILSCALE,
+        CardHeader(stringResource(R.string.tailscale_title), detail = stringResource(R.string.tailscale_away_detail)),
+        CardGap,
         rows = {
-            featureSync(ContinoidFeature.FIND_DEVICE, state, actions)
             row { shape ->
-                val on = state.featureOn(ContinoidFeature.PING)
-                SwitchRow(
-                    shape, featureSettingTitle(ContinoidFeature.PING), globalFeatureDetail(ContinoidFeature.PING),
-                    ContinoidIcons.Sensors, if (on) Tint.BLUE else Tint.NEUTRAL, on, { actions.setGlobal(ContinoidFeature.PING, it) },
-                    synced = syncKeyFor(ContinoidFeature.PING)?.let(state.sync::syncs) == true,
-                )
+                Box(
+                    Modifier.fillMaxWidth().clip(shape).background(ContinoidTheme.colors.surface1)
+                        .settingsSearchHighlight(stringResource(R.string.tailscale_title), shape)
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                ) {
+                    TailscaleSetupGuidance(state.tailscale, actions.tailscale, forPairing = false, showTitle = false)
+                }
             }
-            featureSync(ContinoidFeature.PING, state, actions)
-            choiceChips(R.string.feature_find_ping, state, actions)
         },
     )
 }
 
-/** Connect away from home: the switch, where it stands; Tailscale and the identity reset under More options. */
+/** Connect away from home: the switch, where it stands and the identity reset under More options. */
 @Composable
 private fun AwayCard(state: SettingsState, actions: SettingsActions) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -270,19 +284,12 @@ private fun AwayCard(state: SettingsState, actions: SettingsActions) {
         ),
         CardGap,
         rows = {
-            if (connect.on) {
-                row { shape ->
-                    val (text, tint) = connectStatusText(connect)
-                    ListRow(shape, stringResource(R.string.connect_status), text, ContinoidIcons.Cloud, tint, compact = true)
-                }
+            row { shape ->
+                val (text, tint) = connectStatusText(connect)
+                ListRow(shape, stringResource(R.string.connect_status), text, ContinoidIcons.Cloud, tint, compact = true)
             }
         },
         more = {
-            row { shape ->
-                Box(Modifier.fillMaxWidth().clip(shape).background(ContinoidTheme.colors.surface1).padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    TailscaleSetupGuidance(state.tailscale, actions.tailscale, forPairing = false)
-                }
-            }
             if (connect.on && available) {
                 row { shape ->
                     ListRow(
@@ -323,13 +330,13 @@ private fun ClipboardCard(state: SettingsState, actions: SettingsActions) {
             row { shape ->
                 SwitchRow(
                     shape, stringResource(R.string.auto_clipboard_title), stringResource(R.string.auto_clipboard_detail),
-                    ContinoidIcons.Sync, if (state.autoClipboardEnabled) Tint.BLUE else Tint.NEUTRAL,
-                    state.autoClipboardEnabled, actions.setAutoClipboard,
+                    ContinoidIcons.Sync, if (state.autoClipboardOn) Tint.BLUE else Tint.NEUTRAL,
+                    state.autoClipboardOn, actions.setAutoClipboard,
                     synced = state.sync.syncs(SyncKey.AUTO_CLIPBOARD),
                 )
             }
             syncRows(SyncKey.AUTO_CLIPBOARD, state.sync, actions.sync)
-            deviceChips(R.string.auto_clipboard_title, autoClipboardChips(state, actions.setDeviceAutoClipboard), title = R.string.auto_clipboard_title)
+            if (state.showsDeviceChoices) deviceChips(R.string.auto_clipboard_title, autoClipboardChips(state, actions.setDeviceAutoClipboard), title = R.string.auto_clipboard_title)
             row { shape ->
                 SwitchRow(
                     shape, stringResource(R.string.clipboard_files_title), stringResource(R.string.clipboard_files_detail),
@@ -362,6 +369,13 @@ private fun ClipboardCard(state: SettingsState, actions: SettingsActions) {
                     shape, stringResource(R.string.bg_clipboard_title), stringResource(R.string.bg_clipboard_detail),
                     ContinoidIcons.DeveloperMode, if (state.backgroundClipboardEnabled) Tint.BLUE else Tint.NEUTRAL,
                     state.backgroundClipboardEnabled, actions.setBackgroundClipboard,
+                )
+            }
+            row { shape ->
+                SwitchRow(
+                    shape, stringResource(R.string.clipboard_notification_title), stringResource(R.string.clipboard_notification_detail),
+                    ContinoidIcons.Notifications, if (state.clipboardNotificationEnabled) Tint.BLUE else Tint.NEUTRAL,
+                    state.clipboardNotificationEnabled, actions.setClipboardNotification,
                 )
             }
             row { shape ->
@@ -570,22 +584,17 @@ private fun CallQuietCard(state: SettingsState, actions: SettingsActions) {
 
 @Composable
 private fun RemoteCard(state: SettingsState, actions: SettingsActions) {
-    val remoteOn = state.featureOn(ContinoidFeature.REMOTE_INPUT)
     FeatureCard(
-        SettingsCard.REMOTE, featureHeader(ContinoidFeature.REMOTE_INPUT, state, actions, detail = true), CardGap,
+        SettingsCard.REMOTE, titleHeader(R.string.feature_remote_input), CardGap,
         rows = {
-            featureSync(ContinoidFeature.REMOTE_INPUT, state, actions)
-            if (remoteOn) {
-                row { shape -> PointerSpeedRow(shape, state, actions) }
-                row { shape ->
-                    SwitchRow(
-                        shape, stringResource(R.string.remote_volume_keys_title), stringResource(R.string.remote_volume_keys_detail),
-                        ContinoidIcons.VolumeUp, if (state.remoteVolumeKeys) Tint.PURPLE else Tint.NEUTRAL,
-                        state.remoteVolumeKeys, actions.setRemoteVolumeKeys,
-                    )
-                }
+            row { shape -> PointerSpeedRow(shape, state, actions) }
+            row { shape ->
+                SwitchRow(
+                    shape, stringResource(R.string.remote_volume_keys_title), stringResource(R.string.remote_volume_keys_detail),
+                    ContinoidIcons.VolumeUp, if (state.remoteVolumeKeys) Tint.PURPLE else Tint.NEUTRAL,
+                    state.remoteVolumeKeys, actions.setRemoteVolumeKeys,
+                )
             }
-            choiceChips(R.string.feature_remote_input, state, actions)
         },
         footer = { Note(stringResource(R.string.remote_settings_note), Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp)) },
     )
@@ -798,7 +807,7 @@ private fun LicencesDialog(openUrl: (String) -> Unit, onDismiss: () -> Unit) {
 private fun SyncCard(state: SettingsState, actions: SettingsActions, modifier: Modifier) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val sync = state.sync
-    val enabled = sync.switches.enabled
+    val enabled = state.syncOn
     FeatureCard(
         SettingsCard.SYNC,
         CardHeader(
@@ -808,7 +817,7 @@ private fun SyncCard(state: SettingsState, actions: SettingsActions, modifier: M
         ),
         modifier,
         rows = {
-            if (enabled) {
+            if (sync.switches.enabled) {
                 row { shape ->
                     val total = ChoosableSyncKeys.size
                     ListRow(
@@ -818,7 +827,7 @@ private fun SyncCard(state: SettingsState, actions: SettingsActions, modifier: M
                     ) { Chevron() }
                 }
             }
-            deviceChips(R.string.devices_sync_title, syncChips(state, actions.setDeviceSync), state.devices.filter { it.sync && it.syncOffRemote }.map { it.name })
+            if (state.showsDeviceChoices) deviceChips(R.string.devices_sync_title, syncChips(state, actions.setDeviceSync), state.devices.filter { it.sync && it.syncOffRemote }.map { it.name })
         },
     )
     if (choosing) ChooseWhatSyncsDialog(sync, actions.sync) { choosing = false }

@@ -2,7 +2,7 @@
 <resources>
     <string name="settings_group_devices">Устройства</string>
     <string name="settings_group_sharing">Обмен</string>
-    <string name="settings_group_phone">Уведомления, сообщения и звонки</string>
+    <string name="settings_group_phone">Телефон</string>
     <string name="settings_group_control">Управление</string>
     <string name="settings_group_privacy">Конфиденциальность</string>
     <string name="settings_group_app">Приложение</string>
@@ -13,9 +13,9 @@
         <item quantity="other">Связано: %d</item>
     </plurals>
     <string name="settings_group_devices_away">%1$s, «Связь вне дома» включена</string>
-    <string name="settings_group_sharing_summary">Буфер обмена, файлы, медиа, ссылки и камера</string>
-    <string name="settings_group_phone_summary">Оповещения, коды, сообщения, звонки</string>
-    <string name="settings_group_control_summary">Удалённый ввод, экраны и действия на Mac</string>
+    <string name="settings_group_sharing_summary">Буфер обмена, файлы, ссылки и камера</string>
+    <string name="settings_group_phone_summary">Уведомления, коды, сообщения, звонки, батарея и поиск</string>
+    <string name="settings_group_control_summary">Удалённый ввод и показ экрана телефона</string>
     <string name="settings_group_privacy_summary">Активность, разрешения, диагностика, сброс</string>
     <string name="settings_group_app_summary">Работа в фоне, обновления, настройка, синхронизация</string>
     <string name="settings_card_devices">Разрешить на этих устройствах</string>
@@ -33,7 +33,7 @@
     <string name="settings_connections">Подключения</string>
     <string name="settings_features">Функции</string>
     <string name="settings_preferences">Приложение и конфиденциальность</string>
-    <string name="settings_phone_limited">Оповещения, коды и звонки</string>
+    <string name="settings_phone_limited">Уведомления, коды, звонки, батарея и поиск</string>
     <string name="settings_app_limited">Работа в фоне, настройка, синхронизация</string>
     <string name="settings_fewer_options">Свернуть</string>
     <string name="settings_more_count">Другие параметры (%1$d)</string>
@@ -45,6 +45,6 @@
     <string name="home_paired">Связано</string>
     <string name="home_send_link">Отправить ссылку из буфера</string>
     <string name="settings_permissions_reset">Разрешения и сброс</string>
-    <string name="settings_devices_contents">%1$s · Связь, подключение, батарея, поиск</string>
+    <string name="settings_devices_contents">%1$s · Сопряжение и подключение</string>
     <string name="settings_general_contents">Батарея, анимация, Wi-Fi, настройка</string>
 </resources>

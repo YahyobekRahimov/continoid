@@ -40,7 +40,7 @@ fun SmartRoutingSettings(state: SmartRoutingSettingsState, actions: SmartRouting
 internal fun GroupScope.smartRoutingRows(state: SmartRoutingSettingsState, actions: SmartRoutingSettingsActions) {
     row { shape -> SwitchRow(shape, stringResource(R.string.smart_routing_title), stringResource(R.string.smart_routing_detail),
         ContinoidIcons.Notifications, Tint.PURPLE, state.enabled, actions.setEnabled) }
-    row { shape -> PreferredMacRow(shape, state, actions) }
+    if (state.devices.size > 1) row { shape -> PreferredMacRow(shape, state, actions) }
     row { shape ->
         val destinationName = state.devices.firstOrNull { it.id == state.destinationId }?.name
         val status = when {

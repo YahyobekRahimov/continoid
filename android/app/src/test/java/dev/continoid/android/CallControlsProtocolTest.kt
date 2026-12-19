@@ -391,6 +391,31 @@ class CallControlsProtocolTest {
         assertFalse(audio.currentState().speakerOn)
     }
 
+    @Test fun speakerUsesConfirmedDialerRouteBeforeAudioManager() = runTest {
+        val platform = FakeCallAudioPlatform(asyncSpeaker = true)
+        val audio = CallAudioController(platform, clock = { 0L })
+        assertEquals(CallAudioController.SetOutcome(true, true), audio.setSpeaker(null) { desired ->
+            platform.speaker = desired
+        })
+        assertFalse(audio.hasOwnedState())
+        assertEquals(CallAudioController.SetOutcome(true, false), audio.setSpeaker(null) { desired ->
+            platform.speaker = desired
+        })
+        assertFalse(audio.hasOwnedState())
+        assertEquals(0, platform.speakerRestores)
+    }
+
+    @Test fun speakerFallsBackToAudioManagerOnlyWhileCallIsAllowed() = runTest {
+        val platform = FakeCallAudioPlatform()
+        val audio = CallAudioController(platform, clock = { 0L })
+        assertEquals(CallAudioController.SetOutcome(true, true), audio.setSpeaker(true) { })
+        var allowed = true
+        assertEquals(CallAudioController.SetOutcome(false, true), audio.setSpeaker(false, { allowed }) {
+            allowed = false
+        })
+        assertTrue(platform.speaker)
+    }
+
     private class FakeCallAudioPlatform(
         var muted: Boolean = false,
         var speaker: Boolean = false,

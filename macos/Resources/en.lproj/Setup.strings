@@ -113,7 +113,7 @@
 "setup.bundle.clipboard" = "Copy on one device, paste on the other.";
 "setup.bundle.files" = "Send files and photos both ways.";
 "setup.bundle.notifications" = "Your phone’s notifications on this Mac.";
-"setup.bundle.remote" = "Your phone as a touchpad and slide clicker, and its screen on this Mac.";
+"setup.bundle.remote" = "Your phone as a touchpad and slide clicker, and Mac actions.";
 "setup.done.openSettings" = "Open Settings";
 "setup.done.start" = "Start";
 "setup.done.title" = "You’re set";
@@ -153,9 +153,9 @@
 "setup.permissions.refused" = "Refused";
 "setup.permissions.title" = "Allow what these features need";
 "setup.position" = "%1$d of %2$d";
-"setup.q.away.context" = "Devices connect directly when they can, or through a Continoid relay that only sees encrypted data. No account, and you can turn it off at any time.";
-"setup.q.away.summary" = "Connect away from home";
-"setup.q.away.title" = "Reach your devices away from home?";
+"setup.q.away.context" = "This optional service needs to be configured. It connects paired devices directly or through an encrypted relay. If you use Tailscale, you can leave this off.";
+"setup.q.away.summary" = "Connect away from home (Continoid)";
+"setup.q.away.title" = "Use Continoid’s away-from-home connection service?";
 "setup.q.callsRing.context" = "A soft ring repeats until you answer, decline or hide the call.";
 "setup.q.callsRing.summary" = "Ring for incoming calls";
 "setup.q.callsRing.title" = "Ring on this Mac when your phone rings?";
@@ -224,10 +224,6 @@
 "whatsNew.version" = "Continoid %@";
 
 /* Phone screen */
-"setup.q.screen.title" = "See your phone’s screen on this Mac?";
-"setup.q.screen.context" = "View only, in a window. Your phone shows a notification while it shares.";
-"setup.q.screen.summary" = "Phone screen on this Mac";
-"setup.a.screen.yes" = "Yes, when I ask for it";
 "setup.feature.messages.detail" = "Your phone’s texts in a Messages window, and Reply on text notifications";
 "setup.q.messages.title" = "Keep your conversations on this Mac?";
 "setup.q.messages.context" = "Your texts stay on the phone either way. Kept here, they open instantly and only your account can read them.";
@@ -252,8 +248,8 @@
 "permission.contacts.why" = "Lets the Calls window search contacts stored on this Mac.";
 "permission.screenRecording.without" = "Phones cannot view this Mac’s screen.";
 "permission.contacts.without" = "You can still dial a number or use contacts from the phone.";
-"setup.feature.away.service" = "Connect over the internet when a Continoid service is configured. Same Wi-Fi and private networks work independently.";
-"setup.bundle.away.service" = "Use the configured Continoid service when away from your local network.";
+"setup.feature.away.service" = "Use a configured Continoid service away from home. Tailscale also works with this off.";
+"setup.bundle.away.service" = "Use a configured Continoid service away from home, or use Tailscale independently.";
 "setup.pair.other" = "Pair over Tailscale";
 "setup.done.pending.title" = "Setup choices saved";
 "setup.done.pending.pair" = "Pair an Android phone to send your clipboard and use phone features.";

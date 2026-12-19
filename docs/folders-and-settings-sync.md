@@ -988,11 +988,12 @@ Macs.
 | `files.folder_include_system` | Files > Include system files when sending folders | Files > Include system files when sending folders | |
 | `activity.previews` | Privacy > Show previews in activity | Privacy > Show previews | |
 | `display.reduce_motion` | General > Reduce motion | General > Reduce motion | |
-| `feature.clipboard`, `feature.files`, `feature.battery`, `feature.find_device`, `feature.ping`, `feature.links`, `feature.media` | The feature's switch | The feature's switch | |
+| `feature.clipboard`, `feature.files`, `feature.battery`, `feature.find_device`, `feature.ping`, `feature.links` | The feature's switch | The feature's switch | |
+| `feature.media` | Stored and relayed | Media controls | Mac: Automation for scripted players |
 | `feature.notifications` | Notification forwarding | Android notifications | Android: notification access. Mac: notification permission |
 | `feature.calls` | Calls | Calls from Mac | Android: phone permissions |
-| `feature.remote_input` | Remote control | Remote control (each phone is still granted on the Mac) | Mac: Accessibility |
-| `feature.mac_actions` | Mac actions | Mac actions (each phone is still granted on the Mac) | |
+| `feature.remote_input` | Stored and relayed | Remote control (each phone is still granted on the Mac) | Mac: Accessibility |
+| `feature.mac_actions` | Stored and relayed | Mac actions (each phone is still granted on the Mac) | |
 | `feature.camera` | Take photos for the Mac | Stored and relayed | Android: camera |
 | `clipboard.automatic` | Automatic clipboard (all devices) | Same | |
 | `clipboard.files` | Copy images and files | Same | |
@@ -1000,10 +1001,10 @@ Macs.
 | `focus.follow` | Follow the Mac's Focus | Follow the phone's Do Not Disturb | Android: Do Not Disturb access |
 | `codes.enabled` | Stored and relayed | Notifications > Codes from messages | Mac: the consent and model that turning codes on asks for there |
 | `codes.email` | Codes > Also read codes in email (sends mail previews) | Codes from messages > Also read codes in email (reads them, on this Mac only) | On until someone chooses: a value nobody chose is never sent as a choice |
-| `feature.screen` | Share screen with Macs | Remote control > Show phone screens (a preference here) | Each share is still asked on the phone, every time |
+| `feature.screen` | Share screen with Macs | Stored and relayed | Each share is still asked on the phone, every time |
 | `feature.sms` | Text messages | Text messages | Android: SMS permission (read and send) |
 | `updates.auto_all` | Settings > Updates > Update all devices automatically | Same | Each device follows its own channel until someone chooses: a value nobody chose is never sent, asked about or shown as different; a synced value is that device's choice too |
-| `connect.away` | Connect away from home | Connect away from home | Both ends need it on for a phone to reach a Mac away from home, so it follows the other devices (Rahul's call, 2026-10-30). On until someone chooses (Rahul, 2026-10-30): like `updates.auto_all`, a value nobody chose is never sent, asked about or shown as different |
+| `connect.away` | Connect away from home | Connect away from home | Both ends need it on to use the Continoid connection service, so it follows the other devices. Off until someone chooses: like `updates.auto_all`, a value nobody chose is never sent, asked about or shown as different |
 
 A feature added later joins by adding its key to this table on both platforms; older builds skip
 the key, so nothing else changes.

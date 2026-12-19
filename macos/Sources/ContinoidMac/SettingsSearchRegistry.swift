@@ -163,10 +163,10 @@ enum SettingsSearchRegistry {
         let loggingCard = L10n.text("settings.logging", fallback: "Logging")
         let licencesCard = L10n.text("licences.title", fallback: "Licences")
         let pairCard = L10n.text("devices.pair", fallback: "Pair a new device")
+        let manualPairing = L10n.text("devices.pair.manual", fallback: "Pair manually")
         let developerOn: (SettingsModel) -> Bool = { $0.developerMenu }
         let smsSwitch = L10n.text("sms.toggle", fallback: "Your phone\u{2019}s texts on this Mac")
         let bySms: (title: String, shown: (SettingsModel) -> Bool) = (smsSwitch, { $0.smsEnabled })
-        let byCallsWindow: (title: String, shown: (SettingsModel) -> Bool) = (ContinoidFeature.dialer.title, { $0.globalFeatures[.dialer] == true })
         let optimizing: (SettingsModel) -> Bool = { _ in
             MainActor.assumeIsolated { SendPreferences.shared.optimization.imageMode == .optimize }
         }
@@ -177,19 +177,21 @@ enum SettingsSearchRegistry {
             row("thisMac.connection", .thisMac, L10n.text("thisMac.connection", fallback: "Connection"), nil, ["disconnect", "connected", "отключить"]),
 
             // Devices and permissions
-            row("androidDownload", .pair, section: pairCard, AndroidDownload.title, AndroidDownload.subtitle,
-                ["android", "apk", "install", "download", "qr code", "установить", "скачать", "qr-код"]),
-            row("devices.lookAgain", .pair, L10n.text("panel.lookAgain", fallback: "Look for devices again"),
+            row("devices.pair", .pair, pairCard, L10n.text("devices.pair.detail", fallback: "Open Continoid on both devices, on the same Wi-Fi or Tailscale network. Confirm only if the codes match."), pair),
+            row("devices.lookAgain", .pair, L10n.text("devices.pair.discovery", fallback: "Find devices"),
                 L10n.text("devices.lookAgain.detail", fallback: "Announces this Mac again and retries every paired device now"),
-                ["refresh", "discover", "retry", "найти устройства"]),
+                ["refresh", "discover", "retry", "look for devices again", "найти устройства", "искать устройства снова"]),
+            row("devices.pairAddress", .pair, section: manualPairing, L10n.text("devices.pair.address", fallback: "Tailscale name or IP address"),
+                L10n.text("devices.pair.address.detail", fallback: "Allow pairing on the other device first."), pair + ["tailnet", "ip address"]),
+            row("devices.pairQR", .pair, section: manualPairing, L10n.text("localPair.title", fallback: "Pair with a QR code"),
+                L10n.text("localPair.android.detail", fallback: "For Android phones with Continoid installed."), pair + ["android", "scan", "qr-код", "сканировать"]),
+            row("androidDownload", .pair, section: L10n.text("devices.pair.android", fallback: "Android app"), AndroidDownload.title, AndroidDownload.subtitle,
+                ["android", "apk", "install", "download", "qr code", "установить", "скачать", "qr-код"]),
             row("devices.away", .away, SettingsPane.away.title,
-                L10n.text("connect.detail", fallback: "Reach your paired devices from any network. They connect directly when they can, or through a Continoid relay that only sees encrypted data. No account needed."),
+                L10n.text("connect.detail", fallback: "Use a configured Continoid service to reach paired devices over the internet, directly or through an encrypted relay. No account needed."),
                 ["away"]),
-            row("devices.pair", .pair, pairCard, L10n.text("devices.pair.detail", fallback: "Open Continoid on the phone, on the same Wi-Fi as this Mac. Both screens then show the same code."), pair),
-            row("devices.pairAddress", .pair, section: pairCard, L10n.text("devices.pair.address", fallback: "Pair by tailnet name or address"),
-                L10n.text("devices.pair.address.detail", fallback: "For a device on your tailnet. Tap Allow pairing there first."), pair + ["tailnet", "ip address"]),
             row("devices.tailscaleSetup", .tailscale, L10n.text("tailscale.status.notInstalled", fallback: "Set up Tailscale"),
-                nil, tailscaleSetup, anchor: "Tailscale"),
+                L10n.text("tailscale.away.detail", fallback: "Connect away from home using Tailscale. The Continoid service switch can stay off."), tailscaleSetup, anchor: "Tailscale"),
 
             // Clipboard
             feature(.clipboard, .clipboard, .clipboard, clipboard),
@@ -275,20 +277,19 @@ enum SettingsSearchRegistry {
             row("calls.quietRestore", .callQuiet, L10n.text("callMedia.restore", fallback: "After the last call"), nil, calls + media + ["resume", "restore", "продолжить"]),
             row("calls.manual", .callQuiet, more: true, L10n.text("callMedia.manual", fallback: "This Mac's call status"), nil, calls + ["manual", "FaceTime", "Zoom", "Teams", "вручную"]),
             row("calls.shortcut", .calls, more: true, section: shortcutCard, ShortcutAction.call.displayTitle, nil, shortcut + calls),
-            feature(.dialer, .calls, .callsWindow, calls + ["dialer", "keypad", "contacts", "whatsapp", "клавиатура", "контакты"]),
             row("calls.window.open", .callsWindow, section: L10n.text("calls.window.title", fallback: "Calls window"),
                 L10n.text("calls.window.open", fallback: "Open the Calls window"), L10n.text("calls.window.open.detail", fallback: "Also in the menu bar panel"),
-                calls + ["dialer", "keypad", "open", "открыть"], revealedBy: byCallsWindow),
+                calls + ["dialer", "keypad", "open", "открыть"]),
             row("calls.window.sim", .callsWindow, section: L10n.text("calls.window.title", fallback: "Calls window"),
-                L10n.text("calls.window.sim", fallback: "Call from"), nil, calls + ["sim", "dual sim", "сим"], revealedBy: byCallsWindow),
+                L10n.text("calls.window.sim", fallback: "Call from"), nil, calls + ["sim", "dual sim", "сим"]),
             row("calls.window.macContacts", .callsWindow, more: true, section: L10n.text("calls.window.title", fallback: "Calls window"),
                 L10n.text("calls.window.macContacts", fallback: "Include contacts from this Mac"),
                 L10n.text("calls.window.macContacts.detail", fallback: "Search Contacts.app here. Names and numbers stay on this Mac."),
-                calls + ["contacts", "address book", "контакты"], revealedBy: byCallsWindow),
+                calls + ["contacts", "address book", "контакты"]),
             row("calls.window.whatsapp", .callsWindow, more: true, section: L10n.text("calls.window.title", fallback: "Calls window"),
-                L10n.text("calls.window.whatsapp", fallback: "Show WhatsApp calls"), nil, calls + ["whatsapp", "video", "видео"], revealedBy: byCallsWindow),
+                L10n.text("calls.window.whatsapp", fallback: "Show WhatsApp calls"), nil, calls + ["whatsapp", "video", "видео"]),
             row("calls.window.recents", .callsWindow, more: true, section: L10n.text("calls.window.title", fallback: "Calls window"),
-                L10n.text("calls.window.recents", fallback: "Recent calls"), nil, calls + ["history", "recent", "недавние"], revealedBy: byCallsWindow),
+                L10n.text("calls.window.recents", fallback: "Recent calls"), nil, calls + ["history", "recent", "недавние"]),
 
             // Files
             feature(.files, .files, .files, files),
@@ -354,7 +355,7 @@ enum SettingsSearchRegistry {
             row("media.apps", .macActions, more: true, L10n.text("actions.apps", fallback: "Apps a phone can open"), nil, ["open app", "launch", "приложения"]),
             row("media.shortcuts", .macActions, more: true, L10n.text("actions.shortcuts", fallback: "Shortcuts a phone can run"), nil, ["shortcuts", "automation", "быстрые команды"]),
             row("media.devices", .macActions, L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"), nil, ["allow", "permission", "разрешить"],
-                visible: { $0.showsDeviceChoices }),
+                visible: { !$0.trustedDevices.isEmpty }),
             row("media.log", .macActions, more: true, L10n.text("actions.log", fallback: "Action log"), nil, logs + activity),
             row("media.shortcutLink", .links, section: shortcutCard, ShortcutAction.link.displayTitle, nil, shortcut + ["url", "link"]),
 
@@ -362,7 +363,7 @@ enum SettingsSearchRegistry {
             feature(.remoteInput, .remoteControl, .remoteControl, remote),
             row("remote.accessibility", .remoteControl, L10n.text("remote.accessibility", fallback: "Accessibility access"), nil, remote + ["permission", "разрешение"]),
             row("remote.stop", .remoteControl, L10n.text("remote.stop.title", fallback: "Stop at any time"), nil, ["escape", "stop", "остановить"]),
-            row("remote.devices", .remoteControl, remoteDevices, nil, remote + ["allow", "разрешить"], visible: { $0.showsDeviceChoices }),
+            row("remote.devices", .remoteControl, remoteDevices, nil, remote + ["allow", "разрешить"], visible: { !$0.trustedDevices.isEmpty }),
             SettingsSearchEntry(id: "remote.displayShare.unattended", card: .macScreen,
                                 title: MacScreenSettings.unattendedTitle, subtitle: MacScreenSettings.unattendedDetail,
                                 keywords: screenShare + ["unattended", "without asking", "all my devices", "без вопроса", "все мои устройства"],
@@ -374,8 +375,6 @@ enum SettingsSearchRegistry {
                                 title: MacScreenSettings.recordingTitle,
                                 keywords: screenShare + ["permission", "screen recording", "privacy", "разрешение", "запись экрана"],
                                 scope: MacScreenSettings.scope),
-            row("remote.screen", .phoneScreen, section: PhoneScreenSettings.cardTitle, PhoneScreenSettings.switchTitle, PhoneScreenSettings.switchDetail,
-                ["screen sharing", "mirror", "экран", "control phone", "tap phone", "type on phone", "управление телефоном"], sync: .featureScreen),
             row("remote.log", .remoteControl, more: true, L10n.text("remote.log", fallback: "Session log"), nil, logs + activity),
 
             // Privacy
@@ -465,9 +464,10 @@ enum SettingsSearchRegistry {
                 L10n.text("developer.hide.detail", fallback: "Click the version in About five times to bring it back"), developer, visible: developerOn),
 
             // Devices › Connect away from home
-            row("away.tailscaleSetup", .tailscale, "Tailscale", nil, tailscaleSetup),
+            row("away.tailscaleSetup", .tailscale, "Tailscale",
+                L10n.text("tailscale.away.detail", fallback: "Connect away from home using Tailscale. The Continoid service switch can stay off."), tailscaleSetup),
             row("away.switch", .away, SettingsPane.away.title,
-                L10n.text("connect.detail", fallback: "Reach your paired devices from any network. They connect directly when they can, or through a Continoid relay that only sees encrypted data. No account needed."),
+                L10n.text("connect.detail", fallback: "Use a configured Continoid service to reach paired devices over the internet, directly or through an encrypted relay. No account needed."),
                 away, sync: .connectAway),
             row("away.status", .away, L10n.text("connect.status", fallback: "Status"), nil, ["online", "relay", "в сети"]),
             row("away.reset", .away, L10n.text("connect.reset", fallback: "Reset away-from-home identity"),
@@ -507,7 +507,7 @@ enum SettingsSearchRegistry {
         var rows: [DeviceRow] = []
         rows.append(DeviceRow(title: L10n.text("health.title", fallback: "Connection health"), keywords: ["route", "latency", "relay", "соединение"],
                               card: .pairedDevices))
-        for feature in ContinoidFeature.allCases where !feature.needsDeviceGrant {
+        for feature in ContinoidFeature.allCases where !feature.needsDeviceGrant && feature != .dialer {
             rows.append(DeviceRow(title: feature.title, keywords: featureWords(feature), card: card(for: feature), chip: true))
             if feature == .battery {
                 rows.append(DeviceRow(title: L10n.text("battery.alerts", fallback: "Battery alerts"), keywords: battery, card: .battery, more: false))
@@ -591,7 +591,7 @@ enum SettingsSearchRegistry {
             out.append(SettingsSearchEntry(id: "device.\(device.id)", card: .pairedDevices, title: device.name, subtitle: permissions,
                                            keywords: ["device", "permissions", "устройство", "разрешения"] + forget, scope: device.id))
             for (index, row) in deviceRows(device, restricted: model.restrictedDevices.contains(device.id)).enumerated()
-                where model.showsDeviceChoices || !row.chip {
+                where model.showsDeviceChoices || !row.chip || row.card == .macActions || row.card == .remoteControl || row.card == .callQuiet {
                 out.append(SettingsSearchEntry(id: "device.\(device.id).\(index)", card: row.card, title: row.title,
                                                keywords: row.keywords + [device.name, permissions], scope: row.scope ?? device.id, place: device.name,
                                                anchor: row.anchor, more: row.more))
@@ -611,28 +611,17 @@ enum SettingsSearchRegistry {
                 }
             }
             // The phone's chip in Remote control's Devices row (the old "Phones allowed to control this Mac" list).
-            if model.showsDeviceChoices {
-                out.append(SettingsSearchEntry(id: "remote.device.\(device.id)", card: .remoteControl,
-                                               section: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
-                                               title: device.name, keywords: remote + ["allow", "разрешить"], scope: device.id, anchor: remoteGrant))
-            }
+            out.append(SettingsSearchEntry(id: "remote.device.\(device.id)", card: .remoteControl,
+                                           section: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
+                                           title: device.name, keywords: remote + ["allow", "разрешить"], scope: device.id, anchor: remoteGrant))
             if !model.restrictedDevices.contains(device.id) {
                 out.append(SettingsSearchEntry(id: "display.device.\(device.id)", card: .macScreen,
                                                title: device.name, keywords: screenShare + ["allow", "разрешить"],
                                                scope: MacScreenSettings.scope))
             }
-            // Calls window: each phone's chip, drawn while the window is on (a Mac or restricted device is not listed).
-            if model.showsDeviceChoices, model.globalFeatures[.dialer] == true,
-               !model.restrictedDevices.contains(device.id), !model.macDevices.contains(device.id) {
-                out.append(SettingsSearchEntry(id: "calls.device.\(device.id)", card: .callsWindow,
-                                               title: device.name, keywords: featureWords(.dialer) + ["allow", "разрешить"],
-                                               scope: device.id, anchor: ContinoidFeature.dialer.title))
-            }
-            if model.showsDeviceChoices {
-                out.append(SettingsSearchEntry(id: "media.device.\(device.id)", card: .macActions,
-                                               section: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"),
-                                               title: device.name, keywords: featureWords(.macActions) + ["allow", "разрешить"], scope: device.id, anchor: macActionsGrant))
-            }
+            out.append(SettingsSearchEntry(id: "media.device.\(device.id)", card: .macActions,
+                                           section: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"),
+                                           title: device.name, keywords: featureWords(.macActions) + ["allow", "разрешить"], scope: device.id, anchor: macActionsGrant))
         }
         for app in model.macActions.apps {
             out.append(SettingsSearchEntry(id: "media.app.\(app.bundleID)", card: .macActions, section: L10n.text("actions.apps", fallback: "Apps a phone can open"),

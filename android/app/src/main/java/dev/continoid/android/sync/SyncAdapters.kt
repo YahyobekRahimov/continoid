@@ -20,10 +20,7 @@ internal val SyncFeatureKeys: Map<SyncKey, ContinoidFeature> = mapOf(
     SyncKey.FIND_DEVICE to ContinoidFeature.FIND_DEVICE,
     SyncKey.PING to ContinoidFeature.PING,
     SyncKey.LINKS to ContinoidFeature.LINKS,
-    SyncKey.MEDIA to ContinoidFeature.MEDIA,
     SyncKey.CALLS to ContinoidFeature.CALLS,
-    SyncKey.REMOTE_INPUT to ContinoidFeature.REMOTE_INPUT,
-    SyncKey.MAC_ACTIONS to ContinoidFeature.MAC_ACTIONS,
     SyncKey.CAMERA to ContinoidFeature.CAMERA,
     SyncKey.SCREEN to ContinoidFeature.SCREEN,
     SyncKey.SMS to ContinoidFeature.SMS,
@@ -57,9 +54,9 @@ class AndroidSyncPermissions(private val context: Context) : SyncPermissions {
 }
 
 /**
- * The phone's settings behind the 28 keys. `codes.enabled` has no setting on the phone: it is stored and relayed so two
+ * The phone's settings behind the sync keys. Mac-owned settings have no local binding: they are stored and relayed so two
  * Macs share it. `updates.auto_all` is Update all devices automatically: it follows the release channel
- * ([autoUpdateDefault]) until the person, or a synced value, chooses; `connect.away` and `codes.email` are on until then. Messages' pinned, muted, archived and read state is
+ * ([autoUpdateDefault]) until the person, or a synced value, chooses; `connect.away` is off and `codes.email` is on until then. Messages' pinned, muted, archived and read state is
  * per Mac and never syncs. Per-device overrides, grants, paths and the file access guards are not here, so they never
  * sync.
  */
@@ -126,7 +123,7 @@ fun phoneSyncedSettings(
     result[SyncKey.FOCUS_SHARE] = switch(
         "focus_share", { state().focusShare }, settings::setFocusShare, stored = { settings.hasStored(ContinoidSettings.KEY_FOCUS_SHARE) },
     )
-    // On while nobody chose (an unset default is not a choice: never sent, never shown as different).
+    // Off while nobody chose (an unset default is not a choice: never sent, never shown as different).
     result[SyncKey.CONNECT_AWAY] = object : SyncedSetting {
         override fun read(): Any = state().connectAway
         override fun write(value: Any) { if (value is Boolean) settings.setConnectAway(value) }

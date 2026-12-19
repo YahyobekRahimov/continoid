@@ -160,8 +160,7 @@ internal fun setupFacts(context: Context, settings: SettingsState, paired: Boole
         mapOf(
             SetupSetting.FEATURE_CLIPBOARD to ContinoidFeature.CLIPBOARD, SetupSetting.FEATURE_NOTIFICATIONS to ContinoidFeature.NOTIFICATIONS,
             SetupSetting.FEATURE_CALLS to ContinoidFeature.CALLS, SetupSetting.FEATURE_FILES to ContinoidFeature.FILES,
-            SetupSetting.FEATURE_REMOTE_INPUT to ContinoidFeature.REMOTE_INPUT, SetupSetting.FEATURE_MAC_ACTIONS to ContinoidFeature.MAC_ACTIONS,
-            SetupSetting.FEATURE_MEDIA to ContinoidFeature.MEDIA, SetupSetting.FEATURE_CAMERA to ContinoidFeature.CAMERA,
+            SetupSetting.FEATURE_CAMERA to ContinoidFeature.CAMERA,
             SetupSetting.FEATURE_SCREEN to ContinoidFeature.SCREEN,
             SetupSetting.FEATURE_LINKS to ContinoidFeature.LINKS, SetupSetting.FEATURE_FIND_DEVICE to ContinoidFeature.FIND_DEVICE,
             SetupSetting.FEATURE_PING to ContinoidFeature.PING, SetupSetting.FEATURE_BATTERY to ContinoidFeature.BATTERY,
@@ -232,9 +231,6 @@ internal fun applySetupChange(
         SetupSetting.FEATURE_NOTIFICATIONS -> setGlobal(ContinoidFeature.NOTIFICATIONS, on)
         SetupSetting.FEATURE_CALLS -> setGlobal(ContinoidFeature.CALLS, on)
         SetupSetting.FEATURE_FILES -> setGlobal(ContinoidFeature.FILES, on)
-        SetupSetting.FEATURE_REMOTE_INPUT -> setGlobal(ContinoidFeature.REMOTE_INPUT, on)
-        SetupSetting.FEATURE_MAC_ACTIONS -> setGlobal(ContinoidFeature.MAC_ACTIONS, on)
-        SetupSetting.FEATURE_MEDIA -> setGlobal(ContinoidFeature.MEDIA, on)
         SetupSetting.FEATURE_CAMERA -> setGlobal(ContinoidFeature.CAMERA, on)
         SetupSetting.FEATURE_SCREEN -> setGlobal(ContinoidFeature.SCREEN, on)
         SetupSetting.FEATURE_LINKS -> setGlobal(ContinoidFeature.LINKS, on)

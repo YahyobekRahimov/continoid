@@ -50,7 +50,7 @@ struct CallMediaSettingsCard: View {
                     ForEach(CallMediaRestoration.macChoices, id: \.self) { Text($0.title).tag($0) }
                 }.labelsHidden().accessibilityLabel(L10n.text("callMedia.restore", fallback: "After the last call")).frame(maxWidth: 270)
             }.disabled(!enabled)
-            if model.showsDeviceChoices {
+            if !model.trustedDevices.isEmpty {
                 DeviceChoicesRow(feature: SettingsCardID.callQuiet.title, chips: DeviceChoices.callQuiet(model, actions))
             }
         } more: {

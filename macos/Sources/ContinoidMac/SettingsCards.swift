@@ -59,7 +59,7 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
     // Phone
     case notifications, codes, focus, messages, calls, callsWindow, callQuiet, battery, find, ping
     // Control
-    case remoteControl, macScreen, phoneScreen, macActions
+    case remoteControl, macScreen, macActions
     // Privacy
     case activity, permissions, revealAuth, logging, reset
     // App
@@ -72,7 +72,7 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
         case .thisMac, .pairedDevices, .pair, .tailscale, .away: .devices
         case .clipboard, .files, .media, .links: .sharing
         case .notifications, .codes, .focus, .messages, .calls, .callsWindow, .callQuiet, .battery, .find, .ping: .phone
-        case .remoteControl, .macScreen, .phoneScreen, .macActions: .control
+        case .remoteControl, .macScreen, .macActions: .control
         case .activity, .permissions, .revealAuth, .logging, .reset: .privacy
         case .updates, .general, .sync, .about, .developer: .app
         }
@@ -85,7 +85,7 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
         case .pairedDevices: L10n.text("settings.card.paired", fallback: "Paired devices")
         case .pair: L10n.text("devices.pair", fallback: "Pair a new device")
         case .tailscale: "Tailscale"
-        case .away: L10n.text("settings.away", fallback: "Connect away from home")
+        case .away: L10n.text("settings.away", fallback: "Connect away from home (Continoid)")
         case .battery: L10n.text("settings.card.battery", fallback: "Battery")
         case .find: L10n.text("settings.card.find", fallback: "Find device")
         case .ping: L10n.text("settings.card.ping", fallback: "Ping")
@@ -102,7 +102,6 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
         case .callQuiet: L10n.text("callMedia.title", fallback: "Quiet media during calls")
         case .remoteControl: L10n.text("settings.remoteControl", fallback: "Remote control")
         case .macScreen: MacScreenSettings.cardTitle
-        case .phoneScreen: PhoneScreenSettings.cardTitle
         case .macActions: L10n.text("settings.macActions", fallback: "Mac actions")
         case .activity: L10n.text("settings.activity", fallback: "Activity")
         case .permissions: L10n.setup("permissions.title", fallback: "Permissions")
@@ -140,7 +139,6 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
         case .callQuiet: "speaker.slash"
         case .remoteControl: "cursorarrow.rays"
         case .macScreen: "display"
-        case .phoneScreen: "iphone"
         case .macActions: "lock"
         case .activity: "clock.arrow.circlepath"
         case .permissions: "lock.shield"
@@ -158,7 +156,7 @@ enum SettingsCardID: String, CaseIterable, Identifiable {
     var tint: TileTint {
         switch self {
         case .thisMac, .pairedDevices, .pair, .tailscale, .away, .clipboard, .media, .links, .find, .ping: .blue
-        case .battery, .files, .messages, .calls, .callsWindow, .phoneScreen: .green
+        case .battery, .files, .messages, .calls, .callsWindow: .green
         case .notifications, .codes, .focus, .callQuiet, .remoteControl, .macScreen, .macActions, .updates: .purple
         case .activity, .permissions, .revealAuth, .logging, .reset, .general, .sync, .about, .developer: .neutral
         }
@@ -184,7 +182,7 @@ extension SettingsPane {
         case .calls: [.calls, .callsWindow, .callQuiet]
         case .files: [.files]
         case .media: [.media, .links, .battery, .find, .ping, .macActions]
-        case .remoteControl: [.remoteControl, .macScreen, .phoneScreen]
+        case .remoteControl: [.remoteControl, .macScreen]
         case .privacy: [.activity, .permissions, .revealAuth, .logging, .reset]
         case .permissions: [.permissions]
         case .reset: [.reset]
@@ -657,7 +655,7 @@ enum DeviceChoices {
             let granted = model.remoteGrant(for: device.id)
             var note: String?
             if granted, model.globalFeatures[.remoteInput] == true, model.phoneFeatures[device.id]?[.remoteInput] == false {
-                note = String(format: L10n.text("remote.grant.phoneOff", fallback: "Turn on Remote control in Continoid on %@"), device.name)
+                note = String(format: L10n.text("remote.grant.phoneOff", fallback: "Remote control is unavailable on %@. Update Continoid there."), device.name)
             }
             return DeviceChoiceChip(id: device.id, name: device.name, isOn: granted, anchor: L10n.text("remote.grant", fallback: "Allow remote control"),
                               note: note, set: { actions.setForDevice(device.id, .remoteInput, $0) })
@@ -670,21 +668,10 @@ enum DeviceChoices {
             let granted = model.deviceFeatures[device.id]?[.macActions] == true
             var note: String?
             if granted, model.globalFeatures[.macActions] == true, model.phoneFeatures[device.id]?[.macActions] == false {
-                note = String(format: L10n.text("actions.grant.phoneOff", fallback: "Turn on Mac actions in Continoid on %@"), device.name)
+                note = String(format: L10n.text("actions.grant.phoneOff", fallback: "Mac actions are unavailable on %@. Update Continoid there."), device.name)
             }
             return DeviceChoiceChip(id: device.id, name: device.name, isOn: granted, anchor: L10n.text("actions.grant", fallback: "Allow Mac actions"),
                               note: note, set: { actions.setForDevice(device.id, .macActions, $0) })
-        }
-    }
-
-    /// The phones the Calls window may call through. Macs and servers cannot place calls.
-    static func callsWindow(_ model: SettingsModel, _ actions: SettingsActions) -> [DeviceChoiceChip] {
-        model.trustedDevices.filter { !model.restrictedDevices.contains($0.id) && !model.macDevices.contains($0.id) }.map { device in
-            let granted = model.deviceFeatures[device.id]?[.dialer] == true
-            let phoneOff = granted && model.phoneFeatures[device.id]?[.dialer] == false
-            return DeviceChoiceChip(id: device.id, name: device.name, isOn: granted, anchor: ContinoidFeature.dialer.title,
-                              note: phoneOff ? String(format: L10n.text("calls.window.phone.off", fallback: "Allow this Mac in Continoid on %@: Settings > Calls"), device.name) : nil,
-                              set: { actions.setForDevice(device.id, .dialer, $0) })
         }
     }
 

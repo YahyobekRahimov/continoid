@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.continoid.android.ContinoidFeature
+import dev.continoid.android.controlledByMac
 import dev.continoid.android.ContinoidSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,14 +45,35 @@ class DefaultsGenerationTest {
     }
 
     @Test
-    fun aFreshInstallStartsWithEveryFeatureOff() {
+    fun aFreshInstallStartsWithLocalFeaturesOff() {
         val settings = launch()
-        assertTrue(ContinoidFeature.entries.none { settings.state.value.globalFeatures.getValue(it) })
+        assertTrue(ContinoidFeature.entries.all { settings.state.value.globalFeatures.getValue(it) == it.controlledByMac })
         // Choosing turns one on, and it stays on at the next launch.
         settings.setGlobal(ContinoidFeature.CLIPBOARD, true)
         val next = launch()
         assertTrue(next.state.value.globalFeatures.getValue(ContinoidFeature.CLIPBOARD))
         assertFalse(next.state.value.globalFeatures.getValue(ContinoidFeature.FILES))
+    }
+
+    @Test
+    fun macOwnedFeaturesIgnoreObsoletePhoneSwitches() {
+        val prefs = context.getSharedPreferences("continoid.settings", Context.MODE_PRIVATE)
+        val features = ContinoidFeature.entries.filter { it.controlledByMac }
+        prefs.edit().apply {
+            for (feature in features) {
+                putBoolean("global.${feature.key}", false)
+                putBoolean("device.mac.${feature.key}", false)
+            }
+        }.commit()
+        val settings = launch()
+        for (feature in features) {
+            assertTrue(settings.isEnabled(feature, "mac"))
+            settings.setGlobal(feature, false)
+            settings.setForDevice("mac", feature, false)
+            settings.setGlobalFromSync(feature, false)
+            assertTrue(settings.isEnabled(feature, "mac"))
+        }
+        assertTrue(features.all { launch().isEnabled(it, "mac") })
     }
 
     @Test
@@ -71,7 +93,7 @@ class DefaultsGenerationTest {
         context.getSharedPreferences("continoid.settings", Context.MODE_PRIVATE).edit().clear().commit()
         val reset = launch()
         assertTrue(ContinoidFeature.entries.filter {
-            it != ContinoidFeature.REMOTE_INPUT && it != ContinoidFeature.SCREEN && it != ContinoidFeature.SMS && it != ContinoidFeature.CALL_QUIET &&
+            it != ContinoidFeature.SCREEN && it != ContinoidFeature.SMS && it != ContinoidFeature.CALL_QUIET &&
                 it != ContinoidFeature.DIALER
         }.all { reset.state.value.globalFeatures.getValue(it) })
         assertTrue(reset.state.value.globalFeatures.getValue(ContinoidFeature.SMS) == false)

@@ -14,7 +14,7 @@ struct RemoteControlCard: View {
 
     var body: some View {
         FeatureCard(card: .remoteControl, toggle: featureToggle(.remoteInput, model, actions),
-                    info: L10n.text("remote.footnote", fallback: "Each phone needs its own permission, in Devices, and Remote control turned on in Continoid on the phone. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.")) {
+                    info: L10n.text("remote.footnote", fallback: "Allow each phone that may control this Mac. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.")) {
             SyncStatusLine(key: .featureRemoteInput, model: model, actions: actions)
             if let session = model.remoteSession {
                 SettingsRow(title: String(format: L10n.text("remote.pill.title", fallback: "%@ is controlling this Mac"), session.deviceName),
@@ -30,7 +30,7 @@ struct RemoteControlCard: View {
                         info: L10n.text("remote.stop.detail", fallback: "Press Control-Option-Escape, or Stop in the pill at the top of the screen. The pill shows for the whole session.")) {
                 KeyCap(text: "\u{2303}\u{2325}\u{238B}")
             }
-            if model.showsDeviceChoices {
+            if !model.trustedDevices.isEmpty {
                 DeviceChoicesRow(feature: SettingsCardID.remoteControl.title, chips: DeviceChoices.remoteControl(model, actions),
                                anchor: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
                                subtitle: model.globalFeatures[.remoteInput] != true && model.trustedDevices.contains(where: { model.remoteGrant(for: $0.id) })
@@ -204,17 +204,7 @@ func remoteDurationText(_ seconds: TimeInterval) -> String {
     return formatter.string(from: max(1, seconds.rounded())) ?? ""
 }
 
-/// Settings > Remote control > Phone screen: the switch for showing phone screens here (screen_draft1).
-enum PhoneScreenSettings {
-    static var cardTitle: String { L10n.text("screen.settings.card", fallback: "Phone screen") }
-    static var switchTitle: String { L10n.text("screen.settings.switch", fallback: "Show phone screens") }
-    static var switchDetail: String {
-        L10n.text("screen.settings.switch.detail", fallback: "See your phone\u{2019}s screen in a window on this Mac.")
-    }
-    static var footnote: String {
-        L10n.text("screen.settings.note", fallback: "In the menu bar panel, choose File > Show Screen, or start sharing on the phone. If the phone allows this Mac, Control in the window taps, scrolls and types on it. The phone shows a notification with Stop while it shares; nothing is recorded or saved on this Mac.")
-    }
-}
+
 
 /// Settings > Remote control > This Mac's screen (screen_control_draft1): Unattended access (on by default), each
 /// device's choice (Default follows the switch), which display, and Screen Recording. Servers and agents are not listed:
@@ -258,7 +248,7 @@ enum MacScreenSettings {
     static func note(device: TrustedDeviceInfo, model: SettingsModel) -> String? {
         guard (model.screenGrants[device.id] ?? .off) != .off else { return nil }
         if model.phoneScreenControl[device.id] == false {
-            return String(format: L10n.text("display.grant.phoneOff", fallback: "Turn on See Mac screens in Continoid on %@"), device.name)
+            return String(format: L10n.text("display.grant.phoneOff", fallback: "Screen viewing is unavailable on %@. Update Continoid there."), device.name)
         }
         if !model.screenRecordingAllowed {
             return L10n.text("display.grant.recordingOff", fallback: "Needs Screen Recording access")

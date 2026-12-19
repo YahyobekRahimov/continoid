@@ -52,7 +52,7 @@ class DisplayFeatureTest {
     @Test fun onWhereFeaturesWereOnByDefaultOffUntilChosenOnFreshInstalls() {
         assertTrue(featureOnByDefault(ContinoidFeature.SCREEN_CONTROL))
         assertTrue(DefaultsGeneration.featureDefault(ContinoidFeature.SCREEN_CONTROL, DefaultsGeneration.FEATURES_ON))
-        assertFalse(DefaultsGeneration.featureDefault(ContinoidFeature.SCREEN_CONTROL, DefaultsGeneration.OFF_UNTIL_CHOSEN))
+        assertTrue(DefaultsGeneration.featureDefault(ContinoidFeature.SCREEN_CONTROL, DefaultsGeneration.OFF_UNTIL_CHOSEN))
     }
 
     @Test fun thePhoneAsksOnlyAsAViewerAndController() {

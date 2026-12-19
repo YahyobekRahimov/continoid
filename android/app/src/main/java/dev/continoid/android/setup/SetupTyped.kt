@@ -18,9 +18,6 @@ object SetupTyped {
         Rule("messages", Answers.PICK, listOf("sms", "texts", "texting", "смс", "эсэмэс")),
         Rule("calls", Answers.PICK, listOf("call", "звон", "вызов")),
         Rule("files", Answers.PICK, listOf("file", "photo", "picture", "folder", "файл", "фото", "папк", "снимк")),
-        Rule("remote", Answers.PICK, listOf("touchpad", "trackpad", "mouse", "slide", "presentation", "тачпад", "мыш", "слайд", "презентац", "пульт")),
-        Rule("mac_actions", Answers.PICK, listOf("lock", "sleep", "volume", "блокир", "сон", "громк")),
-        Rule("media", Answers.PICK, listOf("music", "spotify", "song", "музык", "песн")),
         Rule("camera", Answers.PICK, listOf("camera", "камер")),
         // Never plain "screen": "screenshot" is the clipboard's.
         Rule("screen", Answers.PICK, listOf(

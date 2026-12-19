@@ -46,7 +46,7 @@ class AutomationMigrationTest {
         assertTrue(state.focusShare)
         assertTrue(state.focusFollow)
         assertTrue(settings.isEnabled(ContinoidFeature.MAC_ACTIONS, MAC_A))
-        assertFalse("Mac actions was turned off for Mac B", settings.isEnabled(ContinoidFeature.MAC_ACTIONS, MAC_B))
+        assertTrue("Mac B now controls its own actions", settings.isEnabled(ContinoidFeature.MAC_ACTIONS, MAC_B))
         assertFalse("the camera was turned off for Mac A", settings.isEnabled(ContinoidFeature.CAMERA, MAC_A))
         assertTrue(settings.isEnabled(ContinoidFeature.CAMERA, MAC_B))
         // Older switches in the same file stay as they were.

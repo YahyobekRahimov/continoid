@@ -855,7 +855,7 @@ private struct SetupIntroView: View {
                                 left: flow.stepsLeft(ifStarted: chosenMap, facts: facts))
             SetupColumn {
                 SetupHeading(title: L10n.setup("setup.intro.title", fallback: "What do you want Continoid for?"),
-                             context: L10n.setup("setup.intro.body", fallback: "Pick what brought you here or type it in your own words. Everything else stays off until you turn it on, except Connect away from home."))
+                             context: L10n.setup("setup.intro.body", fallback: "Pick what brought you here or type it in your own words. Review the proposed choices before continuing."))
                 bundles.padding(.top, 22)
                 input.padding(.top, 18)
                 preview.padding(.top, 14)

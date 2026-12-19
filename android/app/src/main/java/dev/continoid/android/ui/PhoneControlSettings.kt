@@ -23,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.continoid.android.R
@@ -117,10 +121,18 @@ internal fun PhoneControlCard(state: PhoneControlSettingsState, actions: PhoneCo
                 )
             }
             row { shape ->
+                val title = stringResource(R.string.control_settings_title)
+                val detail = stringResource(if (state.serviceEnabled) R.string.control_service_on else R.string.control_service_off)
                 ListRow(
-                    shape, stringResource(R.string.control_settings_title),
-                    stringResource(if (state.serviceEnabled) R.string.control_service_on else R.string.control_service_off),
+                    shape, title, detail,
                     ContinoidIcons.AdsClick, if (state.serviceEnabled) Tint.GREEN else Tint.NEUTRAL,
+                    // The row and its trailing action open the same settings. Give the row its own label
+                    // so it is still announced when large text pushes its children below the viewport.
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "$title, $detail"
+                        role = Role.Button
+                        onClick { openSettings(); true }
+                    },
                     detailWarning = !state.serviceEnabled && state.macs.any { it.mode != PhoneControlGrantMode.OFF },
                     onClick = openSettings,
                 ) {

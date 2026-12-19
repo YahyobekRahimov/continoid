@@ -5,15 +5,15 @@ to manage that network yourself. Continoid uses the official Tailscale app insta
 on each device; it does not include another VPN engine or ask for your Tailscale
 password.
 
-Continoid's **Connect away from home** service remains a separate option. It can
-connect paired devices directly or through an encrypted Continoid relay, with
-no Tailscale account or phone VPN required. You can keep both methods available.
+Continoid's **Connect away from home (Continoid)** service is off by default. Once configured, it can
+connect paired devices directly or through an encrypted Continoid relay. Tailscale
+works with that switch off.
 Being on the same Tailscale network does not pair devices or grant Continoid
 permissions.
 
 ## Set up Tailscale once
 
-1. Open Continoid's **Connect away from home** settings or **Pair a new device**.
+1. Open Continoid's **Settings > Devices > Tailscale** or **Pair a new device**.
 2. Choose **Get Tailscale** if it is missing, or **Open Tailscale** if installed.
    Use the official [Mac](https://tailscale.com/download/mac) or
    [Android](https://tailscale.com/download/android) app. If you already use

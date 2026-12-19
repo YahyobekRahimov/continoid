@@ -83,7 +83,7 @@ enum SyncKey: String, CaseIterable, Comparable {
     case featureSms = "feature.sms"
     /// Update all devices automatically: follows the release channel until chosen; a synced value is a choice.
     case updatesAutoAll = "updates.auto_all"
-    /// Connect away from home (connect_draft1): both ends need it on, so it follows the other devices. On until
+    /// Connect away from home (connect_draft1): both ends need it on, so it follows the other devices. Off until
     /// chosen; like updates.auto_all, a value nobody chose is not sent as a choice.
     case connectAway = "connect.away"
     /// Appended after the earlier keys. The same two switches as the phone's Files group.
@@ -196,7 +196,7 @@ enum SyncKey: String, CaseIterable, Comparable {
         case .featureScreen: L10n.text("sync.name.screen", fallback: "Screen sharing")
         case .featureSms: L10n.text("sync.name.sms", fallback: "Text messages")
         case .updatesAutoAll: L10n.text("sync.name.autoUpdateAll", fallback: "Update all devices automatically")
-        case .connectAway: L10n.text("settings.away", fallback: "Connect away from home")
+        case .connectAway: L10n.text("settings.away", fallback: "Connect away from home (Continoid)")
         case .folderIncludeHidden: L10n.text("sync.name.folderHidden", fallback: "Hidden files in folders")
         case .folderIncludeSystem: L10n.text("sync.name.folderSystem", fallback: "System files in folders")
         case .codesEmail: L10n.text("sync.name.codesEmail", fallback: "Codes from email")
@@ -375,7 +375,6 @@ func settingsSyncStoredValues(_ defaults: [String: Any]) -> [SyncKey: SyncValue]
     bool(.clipboardFiles, "settings.clipboardFiles.enabled")
     bool(.codesEnabled, "settings.codes.enabled")
     bool(.codesEmail, "settings.codes.email")
-    bool(.featureScreen, "settings.screen.show")
     bool(.featureSms, "settings.sms.enabled")
     bool(.connectAway, "settings.connect.away")
     bool(.updatesAutoAll, AutoUpdateCoordinator.choiceKey)
@@ -1123,10 +1122,10 @@ final class SettingsSyncController: ObservableObject {
 
     /// The settings of this Mac, watched wherever they change (Settings, setup, Siri, reset).
     static func live(localDeviceID: String, settings: ContinoidSettings, focus: FocusSync, codes: CodesSyncGate,
-                     screen: PhoneScreen, setTextMessages: @escaping (Bool) -> Void,
+                     setTextMessages: @escaping (Bool) -> Void,
                      autoUpdate: AutoUpdateCoordinator? = nil, handoff: HandoffTakeover? = nil) -> SettingsSyncController {
         let controller = SettingsSyncController(localDeviceID: localDeviceID,
-                                                settings: liveSettings(settings, focus: focus, codes: codes, screen: screen,
+                                                settings: liveSettings(settings, focus: focus, codes: codes,
                                                                        setTextMessages: setTextMessages, autoUpdate: autoUpdate,
                                                                        handoff: handoff))
         var changes: [AnyPublisher<Void, Never>] = [
@@ -1141,7 +1140,6 @@ final class SettingsSyncController: ObservableObject {
             settings.$clipboardFilesEnabled.map { _ in () }.eraseToAnyPublisher(),
             settings.$codesEnabled.map { _ in () }.eraseToAnyPublisher(),
             focus.$settings.map { _ in () }.eraseToAnyPublisher(),
-            screen.$enabled.map { _ in () }.eraseToAnyPublisher(),
             settings.$smsEnabled.map { _ in () }.eraseToAnyPublisher(),
             settings.$connectAwayChoice.map { _ in () }.eraseToAnyPublisher(),
             settings.$codesEmailChoice.map { _ in () }.eraseToAnyPublisher(),
@@ -1158,13 +1156,12 @@ final class SettingsSyncController: ObservableObject {
     }
 
     /// `codes`: Codes from messages goes through its consent gate; nil (tests) writes the switch directly.
-    /// `screen` and `setTextMessages`: the same paths as their Settings switches, so their side effects run (a
-    /// stream stops when Show phone screens goes off; Text messages off deletes the conversations kept here). Nil
-    /// (tests) leaves those keys stored and relayed only. `autoUpdate`: Update all devices automatically, which follows
+    /// `setTextMessages`: the same path as its Settings switch, so turning Text messages off deletes
+    /// the conversations kept here. Nil (tests) leaves the key stored and relayed only. `autoUpdate`: Update all devices automatically, which follows
     /// the release channel until chosen; nil (tests) stores and relays it only. `handoff`: Let Continoid handle copy and
     /// paste, which turns Handoff off or back on here; nil (tests) stores and relays it only.
     static func liveSettings(_ settings: ContinoidSettings, focus: FocusSync, codes: CodesSyncGate? = nil,
-                             screen: PhoneScreen? = nil, setTextMessages: ((Bool) -> Void)? = nil,
+                             setTextMessages: ((Bool) -> Void)? = nil,
                              autoUpdate: AutoUpdateCoordinator? = nil, handoff: HandoffTakeover? = nil) -> [SyncKey: SyncedSetting] {
         func bool(_ read: @escaping () -> Bool, _ write: @escaping (Bool) -> Void) -> SyncedSetting {
             SyncedSetting(read: { .bool(read()) }, write: { value in if case let .bool(on) = value { write(on) } })
@@ -1195,7 +1192,6 @@ final class SettingsSyncController: ObservableObject {
             .connectAway: connectAwaySetting(settings),
             .codesEmail: codesEmailSetting(settings),
         ]
-        if let screen { out[.featureScreen] = screenSetting(screen) }
         if let setTextMessages { out[.featureSms] = bool({ settings.smsEnabled }, setTextMessages) }
         if let autoUpdate { out[.updatesAutoAll] = autoUpdateSetting(autoUpdate) }
         if let handoff { out[.handoffTakeover] = bool({ handoff.takeover }, { handoff.set($0) }) }
@@ -1208,7 +1204,7 @@ final class SettingsSyncController: ObservableObject {
         return out
     }
 
-    /// Connect away from home: the person's choice, or on while there is none (an unset default is not a choice).
+    /// Connect away from home: the person's choice, or off while there is none (an unset default is not a choice).
     static func connectAwaySetting(_ settings: ContinoidSettings) -> SyncedSetting {
         SyncedSetting(read: { .bool(settings.connectAway) },
                       write: { value in if case let .bool(on) = value { settings.setConnectAway(on) } },
@@ -1227,12 +1223,6 @@ final class SettingsSyncController: ObservableObject {
         SyncedSetting(read: { .bool(auto.settingValue) },
                       write: { value in if case let .bool(on) = value { auto.setEnabled(on) } },
                       followsDefault: { auto.storedChoice == nil })
-    }
-
-    /// Show phone screens, written the way its Settings switch does (a stream stops when it goes off). No
-    /// permission on the Mac, so it never waits.
-    static func screenSetting(_ screen: PhoneScreen) -> SyncedSetting {
-        SyncedSetting(read: { .bool(screen.enabled) }, write: { value in if case let .bool(on) = value { screen.setEnabled(on) } })
     }
 
     // MARK: Switches
@@ -1518,7 +1508,7 @@ final class SettingsSyncController: ObservableObject {
 
 extension SyncKey {
     /// Keys the Mac only stores and relays (no setting here): left out of Choose what syncs.
-    static let storeOnlyOnMac: Set<SyncKey> = [.featureCamera]
+    static let storeOnlyOnMac: Set<SyncKey> = [.featureCamera, .featureScreen]
     /// Never sent to a phone, and never taken from one: they mean something on a Mac only.
     static let onlyBetweenMacs: Set<SyncKey> = [.handoffTakeover]
 }

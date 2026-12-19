@@ -61,8 +61,8 @@ class SettingsSyncMigrationTest {
         assertEquals(chosen(false), sync.record(SyncKey.ACTIVITY_PREVIEWS))
         assertEquals(chosen(true), sync.record(SyncKey.REDUCE_MOTION))
         assertEquals(chosen(false), sync.record(SyncKey.CLIPBOARD))
-        assertEquals(chosen(false), sync.record(SyncKey.MEDIA))
-        assertEquals(chosen(true), sync.record(SyncKey.REMOTE_INPUT))
+        assertEquals(unchosen(false), sync.record(SyncKey.MEDIA))
+        assertEquals(unchosen(false), sync.record(SyncKey.REMOTE_INPUT))
         assertEquals(chosen(false), sync.record(SyncKey.AUTO_CLIPBOARD))
         assertEquals(chosen(false), sync.record(SyncKey.CLIPBOARD_FILES))
         // Never stored: an older install keeps its on-by-default features, not chosen.
@@ -85,7 +85,7 @@ class SettingsSyncMigrationTest {
         val (sync, _) = start()
         assertEquals(chosen(true), sync.record(SyncKey.FOCUS_SHARE))
         assertEquals(chosen(true), sync.record(SyncKey.FOCUS_FOLLOW))
-        assertEquals(chosen(true), sync.record(SyncKey.MAC_ACTIONS))
+        assertEquals(unchosen(false), sync.record(SyncKey.MAC_ACTIONS))
         assertEquals(chosen(true), sync.record(SyncKey.CAMERA))
         assertEquals(unchosen("sender_picks"), sync.record(SyncKey.FOLDER_DESTINATION))
     }
@@ -116,23 +116,23 @@ class SettingsSyncMigrationTest {
     }
 
     @Test
-    fun connectAwayIsOnUntilChosenAndItsDefaultIsNeverStampedAsAChoice() {
+    fun connectAwayIsOffUntilChosenAndItsDefaultIsNeverStampedAsAChoice() {
         MigrationFixtures.installSharedPrefs(context, 13)
         val (sync, settings) = start()
-        // Never set: on, not a choice, and a local scan stamps nothing.
-        assertEquals(true, settings.state.value.connectAway)
-        assertEquals(unchosen(true), sync.record(SyncKey.CONNECT_AWAY))
+        // Never set: off, not a choice, and a local scan stamps nothing.
+        assertEquals(false, settings.state.value.connectAway)
+        assertEquals(unchosen(false), sync.record(SyncKey.CONNECT_AWAY))
         sync.localChanged()
-        assertEquals(unchosen(true), sync.record(SyncKey.CONNECT_AWAY))
-        // An explicit off is a choice, and it survives a restart (an upgrade reads the same stored value).
-        settings.setConnectAway(false)
+        assertEquals(unchosen(false), sync.record(SyncKey.CONNECT_AWAY))
+        // An explicit on is a choice, and it survives a restart.
+        settings.setConnectAway(true)
         sync.localChanged()
-        val off = sync.record(SyncKey.CONNECT_AWAY)!!
-        assertEquals(false, off.value)
-        assertEquals(1L, off.version)
+        val on = sync.record(SyncKey.CONNECT_AWAY)!!
+        assertEquals(true, on.value)
+        assertEquals(1L, on.version)
         val (again, reloaded) = start()
-        assertEquals(false, reloaded.state.value.connectAway)
-        assertEquals(off, again.record(SyncKey.CONNECT_AWAY))
+        assertEquals(true, reloaded.state.value.connectAway)
+        assertEquals(on, again.record(SyncKey.CONNECT_AWAY))
     }
 
     @Test

@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Connect away from home as stored: no key means nobody chose, so it is on (Rahul, 2026-10-30); a choice is
+ * Connect away from home as stored: no key means nobody chose, so it is off; a choice is
  * stored and survives a restart and an upgrade, so an explicit off stays off.
  */
 @RunWith(AndroidJUnit4::class)
@@ -26,10 +26,10 @@ class ConnectAwaySettingTest {
         context.getSharedPreferences("continoid.settings", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    @Test fun aFreshInstallHasItOn() {
+    @Test fun aFreshInstallHasItOff() {
         val settings = ContinoidSettings(context, "Phone")
         assertNull(settings.state.value.connectAwayChoice)
-        assertTrue(settings.state.value.connectAway)
+        assertFalse(settings.state.value.connectAway)
         assertFalse(settings.hasStored(ContinoidSettings.KEY_CONNECT_AWAY))
     }
 
@@ -40,13 +40,14 @@ class ConnectAwaySettingTest {
         assertFalse(reloaded.state.value.connectAway)
         reloaded.setConnectAway(true)
         assertEquals(true, ContinoidSettings(context, "Phone").state.value.connectAwayChoice)
+        assertTrue(ContinoidSettings(context, "Phone").state.value.connectAway)
     }
 
-    @Test fun anInstallFromBeforeThatNeverSetItTurnsOn() {
+    @Test fun anInstallFromBeforeThatNeverSetItDefaultsOff() {
         // 0.10.0-rev.1-beta.13 stored nothing until the person chose; other settings are there.
         context.getSharedPreferences("continoid.settings", Context.MODE_PRIVATE).edit().putBoolean("focus.share", true).commit()
         val settings = ContinoidSettings(context, "Phone")
         assertNull(settings.state.value.connectAwayChoice)
-        assertTrue(settings.state.value.connectAway)
+        assertFalse(settings.state.value.connectAway)
     }
 }

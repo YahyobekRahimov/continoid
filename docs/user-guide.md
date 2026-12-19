@@ -104,6 +104,21 @@ more minutes** on the Mac. You can also use the installer link to update an alre
 Android checks the installed app’s signing identity and asks before installing.
 
 
+## Settings on both devices
+
+The apps use the same six settings categories.
+
+- **Devices:** device name, paired devices, pairing, Tailscale and connecting away from home.
+- **Sharing:** clipboard, files, links and related sharing preferences.
+- **Phone:** notifications, codes, focus, messages, calls, battery, Find Device and Ping.
+- **Control:** remote control, screen sharing and control permissions.
+- **Privacy:** activity, permissions, logging and reset.
+- **App:** updates, general preferences, settings sync and about.
+
+With one paired device, ordinary feature switches apply to that device. Pairing more devices
+reveals individual choices. Features that require individual permission, such as remote control
+or the phone's Calls window, still offer their explicit grant.
+
 ## Send the clipboard and files
 
 ### Clipboard history and automatic screenshots
@@ -122,8 +137,9 @@ phones. Phone screenshots arrive in the Mac’s normal receive folder.
 - **Mac to phone:** copy on the Mac. With "Automatic clipboard" on (default), it reaches the phone
   without a tap. The Mac shortcut for "Send clipboard" is Control-Option-C (you can change it in
   Settings).
-- **Phone to Mac:** while Continoid is open it is automatic. Otherwise tap **Send copied item** in the
-  Continoid notification, or add the **Send copied item** tile to Quick Settings. Android does not
+- **Phone to Mac:** while Continoid is open it is automatic. Otherwise add the **Send copied item**
+  tile to Quick Settings, or turn on **Send copied item notification** in Settings > Sharing > Clipboard
+  to send from the connection notification. This option is off by default. Android does not
   let an ordinary app read the clipboard in the background (Android 10 and later); see
   [why](continoid-edition.md#automatic-clipboard-and-why-it-is-not-fully-automatic-from-the-phone).
 - **Images and files:** with **Copy images and files** on in Settings > Sharing > Clipboard, copied images,
@@ -134,8 +150,8 @@ phones. Phone screenshots arrive in the Mac’s normal receive folder.
 
 Anything marked sensitive (for example by a password manager) is not sent.
 
-When Continoid can identify the current phone clipboard, its connection notification
-also offers **Open link**, **Call** or **Email**, beside **Send copied item**. These
+When clipboard notification controls are enabled and Continoid can identify the current phone clipboard,
+its connection notification also offers **Open link**, **Call** or **Email**, beside **Send copied item**. These
 actions open the item on this phone: Call fills the dialler for you to confirm,
 and Email opens a draft. They do not send the item to a linked device.
 
@@ -179,7 +195,7 @@ a paired device.
 
 Phone notifications can appear on the Mac.
 
-1. On the phone, open **Settings > Notifications and calls** and turn on **Notification forwarding**.
+1. On the phone, open **Settings > Phone** and turn on **Notification forwarding**.
 2. Choose **Notification forwarding** and allow **notification access** for Continoid in Android's
    own screen.
 3. On the Mac, allow notifications for Continoid when asked.
@@ -214,14 +230,13 @@ Settings > Privacy > **Unlock to reveal** on the Mac.
 - **Call from the Mac:** copy a phone number and press **Call** in Continoid or Control-Option-P. In
   apps with macOS Services, select a number and choose **Services > Call with Continoid CONTINOID**. By
   default the phone shows a notification; tap it to review the number in the dialer.
-- **Call status and answer controls on the Mac:** on the phone open **Settings > Notifications and calls > Calls** and turn on
+- **Call status and answer controls on the Mac:** on the phone open **Settings > Phone > Calls** and turn on
   **Call status and controls**. Android asks for Phone permissions. After that the Mac shows incoming
   and active calls with **Answer**, **Decline** and **Hang Up**. This option does not ask for contacts or
   call history, and Continoid never dials emergency numbers itself.
 - **Calls window:** a keypad, your phone's contacts and recent calls on the Mac. Turn it on in
-  the **Calls window** card (Settings > Notifications and calls on the phone, Settings > Phone on the
-  Mac) on both devices and choose each Mac in its Devices row on the phone (and each phone on the
-  Mac); the phone asks for Phone, Contacts and Call history then. Open it from the menu bar panel. Type digits or a name, then press Return to call; Option-Return starts a WhatsApp call through
+  the **Calls window** card under Settings > Phone on Android and allow the Mac there. The phone
+  asks for Phone, Contacts and Call history. Open the window from the Mac's menu bar panel. Type digits or a name, then press Return to call; Option-Return starts a WhatsApp call through
   the phone's WhatsApp and Shift-Option-Return a WhatsApp video call. Command-1 and Command-2 pick the
   SIM. The phone places every call, so the call audio stays on the phone or its earbuds.
 - **Phone links:** on the Mac, Settings > Phone > Calls > More options > **Phone links** > **Use Continoid** sends `tel:` links
@@ -238,7 +253,7 @@ detection is off by default.
    macOS 26 or later and the system model ready. If Apple Intelligence is unavailable, Continoid
    can use a downloaded Gemma model (253 MB). See [the edition notes](continoid-edition.md#codes-from-text-messages-draft-protocol) for the details.
 2. **On the phone (Android 15 and later):** Android hides code text from apps it does not trust. Open
-   **Settings > Notifications and calls > Codes from messages** and tap **Link this phone to the Mac**. The
+   **Settings > Phone > Codes from messages** and tap **Link this phone to the Mac**. The
    Mac advertises over Bluetooth for a minute, Android's own dialog finds it, and you tap **Allow**
    once. Turn on Bluetooth (and, if Android finds no Mac, Location) on the phone. The Mac asks for
    Bluetooth permission the first time.
@@ -256,8 +271,8 @@ seconds. Codes and message text are never written to logs or diagnostics.
 
 Read and answer your phone's text messages on the Mac. It is off until you turn it on.
 
-1. On the phone, open **Settings > Notifications and calls > Text messages**, turn it on and choose your
-   Mac in its Devices row. Allow SMS access
+1. On the phone, open **Settings > Phone > Text messages** and turn it on. With several paired Macs, choose which
+   may use it in the Devices row. Allow SMS access
    when asked; contacts access is optional (without it you see numbers instead of names).
 2. On the Mac, open **Settings > Phone > Text messages** and turn it on.
 
@@ -289,13 +304,13 @@ Then:
 
 ## Remote control
 
-The phone can act as a touchpad, keyboard and slides remote for a Mac. It is off on both sides
-until you turn it on, and only works between two Continoid edition apps.
+The phone can act as a touchpad, keyboard and slides remote for a Mac. The Mac grants access,
+and the feature works between Continoid edition apps.
 
 1. **Mac:** Settings > Control > **Remote control**: turn it on, and choose the phone in its Devices row. macOS asks for
    Accessibility access when it first becomes usable.
-2. **Phone:** Settings > Control > **Remote control**: turn it on. The Mac's device page then shows a **Remote
-   control** entry.
+2. **Phone:** the Mac's device page shows a **Remote control** entry after the Mac grants access.
+   Settings > Control > Remote control contains pointer and volume-key preferences.
 3. Start a session. While it runs, the Mac shows a pill at the top of the screen with **Stop**, and
    the menu-bar icon changes. Control-Option-Escape on the Mac also stops it.
 
@@ -304,13 +319,14 @@ clear in the same pane.
 
 ## Connect away from home
 
-Continoid can connect over a private network such as Tailscale. The hosted service and relay require
-a deployment configured by the person who builds the apps. See [deployment](connect-anywhere-deploy.md)
+Settings > Devices offers two ways to connect away from home. Tailscale uses your private network.
+The **Connect away from home (Continoid)** switch is off by default and requires a service deployment
+configured by the person who builds the apps. See [deployment](connect-anywhere-deploy.md)
 for setup. If a relay is configured, it forwards encrypted traffic and observes network addresses,
 timing and traffic size.
 
-Already use Tailscale? Continoid can use that private network too. Its setup helper
-opens the official Tailscale app and explains how to connect both devices; it
+Already use Tailscale? Continoid can use that private network too. The setup helper at
+Settings > Devices > Use Tailscale opens the official Tailscale app and explains how to connect both devices; it
 does not add another VPN engine or Tailscale login to Continoid. See
 [Connect Continoid through Tailscale](tailscale-setup.md) for setup, device discovery
 and pairing. This method is independent of the Continoid service switch above.

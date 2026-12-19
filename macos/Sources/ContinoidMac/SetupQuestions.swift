@@ -34,7 +34,7 @@ enum SetupSection: String, CaseIterable {
 enum SetupSetting: String, CaseIterable {
     // Devices
     case pairing, deviceFeatures, deviceAutoClipboard, batteryAlerts
-    /// Devices > Connect away from home (connect_draft1), on until chosen (Rahul, 2026-10-30).
+    /// Devices > Connect away from home (connect_draft1), off until chosen.
     case connectAway
     // Clipboard
     case featureClipboard, autoClipboard, clipboardFiles, clipboardEagerLimit, shortcutClipboard
@@ -54,8 +54,6 @@ enum SetupSetting: String, CaseIterable {
     case shortcutLink
     // Remote control
     case featureRemoteInput, remoteGrant, accessibility, remoteLog
-    // Phone screen (Remote control page)
-    case featureScreen
     // Privacy
     case showPreviews, loggingConnection, loggingDetail
     // Updates
@@ -73,7 +71,7 @@ enum SetupSetting: String, CaseIterable {
         switch self {
         case .featureClipboard, .autoClipboard, .clipboardFiles, .featureNotifications, .featureCalls, .ringForCalls,
              .featureFiles, .featureLinks, .openLinksRightAway, .featurePing, .featureFindDevice, .featureBattery, .showPreviews,
-             .loggingConnection, .updatesAutomatic, .smsKeepOnMac, .settingsSync, .connectAway:
+             .loggingConnection, .updatesAutomatic, .smsKeepOnMac, .settingsSync:
             "true"
 
         case .folderReceiveMode: "fixed"
@@ -169,8 +167,6 @@ enum SetupFeatures {
         SetupFeature(id: "remote", title: SettingsPane.remoteControl.title, detail: ContinoidFeature.remoteInput.subtitle,
                      on: [.on(.featureRemoteInput), .on(.remoteGrant)], off: [.off(.featureRemoteInput), .off(.remoteGrant)],
                      main: .featureRemoteInput, pane: .remoteControl),
-        SetupFeature(id: "screen", title: PhoneScreenSettings.switchTitle, detail: PhoneScreenSettings.switchDetail,
-                     on: [.on(.featureScreen)], off: [.off(.featureScreen)], main: .featureScreen, pane: .remoteControl),
         SetupFeature(id: "media", title: ContinoidFeature.media.title, detail: ContinoidFeature.media.subtitle,
                      on: [.on(.featureMedia)], off: [.off(.featureMedia)], main: .featureMedia, pane: .media),
         SetupFeature(id: "mac_actions", title: ContinoidFeature.macActions.title, detail: ContinoidFeature.macActions.subtitle,
@@ -185,7 +181,7 @@ enum SetupFeatures {
         SetupFeature(id: "battery", title: ContinoidFeature.battery.title, detail: ContinoidFeature.battery.subtitle,
                      on: [.on(.featureBattery)], off: [.off(.featureBattery)], main: .featureBattery, pane: .media),
         SetupFeature(id: "away", title: SettingsPane.away.title,
-                     detail: L10n.setup("setup.feature.away.service", fallback: "Connect over the internet when a Continoid service is configured. Same Wi-Fi and private networks work independently."),
+                     detail: L10n.setup("setup.feature.away.service", fallback: "Use a configured Continoid service away from home. Tailscale also works with this off."),
                      on: [.on(.connectAway)], off: [.off(.connectAway)], main: .connectAway, pane: .away),
     ]
 
@@ -263,9 +259,9 @@ enum SetupQuestions {
         ),
         SetupQuestion(
             id: "away", section: .devices, feature: "away",
-            title: L10n.setup("setup.q.away.title", fallback: "Reach your devices away from home?"),
-            context: L10n.setup("setup.q.away.context", fallback: "Devices connect directly when they can, or through a Continoid relay that only sees encrypted data. No account, and you can turn it off at any time."),
-            summary: L10n.setup("setup.q.away.summary", fallback: "Connect away from home"),
+            title: L10n.setup("setup.q.away.title", fallback: "Use Continoid’s away-from-home connection service?"),
+            context: L10n.setup("setup.q.away.context", fallback: "This optional service needs to be configured. It connects paired devices directly or through an encrypted relay. If you use Tailscale, you can leave this off."),
+            summary: L10n.setup("setup.q.away.summary", fallback: "Connect away from home (Continoid)"),
             answers: [
                 SetupAnswer(key: SetupAnswerKey.yes, label: L10n.setup("setup.a.yes", fallback: "Yes"), changes: [.on(.connectAway)]),
                 SetupAnswer(key: SetupAnswerKey.no, label: L10n.setup("setup.a.notNow", fallback: "Not now"), changes: [.off(.connectAway)]),
@@ -348,18 +344,6 @@ enum SetupQuestions {
                             changes: [.on(.featureMedia), .set(.mediaPlayer, "spotify")]),
             ],
             pane: .media, covers: [.featureMedia, .mediaPlayer]
-        ),
-        SetupQuestion(
-            id: "screen", section: .macControl, feature: "screen",
-            title: L10n.setup("setup.q.screen.title", fallback: "See your phone\u{2019}s screen on this Mac?"),
-            context: L10n.setup("setup.q.screen.context", fallback: "View only, in a window. Your phone shows a notification while it shares."),
-            summary: L10n.setup("setup.q.screen.summary", fallback: "Phone screen on this Mac"),
-            answers: [
-                SetupAnswer(key: SetupAnswerKey.yes, label: L10n.setup("setup.a.screen.yes", fallback: "Yes, when I ask for it"),
-                            changes: [.on(.featureScreen)]),
-                SetupAnswer(key: SetupAnswerKey.no, label: L10n.setup("setup.a.no", fallback: "No"), changes: [.off(.featureScreen)]),
-            ],
-            pane: .remoteControl, covers: [.featureScreen]
         ),
         SetupQuestion(
             id: "links", section: .quickActions, feature: "links",
@@ -499,9 +483,6 @@ enum SetupTyped {
         Rule(id: "mac_actions", answer: SetupAnswerKey.pick, stems: ["lock", "sleep", "volume", "блокир", "сон", "громк"]),
         Rule(id: "media", answer: SetupAnswerKey.pick, stems: ["music", "spotify", "song", "музык", "песн"]),
         Rule(id: "camera", answer: SetupAnswerKey.pick, stems: ["camera", "камер"]),
-        Rule(id: "screen", answer: SetupAnswerKey.pick, stems: ["mirror", "screen shar", "share screen", "share my screen", "share the screen",
-                                                               "see my screen", "phone screen", "phone's screen", "трансляц",
-                                                               "показ экран", "показать экран", "демонстрац", "экран телефона"]),
         Rule(id: "focus", answer: SetupAnswerKey.both, stems: ["dnd", "focus", "фокус"]),
         Rule(id: "links", answer: SetupAnswerKey.pick, stems: ["link", "url", "browser", "ссылк", "браузер"]),
         Rule(id: "find", answer: SetupAnswerKey.pick, stems: ["find my", "lost", "ring", "найти", "потерял"]),
@@ -610,10 +591,10 @@ enum SetupBundles {
                     detail: L10n.setup("setup.bundle.files", fallback: "Send files and photos both ways."),
                     answers: [("files", SetupAnswerKey.pick)]),
         SetupBundle(id: "remote", pane: .remoteControl,
-                    detail: L10n.setup("setup.bundle.remote", fallback: "Your phone as a touchpad and slide clicker, and its screen on this Mac."),
-                    answers: [("remote", SetupAnswerKey.pick), ("mac_actions", SetupAnswerKey.pick), ("screen", SetupAnswerKey.pick)]),
+                    detail: L10n.setup("setup.bundle.remote", fallback: "Your phone as a touchpad and slide clicker, and Mac actions."),
+                    answers: [("remote", SetupAnswerKey.pick), ("mac_actions", SetupAnswerKey.pick)]),
         SetupBundle(id: "away", pane: .away,
-                    detail: L10n.setup("setup.bundle.away.service", fallback: "Use the configured Continoid service when away from your local network."),
+                    detail: L10n.setup("setup.bundle.away.service", fallback: "Use a configured Continoid service away from home, or use Tailscale independently."),
                     answers: [("away", SetupAnswerKey.pick)]),
     ]
 
@@ -671,7 +652,6 @@ extension SetupFacts {
             .cameraCopyToClipboard: bool(model.cameraCopyToClipboard),
             .sendImageMode: sendImageMode,
             .featureRemoteInput: feature(.remoteInput),
-            .featureScreen: bool(model.phoneScreenEnabled),
             .remoteGrant: bool(model.trustedDevices.contains { model.remoteGrant(for: $0.id) }),
             .accessibility: bool(model.accessibilityTrusted),
             .featureMacActions: feature(.macActions),

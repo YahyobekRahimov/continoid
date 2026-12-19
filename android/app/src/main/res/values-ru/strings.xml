@@ -232,7 +232,9 @@
     <string name="settings_app_notifications_off">Рекомендуются для управления в фоне</string>
     <string name="auto_clipboard_title">Автоматический буфер обмена</string>
     <string name="auto_clipboard_detail">Скопируйте на одном устройстве, вставьте на другом.</string>
-    <string name="auto_clipboard_explain">С других устройств: всегда. С этого телефона: когда Continoid открыт или по нажатию «Отправить скопированное» в уведомлении.</string>
+    <string name="auto_clipboard_explain">С других устройств: всегда. С этого телефона: когда Continoid открыт. Для отправки в фоновом режиме используйте дополнительные кнопки в уведомлении или плитку быстрых настроек.</string>
+    <string name="clipboard_notification_title">Уведомление «Отправить скопированное»</string>
+    <string name="clipboard_notification_detail">Показывать кнопки буфера обмена в уведомлении о подключении</string>
     <string name="bg_clipboard_title">Буфер обмена в фоне (для продвинутых)</string>
     <string name="bg_clipboard_detail">Отправлять скопированное на этом телефоне, даже когда Continoid закрыт. Нужна разовая настройка с компьютера.</string>
     <string name="bg_clipboard_step1">На телефонах OnePlus, Oppo, Realme и Xiaomi: в параметрах разработчика включите «Отключить мониторинг разрешений», затем перезагрузите телефон.</string>
@@ -1031,8 +1033,8 @@
     <string name="camera_ask_title">%1$s просит снимок</string>
     <string name="camera_ask_text">Нажмите, чтобы открыть камеру</string>
     <!-- Connect anywhere (Связь вне дома) -->
-    <string name="settings_connect_away">Связь вне дома</string>
-    <string name="connect_away_detail">Доступ к вашим устройствам из любой сети, без VPN на телефоне</string>
+    <string name="settings_connect_away">Связь вне дома (Continoid)</string>
+    <string name="connect_away_detail">Требуется настроенный сервис Continoid. Tailscale работает и при выключенной функции.</string>
     <string name="connect_how">Устройства соединяются напрямую, когда это возможно, или через ретранслятор Continoid, который видит только зашифрованные данные. Ретрансляторы и сервис Continoid никогда не видят имена, файлы и сообщения. Учётная запись Continoid не нужна. Выключение останавливает маршруты через сервис Continoid. Подключения по одной сети Wi-Fi или Tailscale продолжат работать.</string>
     <string name="connect_status">Состояние</string>
     <string name="connect_status_online">Включено. Ваши устройства видят этот телефон из других сетей.</string>
@@ -1045,7 +1047,7 @@
     <string name="connect_status_connecting">Включено. Подключение к сервису Continoid…</string>
     <string name="connect_status_local">Включено, только для одной сети Wi-Fi и частных сетей. В этой сборке нет сервиса Continoid.</string>
     <string name="connect_status_unavailable">Недоступно в этой сборке</string>
-    <string name="connect_status_off">Выключено</string>
+    <string name="connect_status_off">Выключено. Tailscale продолжает работать.</string>
     <string name="connect_summary_off">Выключено</string>
     <string name="connect_summary_on">Включено, доступно из любой сети</string>
     <string name="connect_reset">Сбросить ключ связи вне дома</string>

@@ -86,7 +86,6 @@ final class PhoneScreenScreenshots: XCTestCase {
         model.state = .connected(deviceID: phoneID, peerName: "OnePlus 11")
         model.trustedDevices = [TrustedDeviceInfo(id: phoneID, name: "OnePlus 11")]
         model.globalFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, $0 != .remoteInput) })
-        model.phoneScreenEnabled = true
         model.accessibilityTrusted = false
         for scheme in [ColorScheme.light, .dark] {
             let view = BrandRoot(reduceMotion: false) {

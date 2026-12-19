@@ -58,11 +58,8 @@ enum class SetupSetting(val default: String) {
     ALLOW_BROWSE("true"),
     ALLOW_REPLACE("false"),
     PLACES(""),
-    FEATURE_REMOTE_INPUT("false"),
     REMOTE_POINTER_SPEED("3"),
     REMOTE_VOLUME_KEYS("false"),
-    FEATURE_MAC_ACTIONS("true"),
-    FEATURE_MEDIA("true"),
     FEATURE_CAMERA("true"),
     /** Share screen with Macs: off by default on every install, even those from before 0.10. */
     FEATURE_SCREEN("false"),
@@ -88,8 +85,8 @@ enum class SetupSetting(val default: String) {
     REDUCE_MOTION("false"),
     /** v0.10 settings sync: "Settings stay the same on your devices", on the summary (on by default). */
     SETTINGS_SYNC("true"),
-    /** Connect away from home (Connect anywhere). On until chosen (Rahul, 2026-10-30), so the summary lists it on. */
-    CONNECT_AWAY("true"),
+    /** Connect away from home (Connect anywhere). Off until chosen. */
+    CONNECT_AWAY("false"),
 }
 
 /** One setting set to a value by an answer or a switch. */
@@ -166,9 +163,6 @@ object SetupFeatures {
         SetupFeature("messages", R.string.feature_sms, R.string.feature_sms_detail, listOf(SetupSetting.FEATURE_SMS), "MESSAGES"),
         SetupFeature("calls", R.string.feature_calls, R.string.settings_calls_detail, listOf(SetupSetting.FEATURE_CALLS), "CALLS"),
         SetupFeature("files", R.string.feature_files, R.string.feature_files_detail, listOf(SetupSetting.FEATURE_FILES), "FILES"),
-        SetupFeature("remote", R.string.settings_remote_control, R.string.settings_remote_detail, listOf(SetupSetting.FEATURE_REMOTE_INPUT), "REMOTE_CONTROL"),
-        SetupFeature("media", R.string.feature_media, R.string.settings_media_detail, listOf(SetupSetting.FEATURE_MEDIA), "MEDIA"),
-        SetupFeature("mac_actions", R.string.feature_mac_actions, R.string.settings_mac_actions_detail, listOf(SetupSetting.FEATURE_MAC_ACTIONS), "MEDIA"),
         SetupFeature("camera", R.string.feature_camera, R.string.settings_camera_detail, listOf(SetupSetting.FEATURE_CAMERA), "MEDIA"),
         SetupFeature("screen", R.string.feature_screen, R.string.settings_screen_detail, listOf(SetupSetting.FEATURE_SCREEN), "MEDIA"),
         SetupFeature("links", R.string.feature_links, R.string.feature_links_detail, listOf(SetupSetting.FEATURE_LINKS), "MEDIA"),
@@ -317,15 +311,6 @@ object SetupQuestions {
             settingsPage = "FILES", covers = setOf(SetupSetting.ALLOW_BROWSE, SetupSetting.ALLOW_REPLACE),
         ),
         SetupQuestion(
-            id = "remote_volume_keys", section = SetupSection.MAC_CONTROL, feature = "remote",
-            title = R.string.setup_q_remote_volume_keys_title, context = R.string.setup_q_remote_volume_keys_context, summary = R.string.setup_q_remote_volume_keys_summary,
-            answers = listOf(
-                SetupAnswer(Answers.YES, R.string.setup_a_yes, changes = listOf(on(SetupSetting.REMOTE_VOLUME_KEYS))),
-                SetupAnswer(Answers.NO, R.string.setup_a_no, changes = listOf(off(SetupSetting.REMOTE_VOLUME_KEYS))),
-            ),
-            settingsPage = "REMOTE_CONTROL", covers = setOf(SetupSetting.REMOTE_VOLUME_KEYS),
-        ),
-        SetupQuestion(
             id = "screen", section = SetupSection.CAMERA_FOCUS, feature = "screen",
             title = R.string.setup_q_screen_title, context = R.string.setup_q_screen_context, summary = R.string.setup_q_screen_summary,
             answers = listOf(
@@ -392,6 +377,7 @@ object SetupQuestions {
         SetupSetting.FOLDER_CONFLICT to "FILES",
         SetupSetting.PLACES to "FILES",
         SetupSetting.REMOTE_POINTER_SPEED to "REMOTE_CONTROL",
+        SetupSetting.REMOTE_VOLUME_KEYS to "REMOTE_CONTROL",
         SetupSetting.SHOW_PREVIEWS to "PRIVACY",
         SetupSetting.LOGGING_CONNECTION to "PRIVACY",
         SetupSetting.LOGGING_DETAIL to "PRIVACY",
@@ -453,7 +439,7 @@ object SetupBundles {
         SetupBundle("messages", R.string.feature_sms, R.string.setup_bundle_messages, mapOf("messages" to Answers.PICK)),
         SetupBundle("calls", R.string.feature_calls, R.string.setup_bundle_calls, mapOf("calls" to Answers.PICK)),
         SetupBundle("files", R.string.feature_files, R.string.setup_bundle_files, mapOf("files" to Answers.PICK)),
-        SetupBundle("remote", R.string.settings_remote_control, R.string.setup_bundle_remote_screen, mapOf("remote" to Answers.PICK, "mac_actions" to Answers.PICK, "screen" to Answers.PICK)),
+        SetupBundle("remote", R.string.settings_remote_control, R.string.setup_bundle_remote_screen, mapOf("screen" to Answers.PICK)),
         SetupBundle("away", R.string.settings_connect_away, R.string.setup_bundle_away, mapOf("away" to Answers.PICK)),
     )
 

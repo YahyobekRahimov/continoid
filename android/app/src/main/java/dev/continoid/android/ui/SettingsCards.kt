@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.unit.dp
 import dev.continoid.android.ContinoidFeature
+import dev.continoid.android.needsDeviceGrant
 import dev.continoid.android.R
 import dev.continoid.android.ui.motion.LocalMotion
 import dev.continoid.android.ui.search.LocalSearchRoute
@@ -70,12 +71,11 @@ enum class SettingsGroup(@StringRes val titleRes: Int, val icon: () -> ImageVect
 enum class SettingsCard(val group: SettingsGroup) {
     THIS_PHONE(SettingsGroup.DEVICES),
     PAIRED(SettingsGroup.DEVICES),
+    PAIR(SettingsGroup.DEVICES),
+    TAILSCALE(SettingsGroup.DEVICES),
     AWAY(SettingsGroup.DEVICES),
-    FIND_PING(SettingsGroup.DEVICES),
-    BATTERY(SettingsGroup.DEVICES),
     CLIPBOARD(SettingsGroup.SHARING),
     FILES(SettingsGroup.SHARING),
-    MEDIA(SettingsGroup.SHARING),
     LINKS(SettingsGroup.SHARING),
     CAMERA(SettingsGroup.SHARING),
     NOTIFICATIONS(SettingsGroup.PHONE),
@@ -85,14 +85,16 @@ enum class SettingsCard(val group: SettingsGroup) {
     CALLS(SettingsGroup.PHONE),
     CALLS_WINDOW(SettingsGroup.PHONE),
     CALL_QUIET(SettingsGroup.PHONE),
+    BATTERY(SettingsGroup.PHONE),
+    FIND(SettingsGroup.PHONE),
+    PING(SettingsGroup.PHONE),
     REMOTE(SettingsGroup.CONTROL),
-    SEE_MAC_SCREEN(SettingsGroup.CONTROL),
     SHARE_SCREEN(SettingsGroup.CONTROL),
     PHONE_CONTROL(SettingsGroup.CONTROL),
-    MAC_ACTIONS(SettingsGroup.CONTROL),
     ACTIVITY(SettingsGroup.PRIVACY),
     PERMISSIONS(SettingsGroup.PRIVACY),
     LOGGING(SettingsGroup.PRIVACY),
+    RESET(SettingsGroup.PRIVACY),
     UPDATES(SettingsGroup.APP),
     GENERAL(SettingsGroup.APP),
     SYNC(SettingsGroup.APP),
@@ -109,12 +111,14 @@ val SettingsCard.titleRes: Int?
     get() = when (this) {
         SettingsCard.THIS_PHONE -> R.string.settings_this_phone
         SettingsCard.PAIRED -> R.string.devices_paired
+        SettingsCard.PAIR -> R.string.devices_pair_new
+        SettingsCard.TAILSCALE -> R.string.tailscale_title
         SettingsCard.AWAY -> R.string.settings_connect_away
-        SettingsCard.FIND_PING -> R.string.feature_find
+        SettingsCard.FIND -> R.string.feature_find
+        SettingsCard.PING -> R.string.feature_ping
         SettingsCard.BATTERY -> R.string.feature_battery
         SettingsCard.CLIPBOARD -> R.string.feature_clipboard
         SettingsCard.FILES -> R.string.feature_files
-        SettingsCard.MEDIA -> R.string.feature_media
         SettingsCard.LINKS -> R.string.feature_links
         SettingsCard.CAMERA -> R.string.feature_camera
         SettingsCard.NOTIFICATIONS -> R.string.settings_forwarding_title
@@ -125,12 +129,11 @@ val SettingsCard.titleRes: Int?
         SettingsCard.CALLS_WINDOW -> R.string.dialer_title
         SettingsCard.CALL_QUIET -> R.string.call_quiet_title
         SettingsCard.REMOTE -> R.string.feature_remote_input
-        SettingsCard.SEE_MAC_SCREEN -> R.string.feature_screen_control
         SettingsCard.SHARE_SCREEN -> R.string.feature_screen
         SettingsCard.PHONE_CONTROL -> R.string.control_settings_title
-        SettingsCard.MAC_ACTIONS -> R.string.feature_mac_actions
         SettingsCard.ACTIVITY -> R.string.settings_activity
-        SettingsCard.PERMISSIONS -> R.string.settings_permissions_reset
+        SettingsCard.PERMISSIONS -> R.string.perm_page_title
+        SettingsCard.RESET -> R.string.reset_title
         SettingsCard.LOGGING -> R.string.settings_logging
         SettingsCard.UPDATES -> R.string.settings_updates
         SettingsCard.GENERAL -> R.string.settings_general
@@ -146,7 +149,18 @@ fun cardTitle(context: android.content.Context, card: SettingsCard): String? = c
  * row had, so the registry's "device.<id>.<n>" entries keep pointing at it). [more] is true for a chip row inside
  * More options. Order and titles match SettingsSearchRegistry.devicePermissionRows.
  */
-data class DeviceChoice(@StringRes val titleRes: Int, val features: List<ContinoidFeature>, val card: SettingsCard, val more: Boolean = false)
+data class DeviceChoice(@StringRes val titleRes: Int, val features: List<ContinoidFeature>, val card: SettingsCard, val more: Boolean = false) {
+    /** A single paired Mac only needs a separate control when the feature requires an explicit grant. */
+    fun showsFor(deviceCount: Int): Boolean =
+        deviceCount > 1 || (deviceCount == 1 && features.any { it.needsDeviceGrant })
+
+    /** The shared setting a device-page link opens when there is no device selector. */
+    val sharedAnchorRes: Int get() = when (card) {
+        SettingsCard.NOTIFICATIONS -> R.string.settings_forwarding_title
+        SettingsCard.SYNC -> R.string.settings_sync_title
+        else -> titleRes
+    }
+}
 
 val DeviceChoices: List<DeviceChoice> = listOf(
     DeviceChoice(R.string.feature_clipboard, listOf(ContinoidFeature.CLIPBOARD), SettingsCard.CLIPBOARD),
@@ -155,15 +169,12 @@ val DeviceChoices: List<DeviceChoice> = listOf(
     DeviceChoice(R.string.feature_notifications, listOf(ContinoidFeature.NOTIFICATIONS), SettingsCard.NOTIFICATIONS),
     DeviceChoice(R.string.feature_sms, listOf(ContinoidFeature.SMS), SettingsCard.MESSAGES),
     DeviceChoice(R.string.feature_calls, listOf(ContinoidFeature.CALLS), SettingsCard.CALLS),
-    DeviceChoice(R.string.feature_media, listOf(ContinoidFeature.MEDIA), SettingsCard.MEDIA),
-    DeviceChoice(R.string.feature_remote_input, listOf(ContinoidFeature.REMOTE_INPUT), SettingsCard.REMOTE),
-    DeviceChoice(R.string.feature_screen_control, listOf(ContinoidFeature.SCREEN_CONTROL), SettingsCard.SEE_MAC_SCREEN),
-    DeviceChoice(R.string.feature_mac_actions, listOf(ContinoidFeature.MAC_ACTIONS), SettingsCard.MAC_ACTIONS),
     DeviceChoice(R.string.feature_camera, listOf(ContinoidFeature.CAMERA), SettingsCard.CAMERA),
     DeviceChoice(R.string.call_quiet_title, listOf(ContinoidFeature.CALL_QUIET), SettingsCard.CALL_QUIET),
     DeviceChoice(R.string.dialer_title, listOf(ContinoidFeature.DIALER), SettingsCard.CALLS_WINDOW),
     DeviceChoice(R.string.feature_screen, listOf(ContinoidFeature.SCREEN), SettingsCard.SHARE_SCREEN),
-    DeviceChoice(R.string.feature_find_ping, listOf(ContinoidFeature.FIND_DEVICE, ContinoidFeature.PING), SettingsCard.FIND_PING),
+    DeviceChoice(R.string.feature_find, listOf(ContinoidFeature.FIND_DEVICE), SettingsCard.FIND),
+    DeviceChoice(R.string.feature_ping, listOf(ContinoidFeature.PING), SettingsCard.PING),
     DeviceChoice(R.string.feature_links, listOf(ContinoidFeature.LINKS), SettingsCard.LINKS),
     DeviceChoice(R.string.feature_battery, listOf(ContinoidFeature.BATTERY), SettingsCard.BATTERY),
     DeviceChoice(R.string.phone_quiet_title, listOf(ContinoidFeature.PHONE_QUIET), SettingsCard.FOCUS),
@@ -218,10 +229,12 @@ fun featureChips(state: SettingsState, features: List<ContinoidFeature>, set: (S
     val globallyOff = features.all { state.globalFeatures[it] == false }
     return state.devices.map { device ->
         val remotelyOff = features.all { it in device.remoteOff }
+        val requiresGrant = features.any { it.needsDeviceGrant }
+        val editable = !globallyOff && (requiresGrant || !remotelyOff)
         DeviceChip(
             device.id, device.name,
-            checked = features.any { device.on[it] == true } && !globallyOff && !remotelyOff,
-            enabled = !globallyOff && !remotelyOff,
+            checked = features.any { device.on[it] == true } && editable,
+            enabled = editable,
         ) { set(device.id, features, it) }
     }
 }
@@ -270,6 +283,7 @@ fun FeatureCard(
     card: SettingsCard,
     header: CardHeader?,
     modifier: Modifier = Modifier,
+    hasDetails: Boolean = true,
     rows: GroupScope.() -> Unit = {},
     more: (GroupScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -282,15 +296,17 @@ fun FeatureCard(
         it.routeKey == route && (it.expand == card.key || it.scope == card.key)
     } == true
     if (searchOpens && !expanded) SideEffect { expanded = true }
-    val shown = LocalCardsExpanded.current ?: (expanded || searchOpens)
+    val shown = hasDetails && (LocalCardsExpanded.current ?: (expanded || searchOpens))
     val title = header?.title ?: stringResource(requireNotNull(card.titleRes))
     Column(modifier) {
         RowGroup {
             row { shape ->
-                CardDisclosureRow(shape, title, header, shown) {
-                    if (shown && searchOpens) host.pending?.let { host.finish(it.token) }
-                    expanded = !shown
-                }
+                CardDisclosureRow(shape, title, header, shown, onToggle = if (hasDetails) {
+                    {
+                        if (shown && searchOpens) host.pending?.let { host.finish(it.token) }
+                        expanded = !shown
+                    }
+                } else null)
             }
         }
         if (shown) {
@@ -309,7 +325,7 @@ private fun CardDisclosureRow(
     title: String,
     header: CardHeader?,
     expanded: Boolean,
-    onToggle: () -> Unit,
+    onToggle: (() -> Unit)?,
 ) {
     val colors = ContinoidTheme.colors
     val switch = header?.switch
@@ -320,7 +336,7 @@ private fun CardDisclosureRow(
         label = "settingsDisclosure",
     )
     val state = stringResource(if (expanded) R.string.settings_expanded else R.string.settings_collapsed)
-    val detail = header?.detail?.takeIf { expanded || switch == null } ?: switch?.let {
+    val detail = header?.detail?.takeIf { expanded || onToggle == null || switch == null } ?: switch?.let {
         stringResource(if (it.checked) R.string.settings_summary_on else R.string.settings_summary_off)
     }
     ListRow(
@@ -329,19 +345,21 @@ private fun CardDisclosureRow(
         detail = detail,
         icon = null,
         tint = Tint.NEUTRAL,
-        modifier = Modifier.semantics { stateDescription = state },
+        modifier = if (onToggle != null) Modifier.semantics { stateDescription = state } else Modifier,
         onClick = onToggle,
-        role = Role.Button,
+        role = Role.Button.takeIf { onToggle != null },
         synced = switch?.synced == true,
         searchable = switch != null,
         containerColor = colors.surface2,
-        leading = {
-            Icon(
-                ContinoidIcons.ChevronRight, null,
-                tint = if (expanded) colors.primary else colors.onSurfaceVariant,
-                modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation },
-            )
-        },
+        leading = if (onToggle != null) {
+            {
+                Icon(
+                    ContinoidIcons.ChevronRight, null,
+                    tint = if (expanded) colors.primary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation },
+                )
+            }
+        } else null,
     ) {
         if (switch != null) {
             ContinoidSwitch(

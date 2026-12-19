@@ -40,7 +40,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .about: L10n.text("settings.about", fallback: "About")
         case .permissions: L10n.setup("permissions.title", fallback: "Permissions")
         case .reset: L10n.setup("reset.title", fallback: "Reset Continoid on this device")
-        case .away: L10n.text("settings.away", fallback: "Connect away from home")
+        case .away: L10n.text("settings.away", fallback: "Connect away from home (Continoid)")
         case .developer: L10n.text("settings.developer", fallback: "Developer and experimental")
         }
     }
@@ -185,8 +185,6 @@ struct SettingsModel {
     var focusSync = FocusSyncSettings()
     /// Files > Copy photos from the phone camera to the clipboard.
     var cameraCopyToClipboard = false
-    /// Remote control > Show phone screens (screen_draft1). Off by default.
-    var phoneScreenEnabled = false
     /// Remote control > This Mac's screen (screen_control_draft1): what each device gets now, Off when missing.
     var screenGrants: [String: MacScreenGrantMode] = [:]
     /// Each device's own choice; a missing device is on Default (it follows Unattended access).
@@ -197,7 +195,7 @@ struct SettingsModel {
     var screenDisplayID: UInt32?
     var screenRecordingAllowed = false
     var screenSession: MacScreenShare.Session?
-    /// Connected phones that show screen_control_draft1 (See Mac screens is on there).
+    /// Connected phones that advertise screen_control_draft1.
     var phoneScreenControl: [String: Bool] = [:]
     /// Settings > Text messages (draft sms_draft1).
     var smsEnabled = false
@@ -235,6 +233,7 @@ struct SettingsModel {
     var showsDeviceChoices: Bool { trustedDevices.count > 1 }
 
     func isEnabled(_ feature: ContinoidFeature, for deviceID: String) -> Bool {
+        if feature == .dialer { return true }
         if feature.needsDeviceGrant { return globalFeatures[feature] == true && deviceFeatures[deviceID]?[feature] == true }
         return globalFeatures[feature] != false && deviceFeatures[deviceID]?[feature] != false
     }
@@ -365,7 +364,6 @@ struct SettingsActions {
     var setBatteryAlerts: (String, BatteryAlertThresholds) -> Void = { _, _ in }
     var setFocusSync: ((inout FocusSyncSettings) -> Void) -> Void = { _ in }
     var setCameraCopyToClipboard: (Bool) -> Void = { _ in }
-    var setPhoneScreen: (Bool) -> Void = { _ in }
     /// Remote control > This Mac's screen: a device's choice, nil for Default; and Unattended access.
     var setScreenGrant: (String, MacScreenGrantMode?) -> Void = { _, _ in }
     var setScreenUnattended: (Bool) -> Void = { _ in }
@@ -1291,7 +1289,7 @@ struct DeviceCard: View {
     }
 }
 
-/// Look for devices again, the devices nearby that can pair, and pairing by a tailnet name or address.
+/// Device discovery, manual pairing and the Android installer.
 struct PairNewCard: View {
     let model: SettingsModel
     let actions: SettingsActions
@@ -1299,33 +1297,41 @@ struct PairNewCard: View {
 
     var body: some View {
         let nearby = model.rings.filter { !$0.trusted }
+        let discoveryStatus = model.rediscoverStatus ?? (nearby.isEmpty
+            ? L10n.text("devices.pair.searching", fallback: "Searching on Wi-Fi and Tailscale…")
+            : L10n.text("devices.pair.networks", fallback: "On Wi-Fi and Tailscale"))
         FeatureCard(card: .pair, headerAnchor: SettingsCardID.pair.title,
                     info: L10n.text("devices.pair.detail", fallback: "Open Continoid on both devices, on the same Wi-Fi or Tailscale network. Confirm only if the codes match.")) {
             SettingsRow(
-                title: L10n.text("panel.lookAgain", fallback: "Look for devices again"),
-                subtitle: model.rediscoverStatus,
+                title: L10n.text("devices.pair.discovery", fallback: "Find devices"),
+                subtitle: discoveryStatus,
                 info: L10n.text("devices.lookAgain.detail", fallback: "Announces this Mac again and retries every paired device now")
             ) {
-                Button(L10n.text("devices.lookAgain.action", fallback: "Look again")) { actions.lookForDevices() }
+                Button(L10n.text("devices.lookAgain.action", fallback: "Refresh")) { actions.lookForDevices() }
                     .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
                     .disabled(model.rediscovering)
             }
-            Group {
-                if nearby.isEmpty {
-                    SettingsRow(title: L10n.text("devices.pair.searching", fallback: "Looking for Continoid devices on Wi-Fi and Tailscale\u{2026}")) { EmptyView() }
+            ForEach(nearby) { ring in
+                SettingsRow(title: ring.name, subtitle: ringStatusText(ring)) {
+                    Button(L10n.text("action.pair", fallback: "Pair")) { actions.pair(ring) }
+                        .accessibilityLabel(String(format: L10n.text("devices.pair.named", fallback: "Pair with %@"), ring.name))
+                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
+                        .disabled(!ring.canConnect)
                 }
-                ForEach(nearby) { ring in
-                    SettingsRow(title: ring.name, subtitle: ringStatusText(ring)) {
-                        Button(L10n.text("action.pair", fallback: "Pair")) { actions.pair(ring) }
-                            .accessibilityLabel(String(format: L10n.text("devices.pair.named", fallback: "Pair with %@"), ring.name))
-                            .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                            .disabled(!ring.canConnect)
-                    }
+                .settingsSearchSkip()
+            }
+            SettingsCard(title: L10n.text("devices.pair.manual", fallback: "Pair manually")) {
+                if showsAddress { PairAddressRow(actions: actions, divider: false) }
+                SettingsRow(title: L10n.text("localPair.title", fallback: "Pair with a QR code"),
+                            subtitle: L10n.text("localPair.android.detail", fallback: "For Android phones with Continoid installed."),
+                            divider: showsAddress) {
+                    Button(L10n.text("localPair.short", fallback: "Show pairing QR"), action: actions.showLocalPairing)
+                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
                 }
             }
-            .settingsSearchSkip()
-            AndroidDownloadRow(pair: actions.showLocalPairing)
-            if showsAddress { PairAddressRow(actions: actions) }
+            SettingsCard(title: L10n.text("devices.pair.android", fallback: "Android app")) {
+                AndroidDownloadRow()
+            }
         }
     }
 }
@@ -1334,13 +1340,14 @@ struct PairNewCard: View {
 /// taps Allow pairing, or runs continoid pair --allow; both then show the same code).
 struct PairAddressRow: View {
     let actions: SettingsActions
+    var divider = true
     @State private var address = ""
     @Environment(\.snapshotRendering) private var snapshot
     @Environment(\.brand) private var c
 
     var body: some View {
-        SettingsRow(title: L10n.text("devices.pair.address", fallback: "Pair by tailnet name or address"),
-                    info: L10n.text("devices.pair.address.detail", fallback: "For a device on your tailnet. Tap Allow pairing there first."), divider: true) {
+        SettingsRow(title: L10n.text("devices.pair.address", fallback: "Tailscale name or IP address"),
+                    subtitle: L10n.text("devices.pair.address.detail", fallback: "Allow pairing on the other device first."), divider: divider) {
             if snapshot {
                 // ImageRenderer cannot draw an AppKit text field: screenshots show its placeholder instead.
                 Text(L10n.text("devices.pair.address.placeholder", fallback: "work or 100.64.0.10"))
@@ -1354,7 +1361,7 @@ struct PairAddressRow: View {
                 TextField(L10n.text("devices.pair.address.placeholder", fallback: "work or 100.64.0.10"), text: $address)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 170)
-                    .accessibilityLabel(L10n.text("devices.pair.address", fallback: "Pair by tailnet name or address"))
+                    .accessibilityLabel(L10n.text("devices.pair.address", fallback: "Tailscale name or IP address"))
                     .onSubmit { submit() }
             }
             Button(L10n.text("action.pair", fallback: "Pair")) { submit() }
@@ -1851,7 +1858,6 @@ struct LiveSettingsView: View {
     @ObservedObject var updateAll = UpdateAllCoordinator.shared
     @ObservedObject var autoUpdate = AutoUpdateCoordinator.shared
     @ObservedObject var handoff = HandoffTakeover.shared
-    @ObservedObject var phoneScreen: PhoneScreen
     @ObservedObject var macScreen: MacScreenShare
     @ObservedObject var connect: ConnectAnywhere
     @ObservedObject var agentsMirror: AgentsMirror
@@ -1882,7 +1888,6 @@ struct LiveSettingsView: View {
         batteryAlerts = pairing.batteryAlerts
         focusSync = pairing.focusSync
         camera = pairing.camera
-        phoneScreen = pairing.phoneScreen
         macScreen = pairing.macScreen
         settingsSync = pairing.settingsSync
         connect = pairing.connect
@@ -2056,7 +2061,6 @@ struct LiveSettingsView: View {
         }, uniquingKeysWith: { $1 })
         model.focusSync = focusSync.settings
         model.cameraCopyToClipboard = camera.copyToClipboard
-        model.phoneScreenEnabled = phoneScreen.enabled
         _ = macScreen.grantsVersion
         model.screenGrants = Dictionary(uniqueKeysWithValues: pairing.trustedDevices.map { ($0.id, macScreen.grantMode(for: $0.id)) })
         model.screenGrantChoices = Dictionary(uniqueKeysWithValues: pairing.trustedDevices.compactMap { device in
@@ -2143,7 +2147,6 @@ struct LiveSettingsView: View {
         actions.setOpenLinksRightAway = { settings.setOpenLinksRightAway($0) }
         actions.setBatteryAlerts = { id, thresholds in batteryAlerts.setThresholds(thresholds, for: id) }
         actions.setCameraCopyToClipboard = { camera.setCopyToClipboard($0) }
-        actions.setPhoneScreen = { phoneScreen.setEnabled($0) }
         actions.setScreenGrant = { id, mode in _ = macScreen.setGrant(mode, for: id) }
         actions.setScreenUnattended = { _ = macScreen.setUnattended($0) }
         actions.setScreenDisplay = { macScreen.setSelectedDisplay($0) }

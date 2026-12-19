@@ -188,8 +188,13 @@ data class SetupState(
         fun decode(text: String?): SetupState? = runCatching {
             val json = JSONObject(text ?: return null)
             val outcomesJson = json.getJSONObject("outcomes")
+            // The retired remote-input question no longer has a page. Preserve the earlier setup steps.
+            val retiredQuestion = "question:remote_volume_keys"
+            val trail = strings(json.optJSONArray("trail")).filterNot { it == retiredQuestion }.map { screen(it) ?: return null }
+            val savedScreen = json.getString("screen")
             SetupState(
-                screen = screen(json.getString("screen")) ?: return null,
+                screen = if (savedScreen == retiredQuestion) trail.lastOrNull() ?: SetupScreen.Intro
+                    else screen(savedScreen) ?: return null,
                 path = json.optString("path").takeIf { it.isNotEmpty() }?.let(SetupPath::valueOf),
                 entry = screen(json.getString("entry")) ?: SetupScreen.Welcome,
                 outcomes = outcomesJson.keys().asSequence().associate { QuickStep.valueOf(it) to StepOutcome.valueOf(outcomesJson.getString(it)) },
@@ -197,7 +202,7 @@ data class SetupState(
                 answers = LinkedHashMap(pairs(json.optJSONArray("answers")).toMap()),
                 typed = strings(json.optJSONArray("typed")).toSet(),
                 switches = pairs(json.optJSONArray("switches")).associate { it.first to it.second.toBoolean() },
-                trail = strings(json.optJSONArray("trail")).map { screen(it) ?: return null },
+                trail = trail,
                 asked = strings(json.optJSONArray("asked")).mapTo(LinkedHashSet(), PermissionKind::valueOf),
                 refused = strings(json.optJSONArray("refused")).mapTo(LinkedHashSet(), PermissionKind::valueOf),
                 summaryOff = strings(json.optJSONArray("summaryOff")).toSet(),

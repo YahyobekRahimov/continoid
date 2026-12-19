@@ -194,10 +194,10 @@ class RemoteInputProtocolTest {
 
     // Feature negotiation
 
-    @Test fun remoteInputIsADraftFeatureOffByDefaultAndForOlderPeers() {
+    @Test fun remoteInputIsADraftFeatureAdvertisedByDefaultAndOffForOlderPeers() {
         assertEquals("remote_input_draft1", ContinoidFeature.REMOTE_INPUT.key)
         assertFalse(featureEnabledByLegacyPeer(ContinoidFeature.REMOTE_INPUT))
-        assertFalse(featureOnByDefault(ContinoidFeature.REMOTE_INPUT))
+        assertTrue(featureOnByDefault(ContinoidFeature.REMOTE_INPUT))
         assertTrue(featureOnByDefault(ContinoidFeature.CLIPBOARD))
     }
 }

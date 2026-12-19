@@ -76,22 +76,18 @@
 "calls.sim.key" = "Press %d";
 "calls.sim.question" = "Call from which SIM?";
 "calls.state.loading" = "Connecting to %@…";
-"calls.state.macOff" = "Call through %@ from this Mac";
-"calls.state.macOff.detail" = "Your phone places each call. Call audio stays on the phone or its earbuds.";
 "calls.state.noPhone" = "Connect your phone to call from this Mac";
 "calls.state.phoneOff" = "Allow this Mac on %@";
-"calls.state.phoneOff.detail" = "In Continoid on the phone: Settings > Calls > Calls window, then turn on this Mac.";
-"calls.state.settings" = "Calls Settings";
+"calls.state.phoneOff.detail" = "On the phone, open Continoid Settings > Phone > Calls window, then allow this Mac.";
 "calls.state.tooOld" = "Update Continoid on %@";
 "calls.state.tooOld.detail" = "The Calls window needs the newest Continoid on both devices.";
-"calls.state.turnOn" = "Turn On for %@";
 "calls.time.now" = "Just now";
 "calls.time.yesterday" = "Yesterday";
 "calls.whatsApp.video" = "WhatsApp video call (Shift-Option-Return)";
 "calls.whatsApp.voice" = "WhatsApp call (Option-Return)";
 "calls.window" = "Calls";
 "calls.window.detail" = "A keypad, your phone’s contacts and recent calls. Calls go through the phone.";
-"calls.window.footnote" = "Your phone places each call, so call audio stays on the phone or its earbuds. Android doesn’t let apps send it to a Mac. Each phone also needs this Mac allowed in Continoid there.";
+"calls.window.footnote" = "Your phone places each call, so call audio stays on the phone or its earbuds. Android doesn’t let apps send it to a Mac. Allow this Mac in Continoid on the phone.";
 "calls.window.macContacts" = "Include contacts from this Mac";
 "calls.window.macContacts.detail" = "Search Contacts.app here. Names and numbers stay on this Mac.";
 "calls.window.open" = "Open the Calls window";
@@ -116,7 +112,8 @@
 "connect.debug.relayOnly" = "Relay only";
 "connect.debug.relayOnly.detail" = "Blocks every other route, to test the relay";
 "connect.debug.url" = "Service address";
-"connect.detail" = "Reach your paired devices from any network. They connect directly when they can, or through a Continoid relay that only sees encrypted data. No account needed.";
+"connect.service.detail" = "Requires a configured Continoid service. Tailscale works with this off.";
+"connect.detail" = "Use a configured Continoid service to reach paired devices over the internet, directly or through an encrypted relay. No account needed.";
 "connect.open" = "Open";
 "connect.privacy" = "Relays and the Continoid service never see names, files or messages. Turning this off stops Continoid’s internet connection service. Same Wi-Fi and independently connected Tailscale devices can still connect.";
 "connect.relay.bom" = "Mumbai";
@@ -134,7 +131,7 @@
 "connect.status" = "Status";
 "connect.status.connecting" = "On. Reaching the Continoid service…";
 "connect.status.noService" = "On, for the same Wi-Fi and private networks only. This build has no Continoid service.";
-"connect.status.off" = "Off";
+"connect.status.off" = "Off. Tailscale still works.";
 "connect.status.online" = "On. Your devices can reach this Mac from other networks.";
 "connect.status.starting" = "Starting…";
 "connect.status.unavailable" = "Not available in this build";
@@ -144,12 +141,16 @@
 "devices.none.detail" = "Pair a device below. Both screens show a code; confirm it only if they match.";
 "devices.pair" = "Pair a new device";
 "devices.pair.detail" = "Open Continoid on both devices, on the same Wi-Fi or Tailscale network. Confirm only if the codes match.";
-"devices.pair.address" = "Pair by tailnet name or address";
-"devices.pair.address.detail" = "For a device on your tailnet. Tap Allow pairing there first.";
+"devices.pair.discovery" = "Find devices";
+"devices.pair.networks" = "On Wi-Fi and Tailscale";
+"devices.pair.manual" = "Pair manually";
+"devices.pair.android" = "Android app";
+"devices.pair.address" = "Tailscale name or IP address";
+"devices.pair.address.detail" = "Allow pairing on the other device first.";
 "devices.pair.address.placeholder" = "work or 100.64.0.10";
 "devices.trustAsMine" = "Trust as my device";
 "devices.restricted.detail" = "Paired over your tailnet or a server: nothing is shared with it until you trust it.";
-"devices.pair.searching" = "Looking for Continoid devices on Wi-Fi and Tailscale…";
+"devices.pair.searching" = "Searching on Wi-Fi and Tailscale…";
 "devices.permissions.intro" = "What this Mac shares with %@.";
 "drop.detail" = "This window stays open while you switch to Finder.";
 "drop.hint" = "Drop files or folders to send them to the connected Android device one after another";
@@ -345,12 +346,12 @@
 "remote.count.scroll" = "Scrolls: %d";
 "remote.count.text" = "Texts: %d";
 "remote.devices" = "Phones allowed to control this Mac";
-"remote.footnote" = "Each phone needs its own permission, in Devices, and Remote control turned on in Continoid on the phone. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.";
+"remote.footnote" = "Allow each phone that may control this Mac. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.";
 "remote.grant" = "Allow remote control";
 "remote.grant.globalOff" = "Remote control is off on this Mac. Turn it on in Remote control.";
 "remote.grant.off" = "Off until you allow it";
 "remote.grant.on" = "Can use this Mac’s pointer, keyboard and slides";
-"remote.grant.phoneOff" = "Turn on Remote control in Continoid on %@";
+"remote.grant.phoneOff" = "Remote control is unavailable on %@. Update Continoid there.";
 "remote.log" = "Session log";
 "remote.log.clear" = "Clear log";
 "remote.log.clear.body" = "This removes the record of past remote control sessions from this Mac.";
@@ -414,7 +415,7 @@
 "settings.autoClipboard.detail" = "Copy on one device, paste on the other.";
 "settings.autoClipboard.note" = "Works while both devices are connected and Clipboard is on for both. Passwords and other concealed clips are never sent.";
 "settings.autoClipboard.offEverywhere" = "Off for every device, in Clipboard";
-"settings.away" = "Connect away from home";
+"settings.away" = "Connect away from home (Continoid)";
 "settings.calls" = "Calls";
 "settings.clipboard" = "Clipboard";
 "settings.clipboardEager" = "Send right away up to";
@@ -666,7 +667,7 @@
 "panel.addDevice" = "Add a new device";
 "panel.addDevice.hide" = "Hide add device options";
 "devices.lookAgain.detail" = "Announces this Mac again and retries every paired device now";
-"devices.lookAgain.action" = "Look again";
+"devices.lookAgain.action" = "Refresh";
 "rediscover.looking" = "Looking for devices…";
 "rediscover.found" = "Found %@";
 "rediscover.missing" = "Still can’t reach %@";
@@ -1212,7 +1213,7 @@
 "actions.grant" = "Allow Mac actions";
 "actions.grant.globalOff" = "Mac actions is off on this Mac. Turn it on in Media and actions.";
 "actions.grant.on" = "Can use the actions, apps and Shortcuts you listed";
-"actions.grant.phoneOff" = "Turn on Mac actions in Continoid on %@";
+"actions.grant.phoneOff" = "Mac actions are unavailable on %@. Update Continoid there.";
 "actions.lock" = "Lock screen";
 "actions.lock.accessibility" = "Lock screen presses the macOS Lock Screen shortcut, which needs Accessibility. Turn on Continoid in Privacy & Security > Accessibility.";
 "actions.lock.detail" = "Locks this Mac like Control-Command-Q";
@@ -1463,10 +1464,6 @@
 /* Phone screen to Mac */
 "panel.phoneScreen" = "Show Phone Screen";
 "quick.file.screen" = "Show Screen of %@";
-"screen.settings.card" = "Phone screen";
-"screen.settings.switch" = "Show phone screens";
-"screen.settings.switch.detail" = "See your phone’s screen in a window on this Mac.";
-"screen.settings.note" = "In the menu bar panel, choose File > Show Screen, or start sharing on the phone. If the phone allows this Mac, Control in the window taps, scrolls and types on it. The phone shows a notification with Stop while it shares; nothing is recorded or saved on this Mac.";
 "screen.status.notConnected" = "%@ is not connected";
 "screen.status.asked" = "Asking %@ to share its screen";
 "screen.status.expired" = "No answer from %@";
@@ -1857,7 +1854,8 @@
 "tailscale.status.running" = "Tailscale is connected";
 "tailscale.status.unavailable" = "Couldn’t check Tailscale";
 "tailscale.detail.checking" = "Checking the official Tailscale app on this Mac.";
-"tailscale.detail.notInstalled" = "Optional: install the official Tailscale app on both devices and sign in to the same Tailscale network. Continoid also works over Wi-Fi and Connect away from home.";
+"tailscale.away.detail" = "Connect away from home using Tailscale. The Continoid service switch can stay off.";
+"tailscale.detail.notInstalled" = "Install the official Tailscale app on both devices and sign in to the same Tailscale network.";
 "tailscale.detail.needsLogin" = "Open Tailscale and sign in. Use the same Tailscale network on your other device, then return here.";
 "tailscale.detail.stopped" = "Open Tailscale and connect. Keep it connected on both devices, then return here.";
 "tailscale.detail.needsApproval" = "Your Tailscale administrator needs to approve this Mac before it can connect.";
@@ -1960,7 +1958,7 @@
 "display.grant.defaultValue" = "Default (%@)";
 "display.unattended.title" = "Unattended access";
 "display.unattended.detail" = "Paired devices set to Default can see this Mac without asking. Servers and agents never can.";
-"display.grant.phoneOff" = "Turn on See Mac screens in Continoid on %@";
+"display.grant.phoneOff" = "Screen viewing is unavailable on %@. Update Continoid there.";
 "display.grant.recordingOff" = "Needs Screen Recording access";
 "display.log.phone" = "Stopped on the phone";
 "display.log.disabled" = "Ended: permission turned off";
@@ -2117,7 +2115,10 @@
 "status.callControl.notFound" = "That call control is no longer available";
 "status.callControl.unavailable" = "That call control isn’t available right now";
 "status.callControl.permission" = "Allow call controls on %@";
+"status.callControl.speakerPermission" = "Enable Continoid dialer controls in Accessibility on %@";
+"status.callControl.speakerUnavailable" = "Unlock %@ and open the call screen to try Speaker again";
 "status.callControl.failed" = "Could not update call control";
+"status.callControl.noAnswer" = "Android did not confirm the call control";
 
 /* Phone quiet controls (DND and ringer silence). */
 "quick.dnd" = "DND";
@@ -2372,7 +2373,7 @@
 "androidDownload.useWeb" = "Use web download instead";
 "androidDownload.webFallback" = "The local download is unavailable. This link uses the web.";
 "androidDownload.retryLocal" = "Try a new local download link";
-"localPair.android.detail" = "Already installed? Pair by QR code.";
-"localPair.short" = "Pair by QR";
-"androidDownload.showInstaller" = "Download QR";
+"localPair.android.detail" = "For Android phones with Continoid installed.";
+"localPair.short" = "Show pairing QR";
+"androidDownload.showInstaller" = "Show download QR";
 "localPair.approvalHeld" = "Pairing is allowed while setup is open.";

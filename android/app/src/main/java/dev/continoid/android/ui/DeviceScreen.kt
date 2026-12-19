@@ -511,7 +511,7 @@ private fun PermissionsList(state: DeviceState, actions: DeviceActions, contentP
             DeviceChoices.firstOrNull { it.features == permission.features && !it.more }?.let { it to permission }
         }.groupBy { (choice, _) -> choice.card.group }
         SettingsGroup.entries.forEach { group ->
-            val rows = choices[group].orEmpty()
+            val rows = choices[group].orEmpty().sortedBy { (choice, _) -> choice.card.ordinal }
             val sync = state.sync.takeIf { group == SettingsGroup.APP }
             if (rows.isEmpty() && sync == null) return@forEach
             item(key = group.name) {
@@ -604,7 +604,8 @@ fun permissionTitle(feature: ContinoidFeature): String = stringResource(
         ContinoidFeature.NOTIFICATIONS -> R.string.feature_notifications
         ContinoidFeature.CALLS -> R.string.feature_calls
         ContinoidFeature.MEDIA -> R.string.feature_media
-        ContinoidFeature.FIND_DEVICE, ContinoidFeature.PING -> R.string.feature_find_ping
+        ContinoidFeature.FIND_DEVICE -> R.string.feature_find
+        ContinoidFeature.PING -> R.string.feature_ping
         ContinoidFeature.LINKS -> R.string.feature_links
         ContinoidFeature.BATTERY -> R.string.feature_battery
         ContinoidFeature.REMOTE_INPUT -> R.string.feature_remote_input

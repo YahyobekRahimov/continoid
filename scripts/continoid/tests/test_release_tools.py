@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -95,7 +96,8 @@ class VersionTests(unittest.TestCase):
 
     def test_version_command_prints_store_and_display_versions(self):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out):
+        props = {**release_tools.load_properties(), "EDITION_NEXT_VERSION": "1.0.0"}
+        with patch.object(release_tools, "load_properties", return_value=props), contextlib.redirect_stdout(out):
             self.assertEqual(release_tools.main(["version", "beta", "--version", "1.0.0-beta.3", "--now", "2026-11-16T12:00:00Z"]), 0)
         env = dict(line.split("=", 1) for line in out.getvalue().splitlines())
         self.assertEqual(env["VERSION_NAME"], "1.0.0-beta.3")

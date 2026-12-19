@@ -3,6 +3,15 @@ import XCTest
 @testable import ContinoidMac
 
 final class CallControlsProtocolTests: XCTestCase {
+    func testSpeakerRefusalsExplainHowToRestoreDialerControl() {
+        XCTAssertEqual(callControlRefusalStatus(.permissionRequired, peerName: "Pixel", controlID: "audio:speaker"),
+                       "Enable Continoid dialer controls in Accessibility on Pixel")
+        XCTAssertEqual(callControlRefusalStatus(.unavailable, peerName: "Pixel", controlID: "dialer:speaker"),
+                       "Unlock Pixel and open the call screen to try Speaker again")
+        XCTAssertEqual(callControlRefusalStatus(.permissionRequired, peerName: "Pixel", controlID: "sys:answer"),
+                       "Allow call controls on Pixel")
+    }
+
     func testDialerControlsReplaceTheSoftwareSpeakerAndKeepOtherCallActions() throws {
         let data = Data(#"""
         {"version":1,"notificationId":"call","callType":"ongoing","controls":[

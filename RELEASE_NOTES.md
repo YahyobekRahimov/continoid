@@ -1,6 +1,15 @@
-# Continoid 1.0.0
+# Continoid 1.0.1
 
 Continoid connects an Android phone and a Mac locally first: sync your clipboard, handle notifications, calls, and texts, share screens, and transfer files over your local network, Tailscale, or an optional self-hosted encrypted relay.
+
+## What's new in 1.0.1
+
+- Settings now use the same six categories on both platforms, with simpler setup and per-device feature controls.
+- Calls, Mac actions, remote control and screen sharing are easier to configure. Access is managed on the device providing the feature.
+- Improved call speaker controls and feedback when a call control fails or Android cannot confirm it.
+- Android clipboard actions in the connection notification are optional and off by default. The Send copied item Quick Settings tile remains available.
+- Connect away from home is off by default, and Devices settings make the Tailscale and Continoid connection options clearer.
+- Improved the Android APK download QR flow on macOS.
 
 ## Install
 

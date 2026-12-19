@@ -206,24 +206,26 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertEqual(detail, SetupQuestions.question("media")?.answer(SetupAnswerKey.spotify)?.label)
     }
 
-    /// A fresh install never set Connect away from home, so it is on: the summary lists it with its switch, and
-    /// Get started quickly leaves it on. An explicit off from before stays off.
-    func testConnectAwayIsOnInTheSummaryAndAfterTheEssentials() {
+    /// A fresh install defaults to off. Quick setup leaves it off, and an explicit on stays on.
+    func testConnectAwayIsOffInTheSummaryAndAfterTheEssentials() {
         var facts = paired
         facts.current[.connectAway] = nil
-        XCTAssertEqual(facts.value(.connectAway), "true")
+        XCTAssertEqual(facts.value(.connectAway), "false")
         let flow = walk(facts).flow
         let on = SetupSummary.items(flow, facts: facts).compactMap { item -> (String, Bool)? in
             if case let .featureOn(feature, on, _) = item { (feature.id, on) } else { nil }
         }
-        XCTAssertEqual(on.map { $0.0 }, ["away"])
-        XCTAssertEqual(on.map { $0.1 }, [true])
+        XCTAssertTrue(on.isEmpty)
         XCTAssertNil(flow.effective(facts).overlay[.connectAway], "nothing in the run sets it, so it keeps following the default")
-        XCTAssertTrue(flow.changes(for: .summarySwitch("away", false), facts: facts).contains(.off(.connectAway)))
+        XCTAssertTrue(flow.changes(for: .summarySwitch("away", true), facts: facts).contains(.on(.connectAway)))
         XCTAssertFalse(SetupBundles.essentialChanges(SetupEffective(facts: facts)).contains { $0.setting == .connectAway })
         XCTAssertFalse(SetupFlow().changes(for: .chooseQuick, facts: facts).contains { $0.setting == .connectAway })
-        let off = walk(paired).flow
-        XCTAssertFalse(SetupSummary.items(off, facts: paired).contains { if case .featureOn = $0 { true } else { false } })
+        facts.current[.connectAway] = "true"
+        let enabled = walk(facts).flow
+        XCTAssertTrue(SetupSummary.items(enabled, facts: facts).contains {
+            if case let .featureOn(feature, on, _) = $0 { return feature.id == "away" && on }
+            return false
+        })
     }
 
     func testSummaryListsWhatIsOnChoicesAndRefusals() {
@@ -251,6 +253,12 @@ final class SetupFlowTests: XCTestCase {
         restored?.send(.back)
         XCTAssertEqual(restored?.screen, .switches)
         XCTAssertNil(SetupFlow.decode(Data("nonsense".utf8)))
+        var old = try! JSONSerialization.jsonObject(with: flow.encoded()!) as! [String: Any]
+        old["screen"] = "question:screen"
+        old["trail"] = ["switches", "question:screen"]
+        let migrated = SetupFlow.decode(try! JSONSerialization.data(withJSONObject: old))
+        XCTAssertEqual(migrated?.screen, .switches)
+        XCTAssertEqual(migrated?.switches, flow.switches)
         store.finish(SetupChoices())
         XCTAssertNil(store.savedFlow, "finishing forgets the saved step")
     }
@@ -323,8 +331,7 @@ final class SetupFlowTests: XCTestCase {
 
     func testBundlesAndSwitchesUseTheSettingsNames() {
         // Text messages has its own page, as on the phone: its bundle, switch and page share one name.
-        // Show phone screens is a switch on the Remote control page, not a feature of its own.
-        let names = Set(SettingsPane.allCases.map(\.title) + ContinoidFeature.allCases.map(\.title) + [PhoneScreenSettings.switchTitle])
+        let names = Set(SettingsPane.allCases.map(\.title) + ContinoidFeature.allCases.map(\.title))
         XCTAssertEqual(SetupFeatures.textMessagesTitle, SettingsPane.messages.title)
         XCTAssertEqual(SetupFeatures.feature("messages")?.pane, .messages)
         XCTAssertEqual(SetupQuestions.question("messages")?.pane, .messages)
@@ -337,10 +344,10 @@ final class SetupFlowTests: XCTestCase {
         for feature in SetupFeatures.all { XCTAssertTrue(names.contains(feature.title), feature.title) }
     }
 
-    /// Connect away from home: on until chosen (Rahul, 2026-10-30), its own switch, follow-up and bundle (same ids as
+    /// Connect away from home: off until chosen, its own switch, follow-up and bundle (same ids as
     /// Android).
     func testConnectAwayIsAFeatureAQuestionAndABundle() {
-        XCTAssertEqual(SetupSetting.connectAway.defaultValue, "true")
+        XCTAssertEqual(SetupSetting.connectAway.defaultValue, "false")
         XCTAssertEqual(SetupFeatures.feature("away")?.on, [.on(.connectAway)])
         let question = SetupQuestions.question("away")!
         XCTAssertEqual(question.section, .devices)
@@ -436,21 +443,17 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertEqual(match("Хочу отвечать на смс с Mac"), ["messages=pick"])
         XCTAssertEqual(match("no camera"), [])
         // Phone screen (v0.9): sharing words, not "screen" alone (screen saver, lock screen).
-        XCTAssertEqual(match("I want to see my phone screen on the Mac"), ["screen=pick"])
-        XCTAssertEqual(match("screen sharing but no music"), ["media=no", "screen=pick"])
-        XCTAssertEqual(match("показывать экран телефона"), ["screen=pick"])
+        XCTAssertEqual(match("I want to see my phone screen on the Mac"), [])
+        XCTAssertEqual(match("screen sharing but no music"), ["media=no"])
+        XCTAssertEqual(match("показывать экран телефона"), [])
         XCTAssertEqual(match("lock the screen"), ["mac_actions=pick"])
     }
 
-    func testTheRemoteControlBundleAsksAboutThePhoneScreen() {
+    func testPhoneScreenNeedsNoMacSetupSwitch() {
         let bundle = SetupBundles.all.first { $0.id == "remote" }
-        XCTAssertTrue(bundle?.answers.contains { $0.id == "screen" && $0.key == SetupAnswerKey.pick } == true)
-        let (screens, flow) = walk(paired, chosen: ["screen": SetupAnswerKey.pick])
-        XCTAssertEqual(screens, [.question("screen"), .switches])
-        XCTAssertTrue(flow.effective(paired).on(.featureScreen), "picked: on")
-        XCTAssertEqual(SetupQuestions.changes(SetupQuestions.question("screen")!, SetupAnswerKey.no), [.off(.featureScreen)])
-        XCTAssertEqual(SetupSetting.featureScreen.defaultValue, "false", "off even on installs from before")
-        XCTAssertEqual(SetupQuestions.coverage[.featureScreen]?.how, .answer)
+        XCTAssertFalse(bundle?.answers.contains { $0.id == "screen" } == true)
+        XCTAssertNil(SetupFeatures.feature("screen"))
+        XCTAssertNil(SetupQuestions.question("screen"))
     }
 
     func testTypedAnswersPickTheirFeatureAndSkipTheirFollowUp() {
@@ -467,7 +470,7 @@ final class SetupFlowTests: XCTestCase {
         let generation = DefaultsGeneration.settle(defaults, priorInstall: SetupLaunch.hasStoredState(keys: defaults.dictionaryRepresentation().keys,
                                                                                                          trustFileExists: false))
         XCTAssertEqual(generation, DefaultsGeneration.offUntilChosen)
-        XCTAssertTrue(DefaultsGeneration.globalFeatures(defaults).values.allSatisfy { !$0 })
+        XCTAssertTrue(DefaultsGeneration.globalFeatures(defaults).allSatisfy { $0.value == ($0.key == .dialer) })
         // Settled once: later launches, with settings written, keep it.
         defaults.set(UUID().uuidString, forKey: "deviceID")
         XCTAssertEqual(DefaultsGeneration.settle(defaults, priorInstall: true), DefaultsGeneration.offUntilChosen)
@@ -482,7 +485,7 @@ final class SetupFlowTests: XCTestCase {
         defaults.set(false, forKey: "settings.global.files")
         defaults.set(true, forKey: "settings.global.media")
         let before: [ContinoidFeature: Bool] = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map {
-            ($0, defaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? ($0 != .media && $0 != .remoteInput && $0 != .macActions && $0 != .callQuiet && $0 != .dialer))
+            ($0, defaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? ($0 != .media && $0 != .remoteInput && $0 != .macActions && $0 != .callQuiet))
         })
         let generation = DefaultsGeneration.settle(defaults, priorInstall: SetupLaunch.hasStoredState(keys: defaults.dictionaryRepresentation().keys,
                                                                                                          trustFileExists: false))

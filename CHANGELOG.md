@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.1
+
+- Unified settings categories and simplified setup across Android and macOS, with clearer per-device permissions.
+- Made the Android clipboard controls in the connection notification optional and off by default, and clarified Tailscale and Continoid connection options.
+- Simplified Calls, Mac actions, remote control and screen sharing by managing access on the device that provides the feature.
+- Improved speaker controls during calls and feedback for failed or unconfirmed call actions.
+- Improved the Android APK download QR flow on macOS.
 - Cleaned up release workflows, Homebrew Cask packaging, and repository configuration for public `continoid` GitHub releases.
 
 ## 1.0 (1.0.0)

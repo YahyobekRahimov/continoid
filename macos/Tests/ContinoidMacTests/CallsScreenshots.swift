@@ -99,10 +99,6 @@ final class CallsScreenshots: XCTestCase {
     }
 
     @MainActor func testStates() throws {
-        var off = CallsModel()
-        off.phoneName = "OnePlus 11"
-        off.availability = .macOff("OnePlus 11")
-        try render(off, name: "mac-calls-off")
         var phoneOff = CallsModel()
         phoneOff.availability = .phoneOff("OnePlus 11")
         try render(phoneOff, name: "mac-calls-phone-off")
@@ -113,7 +109,6 @@ final class CallsScreenshots: XCTestCase {
         settings.state = .connected(deviceID: phoneID, peerName: "OnePlus 11")
         settings.trustedDevices = [TrustedDeviceInfo(id: phoneID, name: "OnePlus 11"), TrustedDeviceInfo(id: "p2", name: "Pixel 9")]
         settings.globalFeatures = Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map { ($0, $0 != .remoteInput) })
-        settings.deviceFeatures = [phoneID: [.dialer: true]]
         settings.phoneFeatures = [phoneID: [.dialer: true]]
         settings.callsWindow = CallsWindowSettings(sim: .ask, showWhatsApp: true, recentCount: 20, whatsAppOnMac: true)
         for scheme in [ColorScheme.light, .dark] {

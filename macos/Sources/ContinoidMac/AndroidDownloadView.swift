@@ -144,16 +144,13 @@ struct AndroidDownloadCode: View {
 }
 
 struct AndroidDownloadRow: View {
-    var pair: () -> Void = {}
     @State private var showsCode = false
     @Environment(\.brand) private var c
 
     var body: some View {
         SettingsRow(title: AndroidDownload.title,
-                    subtitle: L10n.text("localPair.android.detail", fallback: "Already installed? Pair by QR code.")) {
-            Button(L10n.text("localPair.short", fallback: "Pair by QR"), action: pair)
-                .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-            Button(L10n.text("androidDownload.showInstaller", fallback: "Download QR")) { showsCode.toggle() }
+                    subtitle: AndroidDownload.subtitle, divider: false) {
+            Button(L10n.text("androidDownload.showInstaller", fallback: "Show download QR")) { showsCode.toggle() }
                 .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
                 .popover(isPresented: $showsCode, arrowEdge: .bottom) {
                     AndroidDownloadCode()

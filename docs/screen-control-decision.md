@@ -41,7 +41,7 @@ confirmation prompt each time:
   started without a prompt ends when its device goes to Ask each time or Off. A video share
   the person approved on the phone stays.
 - **A synced switch is not consent.** Share screen with Macs turned on through settings
-  sync (a Mac's Show phone screens) never allows unattended viewing of the phone; it has to
+  sync (including from an older Mac) never allows unattended viewing of the phone; it has to
   be turned on on the phone, and not while a Mac controls it.
 - **Kept from the 1.0 security review:** no grant can be raised while the device is being
   controlled, and that includes turning the switch on and setting a device back to Default
@@ -49,9 +49,9 @@ confirmation prompt each time:
   Allow still ignores events Continoid injected for another device.
 - **Seeing still does not imply control.** On the Mac, control also needs Remote control
   allowed for that phone plus macOS Accessibility; on Android it needs Continoid control on.
-  The capability switches (Share screen with Macs on the phone, Show phone screens and
-  See Mac screens on the viewers) are unchanged; unattended access removes prompts, it
-  does not turn features on.
+  The source controls access through Share screen with Macs on Android or the Mac's screen grants.
+  The viewers advertise support automatically. Unattended access controls whether the source asks
+  for confirmation.
 - **Known limit: on the same network a server says what it is.** A device paired by invite
   (the `continoid` CLI) is an agent from the start, and one paired over the tailnet stays
   restricted until the person trusts it. One paired on the same network is marked an agent

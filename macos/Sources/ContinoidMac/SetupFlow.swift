@@ -445,12 +445,16 @@ struct SetupFlow: Equatable {
 
     static func decode(_ data: Data?) -> SetupFlow? {
         guard let data, let saved = try? JSONDecoder().decode(Saved.self, from: data),
-              let screen = SetupScreen(code: saved.screen), let entry = SetupScreen(code: saved.entry) else { return nil }
+              let entry = SetupScreen(code: saved.entry) else { return nil }
+        // The old phone-screen question has no page. Keep the earlier choices and resume at the preceding step.
+        let retiredQuestion = "question:screen"
         var trail: [SetupScreen] = []
-        for code in saved.trail {
+        for code in saved.trail where code != retiredQuestion {
             guard let step = SetupScreen(code: code) else { return nil }
             trail.append(step)
         }
+        let screen = saved.screen == retiredQuestion ? (trail.last ?? .intro) : SetupScreen(code: saved.screen)
+        guard let screen else { return nil }
         var flow = SetupFlow()
         flow.screen = screen
         flow.entry = entry

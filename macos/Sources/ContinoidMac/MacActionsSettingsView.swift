@@ -34,7 +34,8 @@ struct MacActionsCards: View {
                 // Remote control's card has a row of the same name in this group: search tells them apart by card.
                 .settingsSearchScope(SettingsCardID.macActions.rawValue)
             }
-            if model.showsDeviceChoices {
+            // The grant is required even when only one phone is paired.
+            if !model.trustedDevices.isEmpty {
                 DeviceChoicesRow(feature: SettingsCardID.macActions.title, chips: DeviceChoices.macActions(model, actions),
                                anchor: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"),
                                subtitle: !on && model.trustedDevices.contains(where: { model.deviceFeatures[$0.id]?[.macActions] == true })

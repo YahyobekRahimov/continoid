@@ -451,7 +451,7 @@ final class PairingCoordinator: ObservableObject {
     let focusSync = FocusSync()
     /// Settings sync with phones (draft settings_sync_draft1): folder, preview and motion preferences.
     private(set) lazy var settingsSync = SettingsSyncController.live(
-        localDeviceID: deviceID, settings: settings, focus: focusSync, codes: codesSyncGate, screen: phoneScreen,
+        localDeviceID: deviceID, settings: settings, focus: focusSync, codes: codesSyncGate,
         setTextMessages: { [unowned self] in self.setTextMessagesEnabled($0) }, autoUpdate: AutoUpdateCoordinator.shared,
         handoff: HandoffTakeover.shared)
     /// Codes from messages turned on from another device waits here until this Mac gives its own consent.
@@ -4686,7 +4686,7 @@ final class PairingCoordinator: ObservableObject {
         features[cameraFeatureKey] = settings.isEnabled(.files, for: current.remoteDeviceID)
         // Draft, edition only: Update all. Always on; whether phones may start this Mac's update is in updates.status.
         features[updatesFeatureKey] = true
-        // Draft, edition only: this Mac shows phone screens (Show phone screens, off by default).
+        // Draft, edition only: this Mac supports viewing phone screens.
         features[screenFeatureKey] = phoneScreen.enabled
         // Draft, edition only: this Mac can control a phone inside its screen stream, while it shows phone screens.
         features[phoneControlFeatureKey] = phoneScreen.enabled
@@ -6233,7 +6233,7 @@ final class PairingCoordinator: ObservableObject {
         phoneScreen.receiveStream(kind: message.kind, nonce: nonce, ciphertext: ciphertext, from: current.remoteDeviceID)
     }
 
-    /// The phone shares its screen with Macs and Show phone screens is on here.
+    /// The phone allows this Mac to view its screen.
     func screenAvailable(for id: String) -> Bool {
         phoneScreen.enabled && registry.state(for: id)?.remoteScreen == true
     }
@@ -6490,9 +6490,10 @@ final class PairingCoordinator: ObservableObject {
         performRemoteCallAction(action, for: call)
     }
 
-    private func performRemoteCallAction(_ action: RemoteCallAction, for call: RemoteCallStatus) {
+    private func performRemoteCallAction(_ selectedAction: RemoteCallAction, for call: RemoteCallStatus) {
         guard activeRemoteCalls.contains(notificationID: call.notificationID, deviceID: call.deviceID),
-              call.actions.contains(where: { $0.id == action.id }),
+              let action = call.actions.first(where: { $0.id == selectedAction.id })
+                ?? (selectedAction.role == .speaker ? call.actions.first(where: { $0.role == .speaker }) : nil),
               action.isEnabled else { return }
         if callActionSilencesRinging(action.role) {
             // Answering or declining from the Mac stops the ring right away; the phone confirms the rest.
@@ -6708,9 +6709,13 @@ final class PairingCoordinator: ObservableObject {
         guard let current = registry.session(for: call.deviceID),
               callControlsPermitted(current),
               let key = current.pairingKey else {
-            setTransientCallStatus("That call control isn\u{2019}t available right now")
+            showCallControlStatus("That call control isn\u{2019}t available right now", notificationID: call.notificationID, deviceID: call.deviceID)
             return
         }
+        if action.role == .speaker && pendingCallControlRequests.values.contains(where: {
+            $0.deviceID == call.deviceID && $0.notificationID == call.notificationID &&
+            ($0.controlID == "audio:speaker" || $0.controlID == "dialer:speaker")
+        }) { return }
         let requestID = UUID().uuidString.lowercased()
         let request = CallControlRequest(
             requestId: requestID,
@@ -6720,7 +6725,7 @@ final class PairingCoordinator: ObservableObject {
         )
         guard let plaintext = request.encoded(),
               let encrypted = try? encrypt(plaintext, key: key) else {
-            setTransientCallStatus("Could not update call control")
+            showCallControlStatus("Could not update call control", notificationID: call.notificationID, deviceID: call.deviceID)
             return
         }
         pendingCallControlRequests[requestID] = (deviceID: call.deviceID, notificationID: call.notificationID, controlID: action.id)
@@ -6731,6 +6736,10 @@ final class PairingCoordinator: ObservableObject {
             nonce: encrypted.nonce,
             ciphertext: encrypted.ciphertext
         ))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, let pending = self.pendingCallControlRequests.removeValue(forKey: requestID) else { return }
+            self.showCallControlStatus("Android did not confirm the call control", notificationID: pending.notificationID, deviceID: pending.deviceID)
+        }
     }
 
     private func handleCallControlResult(_ result: CallControlResult, from current: Session) {
@@ -6787,9 +6796,13 @@ final class PairingCoordinator: ObservableObject {
             }
             return
         }
-        let status = callControlRefusalStatus(result.reason ?? .failed, peerName: current.peerName)
+        let status = callControlRefusalStatus(result.reason ?? .failed, peerName: current.peerName, controlID: result.controlId)
+        showCallControlStatus(status, notificationID: result.notificationId, deviceID: deviceID)
+    }
+
+    private func showCallControlStatus(_ status: String, notificationID: String, deviceID: String) {
         setTransientCallStatus(status)
-        callOverlayWindow.showControlStatus(StatusText.localized(status), notificationID: result.notificationId, deviceID: deviceID)
+        callOverlayWindow.showControlStatus(StatusText.localized(status), notificationID: notificationID, deviceID: deviceID)
     }
 
     private func clearAuthoritativeCallControls(for deviceID: String) {
@@ -8371,13 +8384,13 @@ extension PairingCoordinator {
         return !link.remoteHandoffTakeover && link.smsPlatform != .macos
     }
 
-    /// What this Mac advertises to `current`: on and allowed for it, on a protocol 2 session.
+    /// The Mac supports the Calls window on protocol 2. The phone owns the actual grant.
     fileprivate func callsAdvertised(to current: Session) -> Bool {
-        settings.isEnabled(.dialer, for: current.remoteDeviceID) && current.remoteProtocol >= 2 && current.envelopeKey != nil
+        current.remoteProtocol >= 2 && current.envelopeKey != nil
             && !settings.isAgent(current.remoteDeviceID)
     }
 
-    /// The Calls window can use `id` now: on and allowed at both ends, connected, protocol 2.
+    /// The Calls window can use `id` now: allowed on the phone, connected, protocol 2.
     func callsAvailable(for id: String) -> Bool {
         guard callsSource(id), let current = registry.session(for: id), callsAdvertised(to: current) else { return false }
         return registry.state(for: id)?.remoteFeatures[.dialer] == true
@@ -8390,7 +8403,7 @@ extension PairingCoordinator {
         callsPhones.contains { phone in
             if isFeatureAvailable(.calls, for: phone.id) { return true }
             switch callsAvailability(for: phone.id) {
-            case .ready, .phoneOff, .macOff, .loading: return true
+            case .ready, .phoneOff, .loading: return true
             case .phoneTooOld, .noPhone: return false
             }
         }
@@ -8422,17 +8435,9 @@ extension PairingCoordinator {
     /// What the window shows for `id`.
     func callsAvailability(for id: String) -> CallsAvailability {
         guard let phone = connectedPhones.first(where: { $0.id == id }) else { return .noPhone }
-        if !settings.isEnabled(.dialer, for: id) { return .macOff(phone.name) }
         if let current = registry.session(for: id), current.remoteProtocol < 2 || current.envelopeKey == nil { return .phoneTooOld(phone.name) }
         if phone.state.remoteFeatures[.dialer] != true { return .phoneOff(phone.name) }
         return phoneCalls.data(id).status == nil ? .loading(phone.name) : .ready
-    }
-
-    /// The window's Turn On (and Settings): the switch here, and this phone's permission. Off forgets what was kept.
-    func setCallsWindow(enabled: Bool, for id: String) {
-        if enabled && settings.globalFeatures[.dialer] != true { settings.setGlobal(.dialer, enabled: true) }
-        settings.setForDevice(id, feature: .dialer, enabled: enabled)
-        if !enabled { phoneCalls.forget(id) }
     }
 
     fileprivate func receiveDialerMessage(_ message: PairingMessage, in current: Session) {

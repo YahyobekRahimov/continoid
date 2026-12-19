@@ -25,10 +25,10 @@ interface DisplayLink {
 interface DisplayHost {
     fun link(deviceId: String): DisplayLink?
 
-    /** See Mac screens is on here for this Mac, and the Mac advertises the key for this phone. */
+    /** The Mac advertises screen viewing for this phone, and the connection supports it. */
     fun available(deviceId: String): Boolean
 
-    /** See Mac screens is on here for this Mac (false: this phone turned it off). */
+    /** Local viewer support (older peers and tests may have a disabled viewer). */
     fun enabledHere(deviceId: String): Boolean
 
     fun record(event: String, deviceId: String, detail: String) {}

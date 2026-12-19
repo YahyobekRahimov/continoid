@@ -4,7 +4,7 @@
     <string name="feature_screen">Share screen with Macs</string>
     <string name="feature_screen_detail">%1$s can see this screen</string>
     <string name="settings_screen_detail">Macs can see this screen. Each Mac\'s access is set below.</string>
-    <string name="setup_bundle_remote_screen">Your phone as a touchpad and slide clicker, and its screen on the Mac.</string>
+    <string name="setup_bundle_remote_screen">Share your phone’s screen with your Mac.</string>
     <string name="setup_q_screen_title">Let your Mac see this screen?</string>
     <string name="setup_q_screen_context">The Mac shows this phone\'s screen in a window. It only looks: it cannot tap or type. A notification with Stop stays while it is shared.</string>
     <string name="setup_q_screen_summary">Macs can see this screen</string>

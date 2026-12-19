@@ -139,7 +139,7 @@ object SettingsSearchRegistry {
     )
     private val CODES_EMAIL = listOf("email", "gmail", "mail", "почта")
     private val AWAY_WORDS = listOf(
-        "hotspot", "relay", "tailscale", "tailnet", "vpn", "internet", "mobile data", "cellular", "4g", "5g", "away", "outside",
+        "hotspot", "relay", "internet", "mobile data", "cellular", "4g", "5g", "away", "outside",
         "точка доступа", "ретранслятор", "удалённо", "мобильный интернет", "sign in", "login", "войти", "private network", "частная сеть",
     )
     private val UPDATE_WORDS = listOf("update", "upgrade", "version", "beta", "channel", "release", "обновление", "версия", "бета")
@@ -190,7 +190,10 @@ object SettingsSearchRegistry {
 
         // Devices and permissions
         SettingsSearchEntry("devices.lookAgain", SettingsCard.PAIRED.place, null, R.string.look_again, R.string.look_again_detail, listOf("refresh", "discover", "найти устройства")),
-        SettingsSearchEntry("devices.pair", SettingsCard.PAIRED.place, null, R.string.devices_pair_new, R.string.devices_pair_new_detail, PAIR_WORDS),
+        SettingsSearchEntry("devices.pair", SettingsCard.PAIR.place, null, R.string.devices_pair_new, R.string.devices_pair_new_detail, PAIR_WORDS),
+
+        SettingsSearchEntry("devices.tailscale", SettingsCard.TAILSCALE.place, null, R.string.tailscale_title, R.string.tailscale_away_detail,
+            listOf("tailscale", "tailnet", "vpn", "private network", "away from home", "тейлскейл")),
 
         // Connect away from home
         SettingsSearchEntry("away.switch", SettingsCard.AWAY.place, null, R.string.settings_connect_away, R.string.connect_away_detail, AWAY_WORDS, syncKey = SyncKey.CONNECT_AWAY),
@@ -207,6 +210,7 @@ object SettingsSearchRegistry {
         SettingsSearchEntry("clipboard.screenshot", SettingsCard.CLIPBOARD.more, null, R.string.screenshot_send_title, R.string.screenshot_send_detail, listOf("screenshot", "скриншот")),
         SettingsSearchEntry("clipboard.screenshotAuto", SettingsCard.CLIPBOARD.more, null, R.string.screenshot_auto_title, R.string.screenshot_auto_detail, listOf("screenshot sync", "automatic screenshots", "скриншоты автоматически")),
         SettingsSearchEntry("clipboard.background", SettingsCard.CLIPBOARD.more, null, R.string.bg_clipboard_title, R.string.bg_clipboard_detail, listOf("adb", "background", "фон")),
+        SettingsSearchEntry("clipboard.notification", SettingsCard.CLIPBOARD.more, null, R.string.clipboard_notification_title, R.string.clipboard_notification_detail, listOf("send copied item", "notification", "clipboard", "уведомление")),
         SettingsSearchEntry("clipboard.tile", SettingsCard.CLIPBOARD.more, null, R.string.settings_tile, R.string.settings_tile_detail, listOf("quick settings", "tile", "плитка")),
 
         // Notifications
@@ -262,23 +266,19 @@ object SettingsSearchRegistry {
         SettingsSearchEntry("notifications.preferredMac", SettingsCard.NOTIFICATIONS.more, null, R.string.smart_routing_preferred, null, listOf("default Mac", "preferred device", "fallback", "destination")),
 
         // Media and quick actions
-        feature("media.media", SettingsCard.MEDIA.place, R.string.feature_media, R.string.settings_media_detail, ContinoidFeature.MEDIA, MEDIA_WORDS),
-        feature("media.macActions", SettingsCard.MAC_ACTIONS.place, R.string.feature_mac_actions, R.string.settings_mac_actions_detail, ContinoidFeature.MAC_ACTIONS, MAC_ACTION_WORDS),
         feature("media.camera", SettingsCard.CAMERA.place, R.string.feature_camera, R.string.settings_camera_detail, ContinoidFeature.CAMERA, CAMERA_WORDS),
         feature("media.screen", SettingsCard.SHARE_SCREEN.place, R.string.feature_screen, R.string.settings_screen_detail, ContinoidFeature.SCREEN, SHARE_SCREEN_WORDS),
         feature("media.links", SettingsCard.LINKS.place, R.string.feature_links, R.string.feature_links_detail, ContinoidFeature.LINKS, LINK_WORDS),
-        feature("media.ping", SettingsCard.FIND_PING.place, R.string.feature_ping, R.string.settings_ping_detail, ContinoidFeature.PING, PING_WORDS),
-        feature("media.find", SettingsCard.FIND_PING.place, R.string.feature_find, R.string.settings_find_detail, ContinoidFeature.FIND_DEVICE, FIND_WORDS),
+        feature("media.ping", SettingsCard.PING.place, R.string.feature_ping, R.string.settings_ping_detail, ContinoidFeature.PING, PING_WORDS),
+        feature("media.find", SettingsCard.FIND.place, R.string.feature_find, R.string.settings_find_detail, ContinoidFeature.FIND_DEVICE, FIND_WORDS),
         feature("media.battery", SettingsCard.BATTERY.place, R.string.feature_battery, R.string.settings_battery_detail, ContinoidFeature.BATTERY, BATTERY_WORDS),
 
         SettingsSearchEntry("share.when", SettingsCard.FILES.more, null, R.string.share_when, R.string.share_auto,
             listOf("share", "send", "device", "always ask", "отправить", "устройство")),
 
         // Remote control
-        feature("remote.switch", SettingsCard.REMOTE.place, R.string.feature_remote_input, R.string.settings_remote_detail, ContinoidFeature.REMOTE_INPUT, REMOTE_WORDS),
-        SettingsSearchEntry("remote.speed", SettingsCard.REMOTE.place, null, R.string.remote_speed_title, null, REMOTE_WORDS + listOf("pointer", "cursor", "скорость"), revealedBy = R.string.feature_remote_input),
-        SettingsSearchEntry("remote.volumeKeys", SettingsCard.REMOTE.place, null, R.string.remote_volume_keys_title, R.string.remote_volume_keys_detail, listOf("volume", "slides", "громкость"), revealedBy = R.string.feature_remote_input),
-        feature("remote.screenControl", SettingsCard.SEE_MAC_SCREEN.place, R.string.feature_screen_control, R.string.settings_screen_control_detail, ContinoidFeature.SCREEN_CONTROL, SCREEN_CONTROL_WORDS),
+        SettingsSearchEntry("remote.speed", SettingsCard.REMOTE.place, null, R.string.remote_speed_title, null, REMOTE_WORDS + listOf("pointer", "cursor", "скорость")),
+        SettingsSearchEntry("remote.volumeKeys", SettingsCard.REMOTE.place, null, R.string.remote_volume_keys_title, R.string.remote_volume_keys_detail, listOf("volume", "slides", "громкость")),
         SettingsSearchEntry("remote.unattended", SettingsCard.PHONE_CONTROL.place, null, R.string.unattended_title, R.string.unattended_search_detail,
             PHONE_CONTROL_WORDS + listOf("without asking", "always allow", "неконтролируемый", "без вопросов")),
         SettingsSearchEntry("remote.phoneControl", SettingsCard.PHONE_CONTROL.place, null, R.string.control_settings_title, R.string.control_settings_search_detail, PHONE_CONTROL_WORDS),
@@ -287,7 +287,7 @@ object SettingsSearchRegistry {
         SettingsSearchEntry("privacy.previews", SettingsCard.ACTIVITY.place, null, R.string.settings_show_previews, R.string.settings_show_previews_detail, PREVIEW_WORDS, syncKey = SyncKey.ACTIVITY_PREVIEWS),
         SettingsSearchEntry("privacy.activity", SettingsCard.ACTIVITY.place, null, R.string.settings_activity, R.string.settings_activity_detail, ACTIVITY_WORDS),
         SettingsSearchEntry("privacy.permissions", SettingsCard.PERMISSIONS.place, null, R.string.perm_page_title, R.string.perm_page_detail, listOf("permissions", "access", "разрешения")),
-        SettingsSearchEntry("privacy.reset", SettingsCard.PERMISSIONS.place, null, R.string.reset_title, R.string.reset_detail, RESET_WORDS),
+        SettingsSearchEntry("privacy.reset", SettingsCard.RESET.place, null, R.string.reset_title, R.string.reset_detail, RESET_WORDS),
         SettingsSearchEntry("privacy.logConnection", SettingsCard.LOGGING.more, null, R.string.logging_connection, R.string.logging_connection_detail, LOG_WORDS),
         SettingsSearchEntry("privacy.logCalls", SettingsCard.LOGGING.more, null, R.string.logging_calls, R.string.logging_calls_detail, LOG_WORDS),
         SettingsSearchEntry("privacy.logCallNumbers", SettingsCard.LOGGING.more, null, R.string.logging_call_numbers, R.string.logging_call_numbers_detail, LOG_WORDS),
@@ -409,7 +409,9 @@ object SettingsSearchRegistry {
      */
     fun resolve(context: Context, developerMenu: Boolean, sync: SyncUiState, devices: List<SearchDevice>): List<SearchResultEntry> {
         val out = mutableListOf<SearchResultEntry>()
+        val deviceCount = devices.count { !it.isAgent }
         for (entry in entries) {
+            if (entry.id == "notifications.preferredMac" && deviceCount <= 1) continue
             if (!built(entry, developerMenu)) continue
             val page = context.getString(entry.page.titleRes)
             val section = entry.section?.let(context::getString)
@@ -453,7 +455,7 @@ object SettingsSearchRegistry {
             )
         }
         // A device's own page first: on equal scores its name leads to it, then to its chips.
-        out += devices.flatMap { deviceEntries(context, it) }
+        out += devices.flatMap { deviceEntries(context, it, deviceCount) }
         out += devices.filterNot { it.isAgent }.flatMap { macRows(context, it) }
         return merged(out)
     }
@@ -511,7 +513,7 @@ object SettingsSearchRegistry {
      * A paired device's page, found by its name; then its chips on the cards ("Sharing › Clipboard › OnePlus 11"). An
      * agent (the continoid command on a server) lists its grants, on its page, instead.
      */
-    fun deviceEntries(context: Context, device: SearchDevice): List<SearchResultEntry> {
+    fun deviceEntries(context: Context, device: SearchDevice, deviceCount: Int): List<SearchResultEntry> {
         val devicesTitle = context.getString(SearchPage.DEVICES.titleRes)
         val permissions = context.getString(R.string.device_tab_permissions)
         val route = Route.Device(device.id)
@@ -542,6 +544,7 @@ object SettingsSearchRegistry {
             }
         }
         return listOf(page) + DeviceChoices.mapIndexedNotNull { index, choice ->
+            if (!choice.showsFor(deviceCount)) return@mapIndexedNotNull null
             if (!choice.features.all(dev.continoid.android.BuildGates::featureBuilt)) return@mapIndexedNotNull null
             if (choice.card == SettingsCard.MESSAGES && !dev.continoid.android.BuildGates.sms) return@mapIndexedNotNull null
             val title = context.getString(choice.titleRes)

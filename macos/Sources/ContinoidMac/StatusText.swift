@@ -73,6 +73,7 @@ enum StatusText {
         "That call control is no longer available": "status.callControl.notFound",
         "That call control isn\u{2019}t available right now": "status.callControl.unavailable",
         "Could not update call control": "status.callControl.failed",
+        "Android did not confirm the call control": "status.callControl.noAnswer",
         "Too many requests; try again in a moment": "status.phoneQuiet.rateLimited",
     ]
 
@@ -91,6 +92,8 @@ enum StatusText {
         ("status.fileTooLarge", #"^Too large: Continoid sends files up to (\d+) GB$"#, "Too large: Continoid sends files up to %@ GB"),
         ("status.callControl.disabled", #"^Call controls are turned off on (.+)$"#, "Call controls are turned off on %@"),
         ("status.callControl.permission", #"^Allow call controls on (.+)$"#, "Allow call controls on %@"),
+        ("status.callControl.speakerPermission", #"^Enable Continoid dialer controls in Accessibility on (.+)$"#, "Enable Continoid dialer controls in Accessibility on %@"),
+        ("status.callControl.speakerUnavailable", #"^Unlock (.+) and open the call screen to try Speaker again$"#, "Unlock %@ and open the call screen to try Speaker again"),
         ("status.phoneQuiet.permission", #"^Allow Do Not Disturb access on (.+)$"#, "Allow Do Not Disturb access on %@"),
         ("status.phoneQuiet.dndDisabled", #"^Do Not Disturb control is turned off on (.+)$"#, "Do Not Disturb control is turned off on %@"),
         ("status.phoneQuiet.silenceDisabled", #"^Ringer control is turned off on (.+)$"#, "Ringer control is turned off on %@"),

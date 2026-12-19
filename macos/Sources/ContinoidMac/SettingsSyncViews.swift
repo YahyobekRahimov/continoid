@@ -64,7 +64,7 @@ struct SyncChoicesView: View {
                                .folderConflict, .folderIncludeHidden, .folderIncludeSystem, .featureMedia, .featureLinks, .handoffTakeover]),
         (.phone, [.featureNotifications, .featureSms, .featureCalls, .codesEnabled, .codesEmail, .focusShare,
                              .focusFollow, .featureBattery, .featureFindDevice, .featurePing, .featureCamera]),
-        (.control, [.featureRemoteInput, .featureMacActions, .featureScreen]),
+        (.control, [.featureRemoteInput, .featureMacActions]),
         (.privacy, [.activityPreviews]),
         (.app, [.reduceMotion, .updatesAutoAll])
     ]

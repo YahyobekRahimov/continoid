@@ -318,10 +318,12 @@ class ContinoidConnectionService : Service() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             notification.setForegroundServiceBehavior(android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
-        val pairing = (application as ContinoidApplication).pairing
+        val continoid = application as ContinoidApplication
+        val pairing = continoid.pairing
         val connectedDeviceId = (pairing.state.value as? PairingState.Connected)?.deviceId
-        if (connectedDeviceId != null && pairing.isFeatureAvailable(ContinoidFeature.CLIPBOARD)) {
-            val action = (application as ContinoidApplication).clipboardContext.action.value
+        if (continoid.settings.state.value.clipboardNotificationEnabled &&
+            connectedDeviceId != null && pairing.isFeatureAvailable(ContinoidFeature.CLIPBOARD)) {
+            val action = continoid.clipboardContext.action.value
             val pendingLocal = localClipboardPendingIntent(action, captureIntent)
             notification.clipboardControls(
                 this, status, pendingCapture, pendingLocal, action?.kind,

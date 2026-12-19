@@ -26,7 +26,7 @@ enum class ContinoidFeature(val key: String, val title: String) {
     MEDIA("media", "Mac media controls"),
     CALLS("calls", "Calls from Mac"),
 
-    /** Draft, edition only until accepted upstream: this phone may control the Mac. Off by default. */
+    /** Draft, edition only: this phone may control a Mac that grants remote input. */
     REMOTE_INPUT("remote_input_draft1", "Remote control"),
 
     /**
@@ -61,7 +61,7 @@ enum class ContinoidFeature(val key: String, val title: String) {
 
     /**
      * Draft, edition only: see a Mac's screen on this phone, and control it when the Mac allows that
-     * (screen_control_draft1). On by default here: the Mac is the gate (off by default, granted per phone there).
+     * (screen_control_draft1). Access is granted per phone on the Mac.
      */
     SCREEN_CONTROL("screen_control_draft1", "See Mac screens"),
 
@@ -71,6 +71,11 @@ enum class ContinoidFeature(val key: String, val title: String) {
      */
     PHONE_QUIET("phone_quiet_draft1", "Quiet phone from Mac"),
 }
+
+/** Client capabilities whose access is controlled by the Mac. */
+val ContinoidFeature.controlledByMac: Boolean get() =
+    this == ContinoidFeature.REMOTE_INPUT || this == ContinoidFeature.MAC_ACTIONS ||
+        this == ContinoidFeature.SCREEN_CONTROL || this == ContinoidFeature.MEDIA
 
 /** Off for a device until it is allowed there: the global switch alone allows nothing. */
 val ContinoidFeature.needsDeviceGrant: Boolean get() = this == ContinoidFeature.CALL_QUIET || this == ContinoidFeature.DIALER
@@ -83,11 +88,11 @@ internal fun featureEnabledByLegacyPeer(feature: ContinoidFeature): Boolean =
     )
 
 /** Features that start off until the person turns them on. */
-/** Connect away from home while nobody chose: on (Rahul, 2026-10-30). */
-const val CONNECT_AWAY_DEFAULT = true
+/** Connect away from home while nobody chose: off. */
+const val CONNECT_AWAY_DEFAULT = false
 
 internal fun featureOnByDefault(feature: ContinoidFeature): Boolean =
-    feature !in setOf(ContinoidFeature.REMOTE_INPUT, ContinoidFeature.SCREEN, ContinoidFeature.SMS, ContinoidFeature.CALL_QUIET, ContinoidFeature.DIALER)
+    feature !in setOf(ContinoidFeature.SCREEN, ContinoidFeature.SMS, ContinoidFeature.CALL_QUIET, ContinoidFeature.DIALER)
 
 data class ContinoidSettingsState(
     val deviceName: String,
@@ -102,6 +107,8 @@ data class ContinoidSettingsState(
     val autoClipboardDevices: Map<String, Boolean>,
     /** Optional background clipboard via READ_LOGS (off by default; advanced, needs ADB setup). */
     val backgroundClipboardEnabled: Boolean,
+    /** Show clipboard controls in this phone's connection notification. Off by default. */
+    val clipboardNotificationEnabled: Boolean = false,
     /** Clipboard > Copy images and files: offers for images, files and long text. On by default. */
     val clipboardFilesEnabled: Boolean = true,
     /** Clipboard > Send right away up to, in bytes; 0 is "Always ask when pasting". */
@@ -178,8 +185,7 @@ data class ContinoidSettingsState(
     /**
      * Connect away from home (draft connect_draft1): reach paired devices off the local network
      * through the QUIC tunnel, directly or through a Continoid relay. The person's choice (or a
-     * synced one), or null when nobody chose: then it is on ([connectAway]), an exception to
-     * off until chosen (Rahul, 2026-10-30). An explicit off stays off.
+     * synced one), or null when nobody chose: then it is off ([connectAway]).
      */
     val connectAwayChoice: Boolean? = null,
     /**
@@ -193,7 +199,7 @@ data class ContinoidSettingsState(
     val shareAlwaysAsk: Boolean = false,
     val lastSharedMac: String? = null,
 ) {
-    /** What Connect away from home does now: the choice, or on while there is none. */
+    /** What Connect away from home does now: the choice, or off while there is none. */
     val connectAway: Boolean get() = connectAwayChoice ?: CONNECT_AWAY_DEFAULT
 
     /** What Also read codes in email does now: the choice, or on while there is none. */
@@ -260,7 +266,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
 
     /**
      * The same switch, set by settings sync from another device. Share screen with Macs turned on this way never allows
-     * unattended viewing ([screenOnBySync]): a Mac's Show phone screens is not this phone's consent.
+     * unattended viewing ([screenOnBySync]): a synced choice is not this phone's consent.
      */
     fun setGlobalFromSync(feature: ContinoidFeature, enabled: Boolean) {
         val wasOn = mutableState.value.globalFeatures[feature] == true
@@ -276,6 +282,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
     val screenOnBySync: Boolean get() = preferences.getBoolean(KEY_SCREEN_ON_BY_SYNC, false)
 
     private fun applyGlobal(feature: ContinoidFeature, enabled: Boolean): Boolean {
+        if (feature.controlledByMac) return false
         if (enabled && feature == ContinoidFeature.SCREEN && mutableState.value.globalFeatures[feature] != true && raisingBlocked()) return false
         val effective = enabled && BuildGates.featureBuilt(feature)
         preferences.edit().putBoolean("global.${feature.key}", effective).apply()
@@ -286,6 +293,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
     }
 
     fun setForDevice(deviceId: String, feature: ContinoidFeature, enabled: Boolean) {
+        if (feature.controlledByMac) return
         if (enabled && feature == ContinoidFeature.SCREEN && mutableState.value.deviceFeatures[deviceId]?.get(feature) != true && raisingBlocked()) return
         preferences.edit().putBoolean("device.$deviceId.${feature.key}", enabled).apply()
         val current = mutableState.value.deviceFeatures[deviceId].orEmpty() + (feature to enabled)
@@ -297,6 +305,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
     fun isEnabled(feature: ContinoidFeature, deviceId: String?): Boolean {
         val snapshot = mutableState.value
         if (!BuildGates.featureBuilt(feature)) return false
+        if (feature.controlledByMac) return true
         if (feature.needsDeviceGrant && deviceId != null) {
             return snapshot.globalFeatures[feature] == true && snapshot.deviceFeatures[deviceId]?.get(feature) == true
         }
@@ -363,6 +372,11 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
     fun setBackgroundClipboardEnabled(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_BACKGROUND_CLIPBOARD, enabled).apply()
         mutableState.value = mutableState.value.copy(backgroundClipboardEnabled = enabled)
+    }
+
+    fun setClipboardNotificationEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_CLIPBOARD_NOTIFICATION, enabled).apply()
+        mutableState.value = mutableState.value.copy(clipboardNotificationEnabled = enabled)
     }
 
     fun setClipboardFilesEnabled(enabled: Boolean) {
@@ -562,14 +576,14 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
     private fun load(defaultDeviceName: String): ContinoidSettingsState {
         val globals = ContinoidFeature.entries.associateWith {
             BuildGates.featureBuilt(it) &&
-                preferences.getBoolean("global.${it.key}", dev.continoid.android.setup.DefaultsGeneration.featureDefault(it, defaultsGeneration))
+                (it.controlledByMac || preferences.getBoolean("global.${it.key}", dev.continoid.android.setup.DefaultsGeneration.featureDefault(it, defaultsGeneration)))
         }
         val perDevice = mutableMapOf<String, MutableMap<ContinoidFeature, Boolean>>()
         preferences.all.forEach { (key, value) ->
             if (!key.startsWith("device.") || value !is Boolean) return@forEach
             ContinoidFeature.entries.firstOrNull { key.endsWith(".${it.key}") }?.let { feature ->
                 val deviceId = key.removePrefix("device.").removeSuffix(".${feature.key}")
-                if (deviceId.isNotBlank()) perDevice.getOrPut(deviceId, ::mutableMapOf)[feature] = value
+                if (deviceId.isNotBlank() && !feature.controlledByMac) perDevice.getOrPut(deviceId, ::mutableMapOf)[feature] = value
             }
         }
         val notificationApplications = preferences.all.mapNotNull { (key, value) ->
@@ -592,6 +606,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
             autoClipboardGlobal = preferences.getBoolean(KEY_AUTO_CLIPBOARD_GLOBAL, true),
             autoClipboardDevices = autoClipboardDevices,
             backgroundClipboardEnabled = preferences.getBoolean(KEY_BACKGROUND_CLIPBOARD, false),
+            clipboardNotificationEnabled = preferences.getBoolean(KEY_CLIPBOARD_NOTIFICATION, false),
             clipboardFilesEnabled = preferences.getBoolean(KEY_CLIPBOARD_FILES, true),
             clipboardEagerLimit = preferences.getLong(KEY_CLIPBOARD_EAGER_LIMIT, ClipLimits.DEFAULT_EAGER_LIMIT)
                 .takeIf { it in ClipLimits.EAGER_LIMIT_CHOICES } ?: ClipLimits.DEFAULT_EAGER_LIMIT,
@@ -616,7 +631,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
             updatesAutoAll = if (preferences.contains(KEY_UPDATES_AUTO_ALL)) preferences.getBoolean(KEY_UPDATES_AUTO_ALL, false) else null,
             smsReplyAsSms = preferences.getBoolean(KEY_SMS_REPLY_AS_SMS, false),
             dialerAskFirst = preferences.getBoolean(KEY_DIALER_ASK_FIRST, false),
-            connectAwayChoice = if (preferences.contains(KEY_CONNECT_AWAY)) preferences.getBoolean(KEY_CONNECT_AWAY, true) else null,
+            connectAwayChoice = if (preferences.contains(KEY_CONNECT_AWAY)) preferences.getBoolean(KEY_CONNECT_AWAY, CONNECT_AWAY_DEFAULT) else null,
             emailCodesChoice = if (preferences.contains(KEY_EMAIL_CODES)) preferences.getBoolean(KEY_EMAIL_CODES, true) else null,
 
             callMediaPolicy = CallMediaPolicy(
@@ -638,6 +653,7 @@ class ContinoidSettings(context: Context, defaultDeviceName: String, private val
         internal const val KEY_AUTO_CLIPBOARD_GLOBAL = "clipboard.auto.global"
         private const val KEY_AUTO_CLIPBOARD_DEVICE_PREFIX = "clipboard.auto.device."
         private const val KEY_BACKGROUND_CLIPBOARD = "clipboard.background.enabled"
+        private const val KEY_CLIPBOARD_NOTIFICATION = "clipboard.notification.enabled"
         internal const val KEY_CLIPBOARD_FILES = "clipboard.files.enabled"
         private const val KEY_CLIPBOARD_EAGER_LIMIT = "clipboard.files.eager_limit"
         private const val KEY_SCREENSHOT_SEND = "clipboard.screenshot.enabled"

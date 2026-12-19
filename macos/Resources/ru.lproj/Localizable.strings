@@ -76,22 +76,18 @@
 "calls.sim.key" = "Нажмите %d";
 "calls.sim.question" = "С какой SIM-карты звонить?";
 "calls.state.loading" = "Подключение к %@…";
-"calls.state.macOff" = "Звоните через %@ с этого Mac";
-"calls.state.macOff.detail" = "Каждый звонок идёт с телефона. Звук остаётся на телефоне или в его наушниках.";
 "calls.state.noPhone" = "Подключите телефон, чтобы звонить с этого Mac";
 "calls.state.phoneOff" = "Разрешите этот Mac на %@";
-"calls.state.phoneOff.detail" = "В Continoid на телефоне: Настройки > Звонки > Окно звонков, затем включите этот Mac.";
-"calls.state.settings" = "Настройки звонков";
+"calls.state.phoneOff.detail" = "На телефоне откройте Continoid: Настройки > Телефон > Окно звонков, затем разрешите этот Mac.";
 "calls.state.tooOld" = "Обновите Continoid на %@";
 "calls.state.tooOld.detail" = "Окну звонков нужна последняя версия Continoid на обоих устройствах.";
-"calls.state.turnOn" = "Включить для %@";
 "calls.time.now" = "Только что";
 "calls.time.yesterday" = "Вчера";
 "calls.whatsApp.video" = "Видеозвонок в WhatsApp (Shift-Option-Return)";
 "calls.whatsApp.voice" = "Звонок в WhatsApp (Option-Return)";
 "calls.window" = "Звонки";
 "calls.window.detail" = "Клавиатура, контакты и недавние звонки телефона. Звонки идут через телефон.";
-"calls.window.footnote" = "Каждый звонок идёт с телефона, поэтому звук остаётся на телефоне или в его наушниках. Android не даёт приложениям передавать его на Mac. Каждому телефону нужно разрешить этот Mac в Continoid.";
+"calls.window.footnote" = "Каждый звонок идёт с телефона, поэтому звук остаётся на телефоне или в его наушниках. Android не даёт приложениям передавать его на Mac. Разрешите этот Mac в Continoid на телефоне.";
 "calls.window.macContacts" = "Включить контакты с этого Mac";
 "calls.window.macContacts.detail" = "Искать в Контактах. Имена и номера остаются на этом Mac.";
 "calls.window.open" = "Открыть окно звонков";
@@ -116,7 +112,8 @@
 "connect.debug.relayOnly" = "Только ретранслятор";
 "connect.debug.relayOnly.detail" = "Закрывает остальные маршруты, чтобы проверить ретранслятор";
 "connect.debug.url" = "Адрес сервиса";
-"connect.detail" = "Связь с вашими устройствами из любой сети. Они соединяются напрямую, когда это возможно, или через ретранслятор Continoid, который видит только зашифрованные данные. Без учётной записи.";
+"connect.service.detail" = "Требуется настроенный сервис Continoid. Tailscale работает и при выключенной функции.";
+"connect.detail" = "Используйте настроенный сервис Continoid для связи с сопряжёнными устройствами через интернет, напрямую или через зашифрованный ретранслятор. Учётная запись не нужна.";
 "connect.open" = "Открыть";
 "connect.privacy" = "Ретрансляторы и сервис Continoid не видят имён, файлов и сообщений. Выключение отключает интернет-сервис Continoid. Устройства в одной сети Wi-Fi или с отдельным подключением Tailscale по-прежнему могут соединяться.";
 "connect.relay.bom" = "Мумбаи";
@@ -134,7 +131,7 @@
 "connect.status" = "Состояние";
 "connect.status.connecting" = "Включено. Подключение к сервису Continoid…";
 "connect.status.noService" = "Включено только для той же сети Wi-Fi и частных сетей. В этой сборке нет сервиса Continoid.";
-"connect.status.off" = "Выключено";
+"connect.status.off" = "Выключено. Tailscale продолжает работать.";
 "connect.status.online" = "Включено. Ваши устройства видят этот Mac из других сетей.";
 "connect.status.starting" = "Запуск…";
 "connect.status.unavailable" = "Недоступно в этой сборке";
@@ -144,12 +141,16 @@
 "devices.none.detail" = "Свяжите устройство ниже. На обоих экранах появится код; подтверждайте, только если он совпадает.";
 "devices.pair" = "Связать новое устройство";
 "devices.pair.detail" = "Откройте Continoid на обоих устройствах в одной сети Wi-Fi или Tailscale. Подтверждайте сопряжение, только если коды совпадают.";
-"devices.pair.address" = "Сопряжение по имени или адресу в Tailscale";
-"devices.pair.address.detail" = "Для устройства в вашей сети Tailscale. Сначала нажмите там «Разрешить сопряжение».";
+"devices.pair.discovery" = "Поиск устройств";
+"devices.pair.networks" = "В сетях Wi-Fi и Tailscale";
+"devices.pair.manual" = "Сопряжение вручную";
+"devices.pair.android" = "Приложение для Android";
+"devices.pair.address" = "Имя или IP-адрес в Tailscale";
+"devices.pair.address.detail" = "Сначала разрешите сопряжение на другом устройстве.";
 "devices.pair.address.placeholder" = "work или 100.64.0.10";
 "devices.trustAsMine" = "Доверять как своему устройству";
 "devices.restricted.detail" = "Сопряжено через Tailscale или это сервер: с ним ничего не делится, пока вы не доверите ему.";
-"devices.pair.searching" = "Поиск устройств Continoid в Wi-Fi и Tailscale…";
+"devices.pair.searching" = "Поиск в сетях Wi-Fi и Tailscale…";
 "devices.permissions.intro" = "Что этот Mac передаёт на %@.";
 "drop.detail" = "Это окно останется открытым при переходе в Finder.";
 "drop.hint" = "Перетащите файлы или папки, чтобы по очереди отправить их на подключенное Android-устройство";
@@ -345,12 +346,12 @@
 "remote.count.scroll" = "Прокрутки: %d";
 "remote.count.text" = "Тексты: %d";
 "remote.devices" = "Телефоны, которые могут управлять этим Mac";
-"remote.footnote" = "Каждому телефону нужно своё разрешение в строке «Устройства», а в Continoid на телефоне должно быть включено «Удалённое управление». Для текста, клавиш и слайдов используется короткий список клавиш; сочетания вроде «Завершить» или «Заблокировать» не отправляются.";
+"remote.footnote" = "Разрешите управление этим Mac для каждого нужного телефона. Для текста, клавиш и слайдов используется короткий список клавиш; сочетания вроде «Завершить» или «Заблокировать» не отправляются.";
 "remote.grant" = "Разрешить удалённое управление";
 "remote.grant.globalOff" = "Удалённое управление выключено на этом Mac. Включите его в разделе «Удалённое управление».";
 "remote.grant.off" = "Выключено, пока вы не разрешите";
 "remote.grant.on" = "Может управлять указателем, клавиатурой и слайдами этого Mac";
-"remote.grant.phoneOff" = "Включите «Удалённое управление» в Continoid на %@";
+"remote.grant.phoneOff" = "Удалённое управление недоступно на %@. Обновите Continoid на этом устройстве.";
 "remote.log" = "Журнал сеансов";
 "remote.log.clear" = "Очистить журнал";
 "remote.log.clear.body" = "Записи о прошлых сеансах удалённого управления будут удалены с этого Mac.";
@@ -414,7 +415,7 @@
 "settings.autoClipboard.detail" = "Скопируйте на одном устройстве, вставьте на другом.";
 "settings.autoClipboard.note" = "Работает, пока оба устройства подключены и буфер обмена включён на обоих. Пароли и другие скрытые данные никогда не отправляются.";
 "settings.autoClipboard.offEverywhere" = "Выключено для всех устройств в разделе «Буфер обмена»";
-"settings.away" = "Связь вне дома";
+"settings.away" = "Связь вне дома (Continoid)";
 "settings.calls" = "Звонки";
 "settings.clipboard" = "Буфер обмена";
 "settings.clipboardEager" = "Сразу отправлять до";
@@ -666,7 +667,7 @@
 "panel.addDevice" = "Добавить новое устройство";
 "panel.addDevice.hide" = "Скрыть добавление устройств";
 "devices.lookAgain.detail" = "Заново объявляет этот Mac и сразу пробует подключить все сопряжённые устройства";
-"devices.lookAgain.action" = "Искать снова";
+"devices.lookAgain.action" = "Обновить";
 "rediscover.looking" = "Поиск устройств…";
 "rediscover.found" = "Найдено: %@";
 "rediscover.missing" = "По-прежнему нет связи: %@";
@@ -1212,7 +1213,7 @@
 "actions.grant" = "Разрешить действия на Mac";
 "actions.grant.globalOff" = "Действия на Mac выключены на этом Mac. Включите их в разделе «Медиа и действия».";
 "actions.grant.on" = "Может запускать действия, приложения и быстрые команды из вашего списка";
-"actions.grant.phoneOff" = "Включите «Действия на Mac» в Continoid на %@";
+"actions.grant.phoneOff" = "Действия на Mac недоступны на %@. Обновите Continoid на этом устройстве.";
 "actions.lock" = "Заблокировать экран";
 "actions.lock.accessibility" = "Блокировка экрана нажимает сочетание macOS «Заблокировать экран», для этого нужен Универсальный доступ. Включите Continoid в «Конфиденциальность и безопасность» > «Универсальный доступ».";
 "actions.lock.detail" = "Блокирует этот Mac, как Control-Command-Q";
@@ -1463,10 +1464,6 @@
 /* Phone screen to Mac */
 "panel.phoneScreen" = "Показать экран телефона";
 "quick.file.screen" = "Показать экран: %@";
-"screen.settings.card" = "Экран телефона";
-"screen.settings.switch" = "Показывать экраны телефонов";
-"screen.settings.switch.detail" = "Экран телефона в окне на этом Mac.";
-"screen.settings.note" = "В панели меню выберите Файл > Показать экран или начните показ на телефоне. Если телефон разрешает это Mac, кнопка «Управлять» в окне нажимает, листает и печатает на нём. Пока идёт показ, телефон показывает уведомление с кнопкой Стоп; на этом Mac ничего не записывается и не сохраняется.";
 "screen.status.notConnected" = "%@ не подключён";
 "screen.status.asked" = "Просим %@ показать экран";
 "screen.status.expired" = "%@ не ответил";
@@ -1857,7 +1854,8 @@
 "tailscale.status.running" = "Tailscale подключён";
 "tailscale.status.unavailable" = "Не удалось проверить Tailscale";
 "tailscale.detail.checking" = "Проверяем официальное приложение Tailscale на этом Mac.";
-"tailscale.detail.notInstalled" = "При желании установите официальное приложение Tailscale на оба устройства и войдите в одну сеть Tailscale. Continoid также работает через Wi-Fi и подключение вне дома.";
+"tailscale.away.detail" = "Связь вне дома через Tailscale. Сервис Continoid можно оставить выключенным.";
+"tailscale.detail.notInstalled" = "Установите официальное приложение Tailscale на оба устройства и войдите в одну сеть Tailscale.";
 "tailscale.detail.needsLogin" = "Откройте Tailscale и войдите в аккаунт. Подключите другое устройство к той же сети Tailscale и вернитесь сюда.";
 "tailscale.detail.stopped" = "Откройте Tailscale и подключитесь. Оставьте подключение включённым на обоих устройствах и вернитесь сюда.";
 "tailscale.detail.needsApproval" = "Администратор вашей сети Tailscale должен одобрить этот Mac, прежде чем он сможет подключиться.";
@@ -1960,7 +1958,7 @@
 "display.grant.defaultValue" = "По умолчанию (%@)";
 "display.unattended.title" = "Неконтролируемый доступ";
 "display.unattended.detail" = "Устройства с вариантом «По умолчанию» видят экран этого Mac без вопроса. Серверам и агентам это недоступно.";
-"display.grant.phoneOff" = "Включите «Видеть экраны Mac» в Continoid на %@";
+"display.grant.phoneOff" = "Просмотр экрана недоступен на %@. Обновите Continoid на этом устройстве.";
 "display.grant.recordingOff" = "Нужен доступ к записи экрана";
 "display.log.phone" = "Остановлено на телефоне";
 "display.log.disabled" = "Завершено: разрешение выключено";
@@ -2117,7 +2115,10 @@
 "status.callControl.notFound" = "Эта кнопка звонка больше недоступна";
 "status.callControl.unavailable" = "Эта кнопка звонка сейчас недоступна";
 "status.callControl.permission" = "Разрешите управление звонками на %@";
+"status.callControl.speakerPermission" = "Включите управление звонками Continoid в специальных возможностях на %@";
+"status.callControl.speakerUnavailable" = "Разблокируйте %@ и откройте экран звонка, чтобы снова попробовать включить динамик";
 "status.callControl.failed" = "Не удалось переключить управление звонком";
+"status.callControl.noAnswer" = "Android не подтвердил команду управления звонком";
 
 /* Phone quiet controls (DND and ringer silence). */
 "quick.dnd" = "Не бесп.";
@@ -2372,7 +2373,7 @@
 "androidDownload.useWeb" = "Скачать из интернета";
 "androidDownload.webFallback" = "Локальная загрузка недоступна. Эта ссылка ведёт в интернет.";
 "androidDownload.retryLocal" = "Создать новую локальную ссылку";
-"localPair.android.detail" = "Приложение уже установлено? Выполните сопряжение по QR-коду.";
-"localPair.short" = "Сопрячь по QR";
+"localPair.android.detail" = "Для телефонов Android с установленным Continoid.";
+"localPair.short" = "QR для сопряжения";
 "androidDownload.showInstaller" = "QR для загрузки";
 "localPair.approvalHeld" = "Сопряжение разрешено, пока открыта настройка.";

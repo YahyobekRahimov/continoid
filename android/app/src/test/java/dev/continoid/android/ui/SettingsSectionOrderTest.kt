@@ -56,11 +56,20 @@ class SettingsSectionOrderTest {
     fun everyCardHasAGroup() {
         SettingsGroup.entries.forEach { group -> assertTrue("$group has no cards", SettingsCard.entries.any { it.group == group }) }
         assertEquals(SettingsCard.entries.size, SettingsCard.entries.map { it.key }.toSet().size)
-        // Ping, Find and Battery act on a device: Devices. The screens and Mac actions: Control.
-        assertEquals(SettingsGroup.DEVICES, SettingsCard.FIND_PING.group)
-        assertEquals(SettingsGroup.DEVICES, SettingsCard.BATTERY.group)
+        // Match the macOS Phone and Control groups.
+        assertEquals(listOf(SettingsCard.NOTIFICATIONS, SettingsCard.CODES, SettingsCard.FOCUS, SettingsCard.MESSAGES,
+            SettingsCard.CALLS, SettingsCard.CALLS_WINDOW, SettingsCard.CALL_QUIET, SettingsCard.BATTERY,
+            SettingsCard.FIND, SettingsCard.PING), SettingsCard.entries.filter { it.group == SettingsGroup.PHONE })
+        assertEquals(listOf(SettingsCard.THIS_PHONE, SettingsCard.PAIRED, SettingsCard.PAIR, SettingsCard.TAILSCALE, SettingsCard.AWAY),
+            SettingsCard.entries.filter { it.group == SettingsGroup.DEVICES })
+        assertEquals(listOf(SettingsCard.ACTIVITY, SettingsCard.PERMISSIONS, SettingsCard.LOGGING, SettingsCard.RESET),
+            SettingsCard.entries.filter { it.group == SettingsGroup.PRIVACY })
         assertEquals(SettingsGroup.CONTROL, SettingsCard.SHARE_SCREEN.group)
-        assertEquals(SettingsGroup.CONTROL, SettingsCard.MAC_ACTIONS.group)
+        assertEquals(SettingsGroup.CONTROL, SettingsCard.REMOTE.group)
+        val macOwned = setOf(ContinoidFeature.REMOTE_INPUT, ContinoidFeature.MEDIA,
+            ContinoidFeature.MAC_ACTIONS, ContinoidFeature.SCREEN_CONTROL)
+        assertTrue(PermissionOrder.flatten().none { it in macOwned })
+        assertTrue(DeviceChoices.none { choice -> choice.features.any { it in macOwned } })
     }
 
     @Test

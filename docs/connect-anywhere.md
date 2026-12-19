@@ -1,7 +1,8 @@
 # Connect anywhere
 
 > This is the inherited architecture and design record. Hostnames under `example.invalid` are
-> examples. For Continoid's current service configuration, see [the deployment guide](connect-anywhere-deploy.md).
+> examples. Connect away from home now defaults to off, and Tailscale works independently of that switch.
+> For Continoid's current service configuration, see [the deployment guide](connect-anywhere-deploy.md).
 
 
 Status: architecture spec for Continoid, 2026-10-25. **Phase 1 is built (2026-10-27,
@@ -20,7 +21,7 @@ behind an opt-in switch. The transfer engine (section 8) is not part of it.
 | Rust core `continoid-connect` | One UDP socket shared by STUN, TURN and QUIC (RFC 9443); TURN client over UDP (Allocate, Refresh, ChannelBind, shared per relay); ICE agent with host, server-reflexive and relay candidates, nomination with a 300 ms window, keep-alive checks every 5 s, failover after 3 missed checks and upgrades after 3 good ones; QUIC (quinn 0.11, rustls ring, TLS 1.3, Ed25519 certificates both ways, pins, exporter); the route race (learned LAN and VPN addresses 2 at a time 150 ms apart, ICE through the control service in parallel); upgrades every minute, on network change and on foreground; the rendezvous client with keystore-signed node auth and adaptive keep-alive; a loopback bridge that hands each tunnel's stream 0 to the app with a one-time token | `rust/core` |
 | Control service `continoid-rendezvous` | Node auth (P-256, optional proof of work), presence, sealed signal forwarding, relay grants with TURN REST credentials (one relay per session for both sides), rate limits, health endpoints, one TOML settings file | `rust/rendezvous`, `server/rendezvous` |
 | Relay | coturn 4.18.0 pinned by digest, the section 9.7 settings rendered from the environment into a tmpfs, compose stack | `server/relay` |
-| Android and Mac | "Connect away from home" (on by default since 0.10.0-rev.1, see below; it was off until chosen before) in setup (question and bundle) and Settings; tunnel sessions run the unchanged session with `continoid-auth-v2`; `connect.setup` and `connect.addresses`; pair secrets per device; route on the device page; a 3 s ping probe after network changes for quick failover | `android/.../connect`, `macos/.../Connect*.swift` |
+| Android and Mac | "Connect away from home" (off by default in current builds; historical beta behavior below) in setup (question and bundle) and Settings; tunnel sessions run the unchanged session with `continoid-auth-v2`; `connect.setup` and `connect.addresses`; pair secrets per device; route on the device page; a 3 s ping probe after network changes for quick failover | `android/.../connect`, `macos/.../Connect*.swift` |
 | Protocol | Draft key `connect_draft1` (instead of the `capabilities` array, per the contract's draft rule), `connect.setup`, `connect.setup.ack`, `connect.addresses`; in-band ICE and `connect.route` listed as designed | `protocol/messages.json`, `docs/protocol.md` |
 | Vectors | `connect-v1.json` from the Rust core (pair secret, pair check, rendezvous IDs, signal key, sealing, node auth, TURN credentials, transcript), checked by Rust, Python, Android and the Mac; `connectSetup` and `connectAddresses` in `protocol-v1.json` | `protocol/test-vectors` |
 

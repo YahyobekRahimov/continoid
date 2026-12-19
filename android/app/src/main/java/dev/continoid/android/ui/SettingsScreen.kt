@@ -84,6 +84,7 @@ data class SettingsState(
     val backgroundClipboardEnabled: Boolean,
     val backgroundClipboardStatus: dev.continoid.android.BackgroundClipboardStatus,
     val backgroundClipboardCommand: String,
+    val clipboardNotificationEnabled: Boolean = false,
     /** Clipboard > Copy images and files. */
     val clipboardFilesEnabled: Boolean = true,
     /** Clipboard > Send right away up to, in bytes; 0 is "Always ask when pasting". */
@@ -151,8 +152,14 @@ data class SettingsState(
     /** Paired devices (not agents) for the cards' Devices chips. */
     val devices: List<SettingsDevice> = emptyList(),
 ) {
+    val showsDeviceChoices: Boolean get() = devices.size > 1
+
     fun featureOn(feature: ContinoidFeature): Boolean =
-        if (feature.needsDeviceGrant) globalFeatures[feature] == true else globalFeatures[feature] != false
+        if (feature.needsDeviceGrant) globalFeatures[feature] == true
+        else globalFeatures[feature] != false && devices.singleOrNull()?.on?.get(feature) != false
+
+    val autoClipboardOn: Boolean get() = autoClipboardEnabled && devices.singleOrNull()?.autoClipboard != false
+    val syncOn: Boolean get() = sync.switches.enabled && devices.singleOrNull()?.sync != false
 }
 
 class SettingsActions(
@@ -183,6 +190,7 @@ class SettingsActions(
     val setDirectCalls: (Boolean) -> Unit = {},
     val setAutoClipboard: (Boolean) -> Unit = {},
     val setBackgroundClipboard: (Boolean) -> Unit = {},
+    val setClipboardNotification: (Boolean) -> Unit = {},
     val setClipboardFiles: (Boolean) -> Unit = {},
     val setClipboardEagerLimit: (Long) -> Unit = {},
     val setScreenshotSend: (Boolean) -> Unit = {},
@@ -254,8 +262,8 @@ enum class SettingsSection(
     CALLS(SettingsCard.CALLS, R.string.feature_calls, R.string.feature_calls),
     CALLS_WINDOW(SettingsCard.CALLS_WINDOW, R.string.dialer_title, R.string.dialer_title),
     FILES(SettingsCard.FILES, R.string.feature_files, R.string.feature_files),
-    MEDIA(SettingsCard.MEDIA, R.string.feature_media, R.string.settings_media),
-    REMOTE_CONTROL(SettingsCard.REMOTE, R.string.feature_remote_input, R.string.settings_remote_control),
+    MEDIA(SettingsCard.CAMERA, R.string.feature_camera, R.string.settings_media),
+    REMOTE_CONTROL(SettingsCard.REMOTE, R.string.remote_speed_title, R.string.settings_remote_control),
     PRIVACY(SettingsCard.ACTIVITY, R.string.settings_show_previews, R.string.settings_privacy),
     UPDATES(SettingsCard.UPDATES, R.string.settings_search_check_updates, R.string.settings_updates),
     GENERAL(SettingsCard.GENERAL, R.string.settings_background_title, R.string.settings_general),

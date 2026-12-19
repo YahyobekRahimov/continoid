@@ -153,7 +153,7 @@ final class SettingsSearchRegistryTests: XCTestCase {
         return model
     }
 
-    /// One paired phone, connected: the Devices rows and their chips are hidden everywhere.
+    /// One paired phone, connected: optional Devices rows are hidden, but Mac actions still needs a grant.
     private var singleDeviceModel: SettingsModel {
         var model = emptyModel
         let phone = TrustedDeviceInfo(id: phoneID, name: "OnePlus 11")
@@ -292,7 +292,7 @@ final class SettingsSearchRegistryTests: XCTestCase {
                 }
             }
         }
-        XCTAssertGreaterThanOrEqual(revealed, 6, "the off state hides the Calls window and text message options")
+        XCTAssertGreaterThanOrEqual(revealed, 2, "the off state hides text message options")
     }
 
     /// One anchor per row: a card that repeats its switch's anchor is highlighted twice, and the scroll picks either.
@@ -315,34 +315,41 @@ final class SettingsSearchRegistryTests: XCTestCase {
     /// The ids people's searches and the Android registry share did not change with the six groups.
     func testRegistryKeysAreTheOnesBeforeTheGroups() {
         let ids = Set(SettingsSearchRegistry.staticEntries.map(\.id))
+        XCTAssertFalse(ids.contains("remote.screen"))
+        XCTAssertFalse(ids.contains("calls.dialer_draft1"))
         for id in ["thisMac.name", "devices.lookAgain", "devices.away", "devices.pair", "clipboard.clipboard", "clipboard.auto", "clipboard.eager",
                    "notifications.notifications", "notifications.codes", "notifications.focusShare", "messages.switch", "calls.calls", "calls.call_quiet_draft1",
-                   "calls.dialer_draft1", "files.files", "files.received", "media.media", "media.links", "media.ping", "media.find_device", "media.battery",
-                   "media.mac_actions_draft1", "media.browsers", "remoteControl.remote_input_draft1", "remote.displayShare.unattended", "remote.screen",
+                   "files.files", "files.received", "media.media", "media.links", "media.ping", "media.find_device", "media.battery",
+                   "media.mac_actions_draft1", "media.browsers", "remoteControl.remote_input_draft1", "remote.displayShare.unattended",
                    "privacy.previews", "privacy.reset", "updates.status", "general.sync", "about.version", "away.switch", "developer.hide"] {
             XCTAssertTrue(ids.contains(id), id)
         }
         let dynamic = Set(SettingsSearchRegistry.dynamicEntries(fullModel).map(\.id))
-        for id in ["device.\(phoneID)", "device.\(phoneID).1", "remote.device.\(phoneID)", "display.device.\(phoneID)", "calls.device.\(phoneID)",
+        for id in ["device.\(phoneID)", "device.\(phoneID).1", "remote.device.\(phoneID)", "display.device.\(phoneID)",
                    "media.device.\(phoneID)", "media.app.com.apple.Safari", "agent.\(phoneID).agent-1"] {
             XCTAssertTrue(dynamic.contains(id), id)
         }
     }
 
-    func testDevicesRowsAndChipsOnlyShowForMoreThanOneDevice() {
+    func testMacOwnedGrantsStayVisibleForOneDevice() {
         XCTAssertFalse(singleDeviceModel.showsDeviceChoices)
         XCTAssertTrue(fullModel.showsDeviceChoices)
         let single = SettingsSearchRegistry.entries(singleDeviceModel)
-        XCTAssertFalse(single.contains { $0.id == "remote.devices" || $0.id == "media.devices" })
-        XCTAssertFalse(single.contains { $0.id.hasPrefix("remote.device.") || $0.id.hasPrefix("media.device.") || $0.id.hasPrefix("calls.device.") })
+        XCTAssertTrue(single.contains { $0.id == "remote.devices" })
+        XCTAssertTrue(single.contains { $0.id == "remote.device.\(phoneID)" })
+        XCTAssertFalse(single.contains { $0.id.hasPrefix("calls.device.") })
+        XCTAssertTrue(single.contains { $0.id == "media.devices" })
+        XCTAssertTrue(single.contains { $0.id == "media.device.\(phoneID)" })
         XCTAssertTrue(single.contains { $0.id == "device.\(phoneID)" })
         // The rows that are not a Devices chip stay findable for a single phone.
         XCTAssertTrue(single.contains { $0.card == .battery && $0.scope == phoneID && $0.title == L10n.text("battery.alerts", fallback: "Battery alerts") })
         XCTAssertTrue(single.contains { $0.card == .macScreen && $0.title == MacScreenSettings.grantTitle })
 
         let drawn = SettingsGroup.allCases.flatMap { recorded($0, singleDeviceModel, expanded: true) }
-        XCTAssertFalse(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"))))
-        XCTAssertFalse(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"))))
+        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"))))
+        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: phoneID, title: L10n.text("remote.grant", fallback: "Allow remote control"))))
+        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"))))
+        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: phoneID, title: L10n.text("actions.grant", fallback: "Allow Mac actions"))))
         XCTAssertFalse(drawn.contains(SearchAnchorID(scope: phoneID, title: ContinoidFeature.clipboard.title)), "the phone's chip in Clipboard")
 
         let both = SettingsSearchRegistry.entries(fullModel)
@@ -449,8 +456,8 @@ final class SettingsSearchRegistryTests: XCTestCase {
         XCTAssertEqual(eager.expands(in: fullModel), .clipboard)
         let macContacts = SettingsSearchRegistry.staticEntries.first { $0.id == "calls.window.macContacts" }!
         XCTAssertEqual(macContacts.expands(in: fullModel), .callsWindow)
-        XCTAssertNil(macContacts.expands(in: emptyModel), "with Calls window off the jump lands on its switch")
-        XCTAssertEqual(macContacts.anchorTitle(in: emptyModel), ContinoidFeature.dialer.title)
+        XCTAssertEqual(macContacts.expands(in: emptyModel), .callsWindow)
+        XCTAssertEqual(macContacts.anchorTitle(in: emptyModel), macContacts.title)
         let keep = SettingsSearchRegistry.staticEntries.first { $0.id == "messages.keep" }!
         XCTAssertNil(keep.expands(in: fullModel))
         XCTAssertNil(keep.expands(in: emptyModel), "with Text messages off the jump lands on its switch")
@@ -546,7 +553,7 @@ final class DeviceChoicesTests: XCTestCase {
         let model = model()
         do {
             let actions = recording(recorder)
-            for feature in ContinoidFeature.allCases where !feature.needsDeviceGrant {
+            for feature in ContinoidFeature.allCases where !feature.needsDeviceGrant && feature != .dialer {
                 let chips = DeviceChoices.feature(feature, model, actions)
                 XCTAssertEqual(chips.map(\.id), [phoneID, macID])
                 for chip in chips {
@@ -560,7 +567,7 @@ final class DeviceChoicesTests: XCTestCase {
         }
         XCTAssertTrue(recorder.calls.contains(Call(device: phoneID, what: ContinoidFeature.files.rawValue, on: true)), "Files was off for the phone")
         XCTAssertTrue(recorder.calls.contains(Call(device: macID, what: ContinoidFeature.files.rawValue, on: false)))
-        XCTAssertEqual(recorder.calls.count, ContinoidFeature.allCases.filter { !$0.needsDeviceGrant }.count * 2)
+        XCTAssertEqual(recorder.calls.count, ContinoidFeature.allCases.filter { !$0.needsDeviceGrant && $0 != .dialer }.count * 2)
         // The phone turned Clipboard off on its side: its chip says so.
         let clipboard = DeviceChoices.feature(.clipboard, model, SettingsActions())
         XCTAssertEqual(clipboard.first?.note, "Off on OnePlus 11")
@@ -584,10 +591,6 @@ final class DeviceChoicesTests: XCTestCase {
             let mac = DeviceChoices.macActions(model, actions)
             XCTAssertEqual(mac.map(\.isOn), [false, true])
             mac[0].set(true)
-            let window = DeviceChoices.callsWindow(model, actions)
-            XCTAssertEqual(window.map(\.id), [phoneID], "a Mac cannot place calls")
-            XCTAssertEqual(window.first?.isOn, true)
-            window[0].set(false)
             let quiet = DeviceChoices.callQuiet(model, actions)
             XCTAssertEqual(quiet.map(\.isOn), [true, false])
             quiet[1].set(true)
@@ -600,7 +603,6 @@ final class DeviceChoicesTests: XCTestCase {
             Call(device: macID, what: "autoClipboard", on: true),
             Call(device: phoneID, what: ContinoidFeature.remoteInput.rawValue, on: false),
             Call(device: phoneID, what: ContinoidFeature.macActions.rawValue, on: true),
-            Call(device: phoneID, what: ContinoidFeature.dialer.rawValue, on: false),
             Call(device: macID, what: ContinoidFeature.callQuiet.rawValue, on: true),
             Call(device: phoneID, what: "sync", on: true),
         ])
@@ -633,6 +635,22 @@ final class DeviceChoicesTests: XCTestCase {
         auto.set(!auto.isOn)
         XCTAssertEqual(settings.autoClipboardDevices[phoneID], !auto.isOn)
         XCTAssertEqual(DeviceChoices.autoClipboard(current(), actions).first?.isOn, !auto.isOn)
+
+        defaults.set(false, forKey: "settings.global.dialer_draft1")
+        defaults.set(false, forKey: "settings.device.\(phoneID).dialer_draft1")
+        let callsSettings = ContinoidSettings(defaults: defaults)
+        XCTAssertTrue(callsSettings.isEnabled(.dialer, for: phoneID))
+        callsSettings.setGlobal(.dialer, enabled: false)
+        callsSettings.setForDevice(phoneID, feature: .dialer, enabled: false)
+        XCTAssertTrue(callsSettings.isEnabled(.dialer, for: phoneID))
+
+        settings.setGlobal(.macActions, enabled: true)
+        let macActions = try XCTUnwrap(DeviceChoices.macActions(current(), actions).first)
+        XCTAssertFalse(macActions.isOn)
+        XCTAssertFalse(settings.isEnabled(.macActions, for: phoneID))
+        macActions.set(true)
+        XCTAssertTrue(settings.isEnabled(.macActions, for: phoneID))
+        XCTAssertEqual(DeviceChoices.macActions(current(), actions).first?.isOn, true)
     }
 }
 

@@ -18,7 +18,7 @@ class SetupTypedTest {
             match("I mainly want my WhatsApp notifications and to send photos to my Mac"),
         )
         assertEquals(
-            listOf("clipboard" to Answers.PICK, "calls" to Answers.PICK, "media" to Answers.NO),
+            listOf("clipboard" to Answers.PICK, "calls" to Answers.PICK),
             match("copy paste and calls but no music"),
         )
         assertEquals(
@@ -26,7 +26,7 @@ class SetupTypedTest {
             match("Хочу уведомления и фото на Mac, без звонков"),
         )
         assertEquals(listOf("focus" to Answers.BOTH) + updateAnswers("updates" to Answers.EARLY), match("Do not disturb in sync, and beta updates"))
-        assertEquals(listOf("remote" to Answers.PICK), match("control my mac with a touchpad for slides"))
+        assertEquals(emptyList<Pair<String, String>>(), match("control my mac with a touchpad for slides"))
         assertEquals(listOf("messages" to Answers.PICK), match("I want to answer SMS from my Mac"))
         assertEquals(listOf("messages" to Answers.PICK), match("Хочу отвечать на СМС с Mac"))
         assertEquals(emptyList<Pair<String, String>>(), match(""))

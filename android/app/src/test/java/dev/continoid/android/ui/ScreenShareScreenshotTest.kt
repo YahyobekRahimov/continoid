@@ -136,22 +136,21 @@ class ScreenShareScreenshotTest {
 
     private fun settings() = capture("screen-settings-media") {
         val state = sampleSettingsState(now).let { it.copy(globalFeatures = it.globalFeatures + (ContinoidFeature.SCREEN to true)) }
-        SettingsScreen(state = state, actions = SettingsActions(), section = SettingsSection.MEDIA)
+        SettingsScreen(state = state, actions = SettingsActions(), group = SettingsGroup.CONTROL)
     }
 
     @Test fun settingsLight() = settings()
 
     @Test @Config(qualifiers = "+night") fun settingsDark() = settings()
 
-    /** The Remote control bundle picks remote control, Mac actions and screen sharing; past the volume keys card. */
+    /** The Remote control bundle offers the phone-side screen sharing question. */
     private val atScreenQuestion: SetupState
         get() {
             val facts = facts()
-            val started = SetupFlow.reduce(
+            return SetupFlow.reduce(
                 SetupFlow.reduce(SetupState(), SetupEvent.ChooseAdvanced, facts),
                 SetupEvent.StartQuestions(SetupBundles.answers(setOf("remote"), emptyMap())), facts,
             )
-            return SetupFlow.reduce(started, SetupEvent.NotNow, facts)
         }
 
     private fun facts() = SetupFacts(

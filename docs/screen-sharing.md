@@ -1,15 +1,15 @@
 # Phone screen on the Mac (v0.9 prototype)
 
-Status: **prototype, off by default on both sides.** The wire format is the draft `screen_draft1` in
+Status: **prototype, sharing off by default on the phone.** The wire format is the draft `screen_draft1` in
 [protocol.md](protocol.md) ("Phone screen to Mac"). It is view only unless the phone allows the Mac to control
 it, a separate grant and key (`phone_control_draft1`, "The Mac controls the phone" below); the decisions are in
 [screen-control-decision.md](screen-control-decision.md).
 
 ## How it works
 
-1. Both switches are on: Settings > Media and quick actions > Share screen with Macs on the phone (per
-   Mac), Settings > Remote control > Show phone screens on the Mac. Setup asks too ("Let your Mac see
-   this screen?"), and the Remote control bundle includes it.
+1. Turn on Settings > Control > Share screen with Macs on the phone and allow the Mac there. The Mac
+   supports viewing phone screens automatically. Setup on the phone asks too, and the Remote control
+   bundle includes it.
 2. Either the Mac asks (Show Phone Screen in the panel's File menu or the device menu sends
    `screen.request`; the phone shows "MacBook Air wants to see your screen" with Share and Not now),
    or the person starts it on the phone (the Mac's device page, or the Share screen Quick Settings

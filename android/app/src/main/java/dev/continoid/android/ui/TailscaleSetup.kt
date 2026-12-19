@@ -44,9 +44,10 @@ internal fun TailscaleSetupGuidance(
     actions: TailscaleSetupActions,
     modifier: Modifier = Modifier,
     forPairing: Boolean = true,
+    showTitle: Boolean = !forPairing,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (!forPairing) Text(stringResource(R.string.tailscale_title), style = ContinoidType.itemTitle)
+        if (showTitle) Text(stringResource(R.string.tailscale_title), style = ContinoidType.itemTitle)
         val status = when {
             state.openFailed -> R.string.tailscale_open_failed
             state.openedDownload -> R.string.tailscale_download_opened

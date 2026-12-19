@@ -37,14 +37,14 @@ enum DefaultsGeneration {
 
     /// A feature's value when nothing is stored for it.
     static func featureDefault(_ feature: ContinoidFeature, generation: Int) -> Bool {
-        generation >= offUntilChosen ? false : feature != .media && !feature.needsDeviceGrant
+        feature == .dialer || (generation < offUntilChosen && feature != .media && !feature.needsDeviceGrant)
     }
 
     /// Every global feature switch: the stored value, else this generation's default.
     static func globalFeatures(_ defaults: UserDefaults) -> [ContinoidFeature: Bool] {
         let generation = current(defaults)
         return Dictionary(uniqueKeysWithValues: ContinoidFeature.allCases.map {
-            ($0, defaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? featureDefault($0, generation: generation))
+            ($0, $0 == .dialer || (defaults.object(forKey: "settings.global.\($0.rawValue)") as? Bool ?? featureDefault($0, generation: generation)))
         })
     }
 }

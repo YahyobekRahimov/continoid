@@ -115,7 +115,7 @@ final class PhoneScreenTests: XCTestCase {
         screen.send = { [unowned self] device, kind, payload in self.sent.append((device, kind, payload)); return true }
         presenter = PhoneScreenFakePresenter()
         screen.presenter = presenter
-        if enabled { screen.setEnabled(true) }
+        screen.setEnabled(enabled)
         return screen
     }
 
@@ -126,10 +126,9 @@ final class PhoneScreenTests: XCTestCase {
         return try! JSONSerialization.data(withJSONObject: payload)
     }
 
-    func testOffByDefault() {
+    func testViewerAvailableByDefault() {
         let screen = PhoneScreen(defaults: nil)
-        XCTAssertFalse(screen.enabled)
-        XCTAssertNil(screen.request(from: "a", phoneName: "P"), "nothing is asked while the switch is off")
+        XCTAssertTrue(screen.enabled)
     }
 
     func testOneOpenRequestPerPhoneAtMostEveryThreeSeconds() throws {

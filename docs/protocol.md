@@ -514,8 +514,7 @@ paired device, visible while it runs, and can be stopped locally at any moment.
 
 **Negotiation.** `features.update` gains the boolean key `remote_input_draft1`. A host sets it when
 the user turned remote control on and granted it to that particular device; a missing per-device
-grant means `false`, even when the global switch is on. A controller sets it when its own remote
-control setting is on for that device. A controller offers remote control only when both peers
+grant means `false`, even when the global switch is on. A controller advertises support automatically. Older controller builds may still have a local switch. A controller offers remote control only when both peers
 advertise `true`. A missing key means `false`. Peers that cannot inject input (a phone, today)
 answer an `input.session.start` with `input.session.stop`, reason `unsupported`.
 
@@ -876,7 +875,7 @@ Design and macOS research: [automation.md](automation.md).
 
 **Negotiation.** `features.update` gains the boolean key `mac_actions_draft1`. The Mac sets it when
 Mac actions is on for this Mac **and** granted to that phone (off by default; a missing grant is
-`false`, like remote control). The phone sets it when its own Mac actions setting is on for that Mac.
+`false`, like remote control). The phone advertises support automatically; older phone builds may still have a local switch.
 `actions.*` messages go only to a peer whose latest map shows `true`; a peer receiving them while
 its own key is `false` drops them (the Mac answers `actions.run` with `refused`/`not_allowed`).
 
@@ -1131,10 +1130,9 @@ measured: [screen-sharing.md](screen-sharing.md).
 
 **Negotiation.** `features.update` gains the boolean key `screen_draft1`. The phone sets it when
 "Share screen with Macs" is on for that Mac (off by default; a global switch with per-Mac choices, like
-the phone's other features). The Mac sets it when its "Show phone screens" switch is on (off by
-default; one switch for every phone). The grant per device lives on the phone because the phone's
-content is what is shared, as remote control's grant lives on the Mac it controls; the Mac's switch
-only decides whether it will display streams at all. `screen.*` messages go only to a peer whose latest map shows `true`.
+the phone's other features). The Mac advertises viewer support automatically; older builds may still
+have a local viewer switch. The grant per device lives on the phone because the phone's content is
+what is shared, as remote control's grant lives on the Mac it controls. `screen.*` messages go only to a peer whose latest map shows `true`.
 A receiver whose own switch is off answers `screen.request` with `screen.status` `disabled` and
 `screen.start` with `screen.stop` `disabled`, and drops every other `screen.*` message.
 
@@ -1177,7 +1175,7 @@ phone looks again every half second until the request expires. A Mac on Ask each
 Lowering access ends a screenshot share at once with `screen.stop` `disabled`: the Mac set to Ask each
 time or Off, Unattended access turned off for a Mac on Default, Share screen with Macs turned off, or the
 device found to be an agent. A video share the person approved stays. Share screen with Macs turned on
-by settings sync from a Mac (Show phone screens) never allows unattended viewing: shares are asked on
+by settings sync (including from an older Mac) never allows unattended viewing: shares are asked on
 the phone until it is turned on there, and it cannot be turned on while a Mac controls the phone.
 
 **Stream messages.** Encrypted on the current session like remote input: the JSON ones have outer
@@ -1253,7 +1251,7 @@ its minimum (at most every 500 ms), and up by 15 percent after 2 seconds without
 
 | Threat | Mitigations |
 | --- | --- |
-| The Mac watches the phone without the person knowing | Both switches are off by default. Every video stream needs the person's confirmation in Android's own dialog on the phone, every time; only a Mac allowed without asking gets screenshots without it (unattended access), and never an agent or server. While a share runs, the phone shows a persistent "Your screen is being shared with MacBook Air" notification (the Mac's name) with Stop, and Android 15 and later add the status bar indicator to video; an unattended share also shows Continoid control's bar "MacBook Air is viewing this phone" with Stop, which needs no notification permission. The phone stops when its screen turns off |
+| The Mac watches the phone without the person knowing | Screen sharing on the phone is off by default. Every video stream needs the person's confirmation in Android's own dialog on the phone, every time; only a Mac allowed without asking gets screenshots without it (unattended access), and never an agent or server. While a share runs, the phone shows a persistent "Your screen is being shared with MacBook Air" notification (the Mac's name) with Stop, and Android 15 and later add the status bar indicator to video; an unattended share also shows Continoid control's bar "MacBook Air is viewing this phone" with Stop, which needs no notification permission. The phone stops when its screen turns off |
 | Sensitive content on screen | Android 15 and later hide one-time codes and other sensitive notification content during capture; secure windows (banking apps, passwords, FLAG_SECURE) appear black. The Mac never saves, records or forwards frames; nothing is written to disk |
 | Another device on the network watches or injects frames | Frames are AES-GCM encrypted with the session key of the authenticated, pinned peer. The per-stream sequence and the stream ID in each header reject replays and splicing between streams; the session key rejects them across sessions |
 | A flood of frames or huge frames | Parts are at most 32 KiB, frames at most 64 parts, and the Mac keeps one unfinished frame. Frames go only to a Mac whose switch is on; the Mac stops a stream with no traffic for 6 seconds |
@@ -1273,8 +1271,7 @@ The *source* is the device whose screen is shown (the Mac today) and the *viewer
 it and may control it (the phone today).
 
 **Negotiation and grants.** `features.update` gains the boolean key `screen_control_draft1`. The viewer
-sets it while its "See Mac screens" switch is on for that Mac (the source is the gate, so it is on by default on
-installs from before off-until-chosen; a new install turns it on in Settings > Remote control). The source sets
+advertises viewer support automatically. Older viewers may still have a local switch. The source sets
 it, per paired device, only while that device has a screen grant on the source:
 
 | Grant on the source | Meaning |
@@ -1484,7 +1481,7 @@ controller. The decisions behind it are in [screen-control-decision.md](screen-c
 without the key keeps the view-only stream exactly as above.
 
 **Negotiation and grants.** `features.update` gains the boolean key `phone_control_draft1`. The Mac sets it
-while Show phone screens is on: it is the controller and grants nothing. The phone sets it for a Mac only
+to advertise controller support. The phone sets it for a Mac only
 while Share screen with Macs is on for that Mac and the Mac has a phone control grant on the phone:
 
 | Grant on the phone | Meaning |
@@ -2831,9 +2828,9 @@ audio, so the Mac only starts calls. Upstream peers never see any of it. The ful
 
 **Negotiation.** Optional, off by default, protocol 2 only, never for agent devices. The phone sets
 `dialer_draft1` for a Mac while its Calls window switch is on and that Mac is allowed (Settings >
-Calls, and the Mac's device page); the Mac sets it for a phone while its own Calls window switch is
-on and that phone is allowed. `dialer.*` goes only to a peer whose latest map shows the key, and
-each side checks its own switch and grant again before acting. Messages are encrypted like
+Calls, and the Mac's device page); the Mac advertises support automatically. Older Mac builds may
+still have a local switch and grant. `dialer.*` goes only to a peer whose latest map shows the key,
+and the phone checks its own switch and grant again before acting. Messages are encrypted like
 `sms.*` (`messageId` in the replay window, `version: 1`); requests carry a `requestId` (UUID) that
 the answer echoes.
 

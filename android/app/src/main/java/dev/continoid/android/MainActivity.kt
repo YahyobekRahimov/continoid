@@ -634,13 +634,10 @@ internal val PermissionOrder = listOf(
     listOf(ContinoidFeature.CALLS),
     listOf(ContinoidFeature.CALL_QUIET),
     listOf(ContinoidFeature.DIALER),
-    listOf(ContinoidFeature.MEDIA),
-    listOf(ContinoidFeature.REMOTE_INPUT),
-    listOf(ContinoidFeature.SCREEN_CONTROL),
-    listOf(ContinoidFeature.MAC_ACTIONS),
     listOf(ContinoidFeature.CAMERA),
     listOf(ContinoidFeature.SCREEN),
-    listOf(ContinoidFeature.FIND_DEVICE, ContinoidFeature.PING),
+    listOf(ContinoidFeature.FIND_DEVICE),
+    listOf(ContinoidFeature.PING),
     listOf(ContinoidFeature.LINKS),
     listOf(ContinoidFeature.BATTERY),
     listOf(ContinoidFeature.PHONE_QUIET),
@@ -937,7 +934,9 @@ private fun ContinoidApp(
     /** Opens the card that holds a device's choice, at that device's chip (from the device page). */
     fun showDeviceChoice(choice: dev.continoid.android.ui.DeviceChoice, deviceId: String) {
         val route = settingsRoute(choice.card.group)
-        searchHost.open(route.key, context.getString(choice.titleRes), scope = deviceId, expand = choice.card.key)
+        val showsChoice = choice.showsFor(trustedDevices.count { !it.isAgent })
+        val anchor = if (showsChoice) choice.titleRes else choice.sharedAnchorRes
+        searchHost.open(route.key, context.getString(anchor), scope = if (showsChoice) deviceId else choice.card.key, expand = choice.card.key)
         stack.push(route)
     }
 
@@ -1220,6 +1219,7 @@ private fun ContinoidApp(
                             backgroundClipboardEnabled = settingsState.backgroundClipboardEnabled,
                             backgroundClipboardStatus = backgroundStatus,
                             backgroundClipboardCommand = backgroundCommand,
+                            clipboardNotificationEnabled = settingsState.clipboardNotificationEnabled,
                             clipboardFilesEnabled = settingsState.clipboardFilesEnabled,
                             clipboardEagerLimit = settingsState.clipboardEagerLimit,
                             screenshotSendEnabled = settingsState.screenshotSendEnabled,
@@ -1342,6 +1342,15 @@ private fun ContinoidApp(
                             rename = onDeviceNameChanged,
                             setGlobal = { feature, on ->
                                 onSetGlobalFeature(feature, on)
+                                // A single Mac uses the shared switch. An explicit On also clears an older
+                                // per-Mac Off choice, without changing grants or the settings of other devices.
+                                if (on && !feature.needsDeviceGrant && settings.state.value.globalFeatures[feature] == true) {
+                                    settingsUi.devices.singleOrNull()?.let { device ->
+                                        if (settings.state.value.deviceFeatures[device.id]?.get(feature) == false) {
+                                            settings.setForDevice(device.id, feature, true)
+                                        }
+                                    }
+                                }
                                 // Text messages asks for SMS and contacts only now, when it is turned on.
                                 if (feature == ContinoidFeature.SMS && on && BuildGates.sms) messagesPermissions.askAll()
                                 // The Calls window asks for Phone, contacts and call history only now, when it is turned on.
@@ -1359,8 +1368,14 @@ private fun ContinoidApp(
                                 requestPhoneState = { quietPhonePermission.launch(Manifest.permission.READ_PHONE_STATE) },
                                 openNotificationAccess = onOpenNotificationAccessSettings,
                             ),
-                            setAutoClipboard = settings::setAutoClipboardGlobal,
+                            setAutoClipboard = { on ->
+                                settings.setAutoClipboardGlobal(on)
+                                if (on) settingsUi.devices.singleOrNull()?.let { device ->
+                                    if (settings.state.value.autoClipboardDevices[device.id] == false) settings.setAutoClipboardForDevice(device.id, true)
+                                }
+                            },
                             setBackgroundClipboard = settings::setBackgroundClipboardEnabled,
+                            setClipboardNotification = settings::setClipboardNotificationEnabled,
                             setClipboardFiles = settings::setClipboardFilesEnabled,
                             setClipboardEagerLimit = settings::setClipboardEagerLimit,
                             setScreenshotSend = screenshotAccess::setEnabled,
@@ -1407,7 +1422,12 @@ private fun ContinoidApp(
                                 addToObtainium = { dev.continoid.android.setup.Obtainium.open(context, updateState.channel) },
                             ),
                             sync = dev.continoid.android.ui.SyncSettingsActions(
-                                setEnabled = pairing.settingsSync::setEnabled,
+                                setEnabled = { on ->
+                                    pairing.settingsSync.setEnabled(on)
+                                    if (on) settingsUi.devices.singleOrNull()?.takeIf { !it.sync }?.let { device ->
+                                        pairing.settingsSync.setDeviceEnabled(device.id, true)
+                                    }
+                                },
                                 setSyncs = pairing.settingsSync::setSyncs,
                                 applyToAll = pairing.settingsSync::applyToAll,
                                 allow = { stack.openSettings(Route.Permissions) },

@@ -65,7 +65,6 @@ struct SettingsCardView: View {
         case .callQuiet: CallMediaSettingsCard(model: model, actions: actions)
         case .remoteControl: RemoteControlCard(model: model, actions: actions)
         case .macScreen: MacScreenSettingsCard(model: model, actions: actions)
-        case .phoneScreen: PhoneScreenCard(model: model, actions: actions)
         case .macActions: MacActionsCards(model: model, actions: actions)
         case .activity: ActivityCard(model: model, actions: actions)
         case .permissions: PermissionsPane(model: model, actions: actions)
@@ -428,20 +427,6 @@ struct CallsCard: View {
 }
 
 // MARK: - Control
-
-struct PhoneScreenCard: View {
-    let model: SettingsModel
-    let actions: SettingsActions
-
-    var body: some View {
-        FeatureCard(card: .phoneScreen,
-                    toggle: CardToggle(title: PhoneScreenSettings.switchTitle, isOn: model.phoneScreenEnabled,
-                                       synced: model.syncs(.featureScreen), set: actions.setPhoneScreen),
-                    info: [PhoneScreenSettings.switchDetail, PhoneScreenSettings.footnote].joined(separator: "\n\n")) {
-            SyncStatusLine(key: .featureScreen, model: model, actions: actions)
-        }
-    }
-}
 
 // MARK: - Privacy
 

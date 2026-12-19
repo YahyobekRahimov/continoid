@@ -221,7 +221,9 @@
     <string name="settings_app_notifications_off">Recommended for controls in the background</string>
     <string name="auto_clipboard_title">Automatic clipboard</string>
     <string name="auto_clipboard_detail">Copy on one device, paste on the other.</string>
-    <string name="auto_clipboard_explain">From other devices: always. From this phone: when Continoid is open, or tap Send copied item in the notification.</string>
+    <string name="auto_clipboard_explain">From other devices: always. From this phone: when Continoid is open. Use the optional notification controls or Quick Settings tile to send from the background.</string>
+    <string name="clipboard_notification_title">Send copied item notification</string>
+    <string name="clipboard_notification_detail">Show clipboard controls in the connection notification while connected</string>
     <string name="bg_clipboard_title">Background clipboard (advanced)</string>
     <string name="bg_clipboard_detail">Send what you copy on this phone even when Continoid is closed. Needs a one-time setup from a computer.</string>
     <string name="bg_clipboard_step1">On OnePlus, Oppo, Realme and Xiaomi phones: Developer options, turn on Disable permission monitoring, then restart the phone.</string>
@@ -974,8 +976,8 @@
     <string name="camera_ask_title">%1$s wants a photo</string>
     <string name="camera_ask_text">Tap to open the camera</string>
     <!-- Connect anywhere (Connect away from home) -->
-    <string name="settings_connect_away">Connect away from home</string>
-    <string name="connect_away_detail">Reach your devices from any network, with no VPN on the phone</string>
+    <string name="settings_connect_away">Connect away from home (Continoid)</string>
+    <string name="connect_away_detail">Requires a configured Continoid service. Tailscale works with this off.</string>
     <string name="connect_how">Devices connect directly when they can, or through a Continoid relay that only sees encrypted data. Relays and the Continoid service never see names, files or messages. No Continoid account is needed. Turning this off stops routes through the Continoid service. Connections over the same Wi-Fi or Tailscale keep working.</string>
     <string name="connect_status">Status</string>
     <string name="connect_status_online">On. Your devices can reach this phone from other networks.</string>
@@ -986,7 +988,7 @@
     <string name="connect_status_connecting">On. Reaching the Continoid service…</string>
     <string name="connect_status_local">On, for the same Wi-Fi and private networks only. This build has no Continoid service.</string>
     <string name="connect_status_unavailable">Not available in this build</string>
-    <string name="connect_status_off">Off</string>
+    <string name="connect_status_off">Off. Tailscale still works.</string>
     <string name="connect_summary_off">Off</string>
     <string name="connect_summary_on">On, reachable from any network</string>
     <string name="connect_reset">Reset away-from-home identity</string>

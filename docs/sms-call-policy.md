@@ -149,8 +149,8 @@ through the phone's WhatsApp. The original project's v0.5 decision above is unch
 - **Declared:** `READ_CALL_LOG` (recent calls) in GitHub builds. `CALL_PHONE`, `READ_PHONE_STATE`
   and `READ_CONTACTS` were already declared. No `WRITE_CALL_LOG`, `PROCESS_OUTGOING_CALLS` or default
   dialer role.
-- **Asked only when chosen.** The Calls window is off by default on both devices and each Mac needs
-  its own permission on the phone (and each phone on the Mac). Phone, Contacts and Call history are
+- **Asked only when chosen.** The Calls window is off by default on the phone and each Mac needs
+  its own permission there. The Mac supports the window automatically. Phone, Contacts and Call history are
   asked for when it is turned on, each on its own row; refusing one leaves the others working.
 - **Never silent.** A call from a Mac starts through `TelecomManager.placeCall`, so the phone's own
   call screen opens; with Ask on this phone first, or without `CALL_PHONE`, it waits for a tap on

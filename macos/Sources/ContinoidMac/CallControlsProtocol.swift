@@ -129,8 +129,14 @@ func resolveCallActions(
 }
 
 /// Canonical English status line mapped by `StatusText` into EN/RU for a refused `calls.control_result`.
-func callControlRefusalStatus(_ reason: CallControlRefuseReason, peerName: String) -> String {
-    switch reason {
+func callControlRefusalStatus(_ reason: CallControlRefuseReason, peerName: String, controlID: String? = nil) -> String {
+    if reason == .permissionRequired && (controlID == "audio:speaker" || controlID == "dialer:speaker") {
+        return "Enable Continoid dialer controls in Accessibility on \(peerName)"
+    }
+    if reason == .unavailable && (controlID == "audio:speaker" || controlID == "dialer:speaker") {
+        return "Unlock \(peerName) and open the call screen to try Speaker again"
+    }
+    return switch reason {
     case .disabled: "Call controls are turned off on \(peerName)"
     case .notFound: "That call control is no longer available"
     case .unavailable: "That call control isn\u{2019}t available right now"

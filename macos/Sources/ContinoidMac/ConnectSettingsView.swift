@@ -3,7 +3,7 @@ import SwiftUI
 /// Connect away from home: the state line under the switch.
 func connectStatusText(_ display: ConnectDisplay, enabled: Bool) -> String {
     if !display.available { return L10n.text("connect.status.unavailable", fallback: "Not available in this build") }
-    if !enabled { return L10n.text("connect.status.off", fallback: "Off") }
+    if !enabled { return L10n.text("connect.status.off", fallback: "Off. Tailscale still works.") }
     if !display.controlConfigured && display.presence != "online" {
         return L10n.text("connect.status.noService", fallback: "On, for the same Wi-Fi and private networks only. This build has no Continoid service.")
     }
@@ -25,10 +25,11 @@ struct ConnectAwayCard: View {
 
     var body: some View {
         let infoText = [
-            L10n.text("connect.detail", fallback: "Reach your paired devices from any network. They connect directly when they can, or through a Continoid relay that only sees encrypted data. No account needed."),
+            L10n.text("connect.detail", fallback: "Use a configured Continoid service to reach paired devices over the internet, directly or through an encrypted relay. No account needed."),
             L10n.text("connect.privacy", fallback: "Relays and the Continoid service never see names, files or messages. Turning this off stops Continoid\u{2019}s internet connection service. Same Wi-Fi and independently connected Tailscale devices can still connect."),
         ].joined(separator: "\n\n")
         FeatureCard(card: .away,
+                    detail: L10n.text("connect.service.detail", fallback: "Requires a configured Continoid service. Tailscale works with this off."),
                     toggle: CardToggle(title: SettingsPane.away.title, isOn: model.connectAway && model.connect.available,
                                        enabled: model.connect.available, set: actions.setConnectAway),
                     info: infoText) {
@@ -77,7 +78,7 @@ func tailscaleSetupDetail(_ display: TailscaleSetupDisplay) -> String {
     }
     switch display.state {
     case .checking: return L10n.text("tailscale.detail.checking", fallback: "Checking the official Tailscale app on this Mac.")
-    case .notInstalled: return L10n.text("tailscale.detail.notInstalled", fallback: "Optional: install the official Tailscale app on both devices and sign in to the same Tailscale network. Continoid also works over Wi-Fi and Connect away from home.")
+    case .notInstalled: return L10n.text("tailscale.detail.notInstalled", fallback: "Install the official Tailscale app on both devices and sign in to the same Tailscale network.")
     case .needsLogin: return L10n.text("tailscale.detail.needsLogin", fallback: "Open Tailscale and sign in. Use the same Tailscale network on your other device, then return here.")
     case .stopped: return L10n.text("tailscale.detail.stopped", fallback: "Open Tailscale and connect. Keep it connected on both devices, then return here.")
     case .needsApproval: return L10n.text("tailscale.detail.needsApproval", fallback: "Your Tailscale administrator needs to approve this Mac before it can connect.")
@@ -94,7 +95,9 @@ struct TailscaleSetupCard: View {
     @Environment(\.brandReduceMotion) private var reduceMotion
 
     var body: some View {
-        FeatureCard(card: .tailscale, headerAnchor: "Tailscale") {
+        FeatureCard(card: .tailscale,
+                    detail: L10n.text("tailscale.away.detail", fallback: "Connect away from home using Tailscale. The Continoid service switch can stay off."),
+                    headerAnchor: "Tailscale") {
             VStack(alignment: .leading, spacing: 10) {
                 Text(tailscaleStatusText(display))
                     .font(BrandFont.body(13, .semibold))

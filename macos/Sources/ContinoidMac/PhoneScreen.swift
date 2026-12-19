@@ -4,7 +4,7 @@ import Foundation
 /*
  * Phone screen to Mac, draft `screen_draft1` (docs/protocol.md). "Show Phone Screen" asks the phone
  * to share; the phone needs a tap and Android's own consent every time, then starts a stream that
- * this Mac shows in a window. Off by default ("Show phone screens" in Settings > Remote control).
+ * this Mac shows in a window when the phone shares.
  * View only. This class owns the switch, requests, the streams' lifecycle and this Mac's messages;
  * ScreenStreamReceiver does the per-frame work off the main thread.
  */
@@ -100,7 +100,7 @@ final class PhoneScreen: ObservableObject {
         }
     }
 
-    /// Settings > Remote control > Show phone screens. Off by default on every install.
+    /// Viewer capability, enabled on every install. The phone owns sharing consent.
     @Published private(set) var enabled: Bool
     /// The open request per phone.
     @Published private(set) var pending: [String: Request] = [:]
@@ -131,7 +131,8 @@ final class PhoneScreen: ObservableObject {
     init(defaults: UserDefaults? = .standard, clock: @escaping () -> Date = Date.init) {
         self.defaults = defaults
         self.clock = clock
-        enabled = defaults?.bool(forKey: Self.defaultsKey) ?? false
+        // The phone controls whether it shares. This Mac always supports viewing.
+        enabled = true
     }
 
     func setEnabled(_ on: Bool) {

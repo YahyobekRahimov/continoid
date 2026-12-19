@@ -106,7 +106,7 @@ final class SettingsSyncTests: XCTestCase {
                        ["screen", "sms", "auto_update_all", "connect_away", "folder_include_hidden", "folder_include_system", "codes_email",
                         "handoff_takeover"])
         // Update all devices automatically is a setting on the Mac too; Photos for the Mac is only stored and relayed.
-        XCTAssertEqual(SyncKey.listedOnMac.count, 28)
+        XCTAssertEqual(SyncKey.listedOnMac.count, 27)
         XCTAssertTrue(SyncKey.allCases.allSatisfy { $0.token.count <= 24 })
         XCTAssertNil(SettingsSyncDetail.clean("reduce motion on"))
         let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
@@ -438,27 +438,26 @@ final class SettingsSyncTests: XCTestCase {
         XCTAssertEqual(SettingsSyncDetail.detail("sms=1"), "Text messages turned on")
     }
 
-    /// Show phone screens turned on from the phone goes through PhoneScreen.setEnabled, like the Settings switch.
-    func testRemoteScreenEnableAppliesThroughPhoneScreen() {
+    func testPhoneScreenSyncIsStoredAndRelayedOnlyOnMac() {
         let (defaults, _) = suite()
+        defaults.set(false, forKey: PhoneScreen.defaultsKey)
         let screen = PhoneScreen(defaults: defaults)
-        var settingsChanges = 0
-        screen.onSettingsChange = { settingsChanges += 1 }
         let net = Net(self)
         net.add(phone)
-        net.add(macA, override: [.featureScreen: SettingsSyncController.screenSetting(screen)])
+        net.add(macA, without: [.featureScreen])
         net.connect(phone, macA)
         net.deliverAll()
         net.edit(phone, .featureScreen, .bool(true))
         net.controllers[phone]!.flush()
         net.deliverAll()
         XCTAssertTrue(screen.enabled)
-        XCTAssertTrue(defaults.bool(forKey: PhoneScreen.defaultsKey))
-        XCTAssertEqual(settingsChanges, 1)
-        XCTAssertEqual(net.activity, ["\(macA)<-\(phone): screen=1"])
-        XCTAssertEqual(net.turnedOn, [])
-        // Applied, so the Mac's own observer stamps nothing.
-        XCTAssertEqual(net.controllers[macA]!.engine.observeLocal(), [])
+        XCTAssertEqual(net.controllers[macA]!.engine.record(.featureScreen).value, .bool(true))
+        net.edit(phone, .featureScreen, .bool(false))
+        net.controllers[phone]!.flush()
+        net.deliverAll()
+        XCTAssertTrue(screen.enabled)
+        XCTAssertEqual(net.controllers[macA]!.engine.record(.featureScreen).value, .bool(false))
+        XCTAssertEqual(net.activity, [])
     }
 
     /// Update all devices automatically: follows the channel's default until the person chooses.
@@ -513,12 +512,12 @@ final class SettingsSyncTests: XCTestCase {
         XCTAssertEqual(fresh.choice, true, "the phone's choice reaches a newly connected Mac")
     }
 
-    /// Connect away from home on by default on both: nobody chose, so nothing is sent, asked or shown as different,
-    /// and a phone from before (its old default off, never chosen) is not different either. An explicit off syncs.
-    func testConnectAwayOnByDefaultIsNeitherSentNorShownAsDifferent() {
+    /// Connect away from home off by default on both: nobody chose, so nothing is sent, asked or shown as different,
+    /// and a phone from before (its old default on, never chosen) is not different either. An explicit on syncs.
+    func testConnectAwayOffByDefaultIsNeitherSentNorShownAsDifferent() {
         let net = Net(self)
-        let phoneAway = Following(defaultOn: true)
-        let macAway = Following(defaultOn: true)
+        let phoneAway = Following(defaultOn: false)
+        let macAway = Following(defaultOn: false)
         net.add(phone, override: [.connectAway: phoneAway.setting], isPhone: true)
         net.add(macA, override: [.connectAway: macAway.setting], fresh: true)
         net.connect(phone, macA)
@@ -535,17 +534,17 @@ final class SettingsSyncTests: XCTestCase {
         XCTAssertEqual(net.controllers[phone]!.status(.connectAway).differentOn, [])
         XCTAssertFalse(net.controllers[macA]!.engine.record(.connectAway).chosen)
         XCTAssertEqual(phoneAway.writes + macAway.writes, 0)
-        // The Mac's person turns it off: a choice, and the phone takes it as its own.
-        macAway.choice = false
+        // The Mac's person turns it on: a choice, and the phone takes it as its own.
+        macAway.choice = true
         net.controllers[macA]!.localChanged()
         net.controllers[macA]!.flush()
         net.deliverAll()
-        XCTAssertEqual(phoneAway.choice, false)
-        // A phone from before: the old default (off), never chosen. Not a difference on this Mac either.
+        XCTAssertEqual(phoneAway.choice, true)
+        // A phone from before: the old default (on), never chosen. Not a difference on this Mac either.
         let older = Net(self)
-        let newMac = Following(defaultOn: true)
+        let newMac = Following(defaultOn: false)
         var olderWrites = 0
-        older.add(phone, override: [.connectAway: SyncedSetting(read: { .bool(false) }, write: { _ in olderWrites += 1 })], isPhone: true)
+        older.add(phone, override: [.connectAway: SyncedSetting(read: { .bool(true) }, write: { _ in olderWrites += 1 })], isPhone: true)
         older.add(macB, override: [.connectAway: newMac.setting])
         older.connect(phone, macB)
         older.deliverAll()

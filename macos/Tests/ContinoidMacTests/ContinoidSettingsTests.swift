@@ -90,17 +90,17 @@ final class ContinoidSettingsTests: XCTestCase {
         XCTAssertTrue(featureEnabledByLegacyPeer(.battery))
     }
 
-    /// Connect away from home is on until chosen (Rahul, 2026-10-30); nobody chose, so it is not a choice to sync.
+    /// Connect away from home is off until chosen; nobody chose, so it is not a choice to sync.
     @MainActor
-    func testConnectAwayIsOnForAFreshInstall() {
+    func testConnectAwayIsOffForAFreshInstall() {
         let settings = ContinoidSettings()
-        XCTAssertTrue(settings.connectAway)
+        XCTAssertFalse(settings.connectAway)
         XCTAssertNil(settings.connectAwayChoice)
         let synced = SettingsSyncController.connectAwaySetting(settings)
-        XCTAssertEqual(synced.read(), .bool(true))
+        XCTAssertEqual(synced.read(), .bool(false))
         XCTAssertEqual(synced.followsDefault(), true)
         XCTAssertNil(settingsSyncStoredValues(UserDefaults.standard.dictionaryRepresentation())[.connectAway])
-        XCTAssertEqual(SyncKey.connectAway.defaultValue, .bool(true))
+        XCTAssertEqual(SyncKey.connectAway.defaultValue, .bool(false))
     }
 
     /// An explicit off is stored, survives a restart or an upgrade, and is a choice the upgrade stamp keeps.

@@ -44,6 +44,9 @@ import dev.continoid.android.ui.ConnectState
 import dev.continoid.android.ui.DeviceActions
 import dev.continoid.android.ui.DeviceScreen
 import dev.continoid.android.ui.DeviceState
+import dev.continoid.android.ui.SmartRoutingSettingsState
+import dev.continoid.android.ui.PreferredRoutingDevice
+import dev.continoid.android.ui.DeviceChoices
 import dev.continoid.android.ui.DeviceSyncState
 import dev.continoid.android.ui.DeviceTab
 import dev.continoid.android.ui.DialerMac
@@ -92,7 +95,8 @@ class SettingsSearchDriftTest {
     private val now = 1_793_000_000_000L
     private val work = TrustedDevice("work", "Work MacBook")
     private val agent = TrustedDevice("agent1", "build-server", AGENT_PLATFORM)
-    private val devices = listOf(SearchDevice(work.id, work.name, false), SearchDevice(agent.id, agent.name, true))
+    private val home = TrustedDevice("home", "Home Mac")
+    private val devices = listOf(SearchDevice(work.id, work.name, false), SearchDevice(home.id, home.name, false), SearchDevice(agent.id, agent.name, true))
 
     @Before
     fun setUp() {
@@ -133,11 +137,12 @@ class SettingsSearchDriftTest {
             setup = SetupSettingsState(oem = OemChecklist(OemVendor.ONEPLUS, listOf(OemStep(OemStepKind.AUTO_START, emptyList())))),
             connect = ConnectSettingsState(on = true, state = ConnectState.ONLINE, reachable = 1),
             // The paired Mac's chips on every card, and the paired devices list.
-            devices = listOf(SettingsDevice(work.id, work.name, on = ContinoidFeature.entries.associateWith { true })),
-            rings = deviceRings(listOf(work, agent), emptyList(), PairingState.Connected("work", "Work MacBook")),
+            devices = listOf(work, home).map { SettingsDevice(it.id, it.name, on = ContinoidFeature.entries.associateWith { true }) },
+            smartRouting = SmartRoutingSettingsState(devices = listOf(work, home).map { PreferredRoutingDevice(it.id, it.name) }),
+            rings = deviceRings(listOf(work, home, agent), emptyList(), PairingState.Connected("work", "Work MacBook")),
             // A paired Mac's own rows: Macs that can call, and control of this phone.
-            dialer = DialerSettingsState(macs = listOf(DialerMac(work.id, work.name, allowed = true))),
-            phoneControl = PhoneControlSettingsState(macs = listOf(PhoneControlMac(work.id, work.name, PhoneControlGrantMode.ASK, sharing = true))),
+            dialer = DialerSettingsState(macs = listOf(work, home).map { DialerMac(it.id, it.name, allowed = true) }),
+            phoneControl = PhoneControlSettingsState(macs = listOf(work, home).map { PhoneControlMac(it.id, it.name, PhoneControlGrantMode.ASK, sharing = true) }),
             // Sync on with status lines, so the lines are drawn (and must not count as settings).
             sync = SyncUiState(
                 switches = SyncSwitches(enabled = true),
@@ -311,6 +316,21 @@ class SettingsSearchDriftTest {
         assertEquals("work", entries.getValue("device.work.0").scope)
     }
 
+    @Test fun oneMacHidesOrdinaryDeviceRowsAndTheirSearchResults() {
+        val single = fullState().let { state ->
+            state.copy(devices = state.devices.take(1), smartRouting = state.smartRouting.copy(devices = state.smartRouting.devices.take(1)))
+        }
+        val entries = SettingsSearchRegistry.resolve(context, developerMenu = true, sync = single.sync, devices = devices.filter { it.id != home.id })
+        assertFalse(entries.any { it.id == "notifications.preferredMac" })
+        DeviceChoices.forEachIndexed { index, choice ->
+            val title = context.getString(choice.titleRes)
+            val key = settingsRoute(choice.card.group).key
+            val drawn = record(key, expanded = true) { SettingsScreen(state = single, actions = SettingsActions(), group = choice.card.group) }
+            assertEquals(choice.showsFor(1), drawn.any { it.searchable && it.scope == work.id && it.title == title })
+            assertEquals(choice.showsFor(1), entries.any { it.id == "device.work.$index" })
+        }
+    }
+
     private fun topIds(query: String, entries: List<SearchResultEntry>): List<String> =
         SettingsSearch.search(query, entries.map { it.doc }).map { entries[it.index].id }
 
@@ -319,7 +339,7 @@ class SettingsSearchDriftTest {
         assertTrue(topIds("otp", entries).first().startsWith("notifications.codes"))
         assertEquals("away.switch", topIds("relay", entries).first())
         assertEquals("away.switch", topIds("hotspot", entries).first())
-        assertEquals("away.switch", topIds("tailscale", entries).first())
+        assertEquals("devices.tailscale", topIds("tailscale", entries).first())
         assertEquals(BuildGates.selfUpdate, topIds("update", entries).any { it.startsWith("updates.") })
         assertEquals("general.reduceMotion", topIds("animation", entries).first())
         // Russian synonyms work whatever the app's language.
@@ -334,7 +354,7 @@ class SettingsSearchDriftTest {
         // A Mac's name leads to its page, then to its chips and its row on Let Macs control this phone.
         val mac = topIds("work macbook", entries)
         assertEquals("device.work", mac.first())
-        assertTrue("remote.mac.work" in mac && "device.work.12" in mac)
+        assertTrue("remote.mac.work" in mac && "device.work.0" in mac)
         // "May it start calls" was a row on Calls and a switch on its page: now one chip, one result.
         assertFalse(entries.any { it.id == "calls.mac.work" })
         val work = SettingsSearch.search("work clipboard", entries.map { it.doc }).map { entries[it.index] }

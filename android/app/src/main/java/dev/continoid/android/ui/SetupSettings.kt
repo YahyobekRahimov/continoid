@@ -35,12 +35,20 @@ fun PrivacySetupRows(actions: SetupSettingsActions) {
 
 /** Privacy's Permissions and Reset rows, each opening its page. */
 internal fun GroupScope.privacySetupRows(actions: SetupSettingsActions) {
+    permissionsSetupRow(actions)
+    resetSetupRow(actions)
+}
+
+internal fun GroupScope.permissionsSetupRow(actions: SetupSettingsActions) {
     row { shape ->
         ListRow(
             shape, stringResource(R.string.perm_page_title), stringResource(R.string.perm_page_detail),
             ContinoidIcons.Shield, Tint.BLUE, onClick = actions.openPermissions,
         ) { SetupChevron() }
     }
+}
+
+internal fun GroupScope.resetSetupRow(actions: SetupSettingsActions) {
     row { shape ->
         ListRow(
             shape, stringResource(R.string.reset_title), stringResource(R.string.reset_detail),

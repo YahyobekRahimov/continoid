@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.continoid.android.ContinoidFeature
 import dev.continoid.android.ContinoidSettings
 import dev.continoid.android.PermissionOrder
+import dev.continoid.android.needsDeviceGrant
 import dev.continoid.android.sync.SyncSwitches
 import dev.continoid.android.sync.SyncUiState
 import org.junit.Assert.assertEquals
@@ -38,7 +39,7 @@ class DeviceChipsTest {
     private fun oldSwitch(settings: ContinoidSettings, features: List<ContinoidFeature>, remote: Map<ContinoidFeature, Boolean>?): Pair<Boolean, Boolean> {
         val checked = features.any { settings.isEnabled(it, "work") }
         val globallyOff = features.all { settings.state.value.globalFeatures[it] == false }
-        val remotelyOff = remote != null && features.all { remote[it] == false }
+        val remotelyOff = remote != null && features.all { remote[it] == false } && features.none { it.needsDeviceGrant }
         return (checked && !globallyOff && !remotelyOff) to (!globallyOff && !remotelyOff)
     }
 
@@ -73,12 +74,41 @@ class DeviceChipsTest {
         }
     }
 
-    @Test fun findAndPingAreOneChip() {
+    @Test fun findAndPingAreIndependentChoices() {
         val settings = ContinoidSettings(context, "Phone")
-        val chip = featureChips(state(settings), listOf(ContinoidFeature.FIND_DEVICE, ContinoidFeature.PING)) { id, f, on -> setDeviceChoice(settings, id, f, on) }.single()
+        val chip = featureChips(state(settings), listOf(ContinoidFeature.FIND_DEVICE)) { id, f, on -> setDeviceChoice(settings, id, f, on) }.single()
         chip.onChange(false)
         assertFalse(settings.isEnabled(ContinoidFeature.FIND_DEVICE, "work"))
-        assertFalse(settings.isEnabled(ContinoidFeature.PING, "work"))
+        assertTrue(settings.isEnabled(ContinoidFeature.PING, "work"))
+    }
+
+    @Test fun onlyExplicitGrantsNeedADeviceRowForOneMac() {
+        assertTrue(DeviceChoices.none { it.showsFor(0) })
+        assertEquals(setOf(ContinoidFeature.CALL_QUIET, ContinoidFeature.DIALER),
+            DeviceChoices.filter { it.showsFor(1) }.flatMap { it.features }.toSet())
+        assertTrue(DeviceChoices.all { it.showsFor(2) })
+        val settings = ContinoidSettings(context, "Phone")
+        settings.setForDevice("work", ContinoidFeature.FILES, false)
+        settings.setAutoClipboardForDevice("work", false)
+        val single = state(settings).copy(devices = state(settings).devices.map { it.copy(sync = false) })
+        assertFalse(single.featureOn(ContinoidFeature.FILES))
+        assertFalse(single.autoClipboardOn)
+        assertFalse(single.syncOn)
+        val multiple = single.copy(devices = single.devices + SettingsDevice("home", "Home Mac"))
+        assertTrue(multiple.featureOn(ContinoidFeature.FILES))
+        assertTrue(multiple.autoClipboardOn)
+        assertTrue(multiple.syncOn)
+    }
+
+    @Test fun aPhoneGrantCanBeChangedWhileMacHasNotAdvertisedTheFeature() {
+        val settings = ContinoidSettings(context, "Phone")
+        settings.setGlobal(ContinoidFeature.DIALER, true)
+        val chip = featureChips(state(settings, mapOf(ContinoidFeature.DIALER to false)),
+            listOf(ContinoidFeature.DIALER)) { id, f, on -> setDeviceChoice(settings, id, f, on) }.single()
+        assertTrue(chip.enabled)
+        assertFalse(chip.checked)
+        chip.onChange(true)
+        assertTrue(settings.isEnabled(ContinoidFeature.DIALER, "work"))
     }
 
     @Test fun automaticClipboardChipFollowsClipboardAndStoresThePerDeviceKey() {

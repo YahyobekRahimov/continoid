@@ -115,8 +115,7 @@ class SharedPrefsMigrationTest(private val release: Int) {
         assertEquals("Test Phone", state.deviceName)
 
         // Share screen with Macs is off by default even on installs from before off-until-chosen.
-        val globals = ContinoidFeature.entries.associateWith { it != ContinoidFeature.CLIPBOARD && it != ContinoidFeature.MEDIA && it != ContinoidFeature.SCREEN }
-            .plus(ContinoidFeature.REMOTE_INPUT to (release >= 9))
+        val globals = ContinoidFeature.entries.associateWith { it != ContinoidFeature.CLIPBOARD && it != ContinoidFeature.SCREEN }
             .plus(ContinoidFeature.PING to !pingOff)
             // Text messages is off on every install until chosen, even with the old defaults.
             .plus(ContinoidFeature.SMS to false)
@@ -127,7 +126,6 @@ class SharedPrefsMigrationTest(private val release: Int) {
         assertEquals(globals, state.globalFeatures)
 
         val macA = mutableMapOf(ContinoidFeature.NOTIFICATIONS to false, ContinoidFeature.CALLS to true)
-        if (release >= 9) macA[ContinoidFeature.REMOTE_INPUT] = true
         assertEquals(mapOf(MAC_A to macA, MAC_B to mapOf(ContinoidFeature.FILES to false)), state.deviceFeatures)
         assertFalse(settings.isEnabled(ContinoidFeature.NOTIFICATIONS, MAC_A))
         assertTrue(settings.isEnabled(ContinoidFeature.NOTIFICATIONS, MAC_B))
@@ -144,6 +142,7 @@ class SharedPrefsMigrationTest(private val release: Int) {
         assertEquals(release < 4, state.autoClipboardGlobal)
         assertEquals(if (release >= 4) mapOf(MAC_A to true) else emptyMap<String, Boolean>(), state.autoClipboardDevices)
         assertEquals(release >= 4, state.backgroundClipboardEnabled)
+        assertFalse(state.clipboardNotificationEnabled)
 
         // Beta 5: Copy images and files.
         assertEquals(release < 5, state.clipboardFilesEnabled)

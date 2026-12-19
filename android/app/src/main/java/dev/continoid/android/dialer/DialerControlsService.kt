@@ -161,12 +161,28 @@ class DialerControlsService : AccessibilityService() {
         return if (anchors >= 2 || (anchors > 0 && hasInCallResource) || audioPicker || moreMenu) matches else emptyMap()
     }
 
-    private suspend fun perform(id: String, control: String, desiredSpeaker: Boolean?, allowed: () -> Boolean, readSpeaker: () -> Boolean): Boolean =
+    private suspend fun perform(id: String, control: String, desiredSpeaker: Boolean?, allowed: () -> Boolean, openCallScreen: () -> Boolean, readSpeaker: () -> Boolean): Boolean =
         withContext(Dispatchers.Main.immediate) {
             if (control == DialerButton.SPEAKER.controlId) {
                 return@withContext speakerLane.withLock {
                     val scope = callScope(id, allowed) ?: return@withLock false
-                    val applied = changeSpeaker(scope, buttons(scope), desiredSpeaker ?: !readSpeaker(), allowed, readSpeaker)
+                    val desired = desiredSpeaker ?: !readSpeaker()
+                    val available = buttons(scope)
+                    val speakerControls = if (DialerButton.SPEAKER in available || DialerButton.AUDIO in available) {
+                        available
+                    } else if (readSpeaker() != desired && openCallScreen()) {
+                        withTimeoutOrNull(2_000) {
+                            var controls = buttons(scope)
+                            while (callScope(id, allowed) == scope &&
+                                DialerButton.SPEAKER !in controls && DialerButton.AUDIO !in controls) {
+                                delay(100)
+                                controls = buttons(scope)
+                            }
+                            controls
+                        }.orEmpty()
+                    } else emptyMap()
+                    val applied = callScope(id, allowed) == scope &&
+                        changeSpeaker(scope, speakerControls, desired, allowed, readSpeaker)
                     refreshControls()
                     applied
                 }
@@ -233,7 +249,14 @@ class DialerControlsService : AccessibilityService() {
         internal fun controls(id: String): List<StoredCallControlRef> =
             current?.snapshot?.takeIf { it.id == id }?.controls.orEmpty()
 
-        internal suspend fun invoke(id: String, control: String, speaker: Boolean?, allowed: () -> Boolean, readSpeaker: () -> Boolean): Boolean =
-            current?.perform(id, control, speaker, allowed, readSpeaker) == true
+        internal suspend fun invoke(
+            id: String,
+            control: String,
+            speaker: Boolean?,
+            allowed: () -> Boolean,
+            openCallScreen: () -> Boolean = { false },
+            readSpeaker: () -> Boolean,
+        ): Boolean =
+            current?.perform(id, control, speaker, allowed, openCallScreen, readSpeaker) == true
     }
 }

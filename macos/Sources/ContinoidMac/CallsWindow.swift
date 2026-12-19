@@ -20,8 +20,6 @@ struct CallsPhoneItem: Identifiable, Equatable {
 /// Why the window cannot call yet, or that it can.
 enum CallsAvailability: Equatable {
     case ready
-    /// This Mac has not turned the window on for this phone.
-    case macOff(String)
     /// The phone does not allow this Mac (or has the window off).
     case phoneOff(String)
     /// The phone runs a Continoid without protocol 2.
@@ -82,8 +80,6 @@ struct CallsActions {
     var callWithSim: (Int) -> Void = { _ in }
     var cancelSim: () -> Void = {}
     var selectPhone: (String) -> Void = { _ in }
-    var turnOn: () -> Void = {}
-    var openSettings: () -> Void = {}
     var openDevices: () -> Void = {}
     var openContactsSettings: () -> Void = {}
     var enableMacContacts: () -> Void = {}
@@ -285,11 +281,6 @@ private struct CallsLiveView: View {
         }
         actions.cancelSim = { selection.askingSim = nil }
         actions.selectPhone = { selection.selectPhone($0); reconcile() }
-        actions.turnOn = {
-            guard let phoneID else { return }
-            pairing.setCallsWindow(enabled: true, for: phoneID)
-        }
-        actions.openSettings = { pairing.openSettingsPane?(.calls) }
         actions.openDevices = { pairing.openSettingsPane?(.devices) }
         actions.openContactsSettings = {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Contacts") {
@@ -1046,7 +1037,6 @@ private struct CallsStateCard: View {
 
     private var symbol: String {
         switch model.availability {
-        case .macOff: "phone.badge.plus"
         case .phoneOff, .phoneTooOld: "iphone"
         case .noPhone: "iphone.slash"
         case .loading, .ready: "phone"
@@ -1055,7 +1045,6 @@ private struct CallsStateCard: View {
 
     private var title: String {
         switch model.availability {
-        case let .macOff(name): String(format: L10n.text("calls.state.macOff", fallback: "Call through %@ from this Mac"), name)
         case let .phoneOff(name): String(format: L10n.text("calls.state.phoneOff", fallback: "Allow this Mac on %@"), name)
         case let .phoneTooOld(name): String(format: L10n.text("calls.state.tooOld", fallback: "Update Continoid on %@"), name)
         case .noPhone: L10n.text("calls.state.noPhone", fallback: "Connect your phone to call from this Mac")
@@ -1066,8 +1055,7 @@ private struct CallsStateCard: View {
 
     private var detail: String? {
         switch model.availability {
-        case .macOff: L10n.text("calls.state.macOff.detail", fallback: "Your phone places each call. Call audio stays on the phone or its earbuds.")
-        case .phoneOff: L10n.text("calls.state.phoneOff.detail", fallback: "In Continoid on the phone: Settings > Calls > Calls window, then turn on this Mac.")
+        case .phoneOff: L10n.text("calls.state.phoneOff.detail", fallback: "On the phone, open Continoid Settings > Phone > Calls window, then allow this Mac.")
         case .phoneTooOld: L10n.text("calls.state.tooOld.detail", fallback: "The Calls window needs the newest Continoid on both devices.")
         case .noPhone, .loading, .ready: nil
         }
@@ -1075,12 +1063,8 @@ private struct CallsStateCard: View {
 
     @ViewBuilder private var button: some View {
         switch model.availability {
-        case let .macOff(name):
-            Button(String(format: L10n.text("calls.state.turnOn", fallback: "Turn On for %@"), name), action: actions.turnOn)
-                .buttonStyle(PillButtonStyle(kind: .gradient, height: 36))
         case .phoneOff, .phoneTooOld:
-            Button(L10n.text("calls.state.settings", fallback: "Calls Settings"), action: actions.openSettings)
-                .buttonStyle(PillButtonStyle(kind: .tonal, height: 32))
+            EmptyView()
         case .loading:
             ProgressView().controlSize(.small)
         case .noPhone:

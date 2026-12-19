@@ -3,6 +3,7 @@ package dev.continoid.android.setup
 import android.content.Context
 import dev.continoid.android.ContinoidFeature
 import dev.continoid.android.featureOnByDefault
+import dev.continoid.android.controlledByMac
 
 /**
  * Which feature defaults this install uses, decided once and stored, so an update never changes
@@ -29,7 +30,7 @@ object DefaultsGeneration {
     fun resolve(stored: Int?, priorInstall: Boolean): Int = stored ?: if (priorInstall) FEATURES_ON else OFF_UNTIL_CHOSEN
 
     fun featureDefault(feature: ContinoidFeature, generation: Int): Boolean =
-        if (generation >= OFF_UNTIL_CHOSEN) false else featureOnByDefault(feature)
+        feature.controlledByMac || (generation < OFF_UNTIL_CHOSEN && featureOnByDefault(feature))
 
     /** Reads the stored generation, or decides and stores it. Call before anything writes the device ID. */
     fun settle(context: Context, priorInstall: Boolean): Int {

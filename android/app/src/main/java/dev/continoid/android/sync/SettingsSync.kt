@@ -69,7 +69,7 @@ enum class SyncKey(val key: String, val token: String, val default: Any, val val
     FOCUS_FOLLOW("focus.follow", "focus_follow", false, feature = true),
     CODES("codes.enabled", "codes", false, feature = true),
     /**
-     * Share screen with Macs here; Show phone screens on the Mac. A synced "on" never allows unattended viewing: shares
+     * Share screen with Macs on the phone. A synced "on" from another phone or older Mac never allows unattended viewing: shares
      * are still asked on the phone until the switch is turned on here (ContinoidSettings.screenOnBySync).
      */
     SCREEN("feature.screen", "screen", false, feature = true),
@@ -77,10 +77,10 @@ enum class SyncKey(val key: String, val token: String, val default: Any, val val
     /** Update all devices automatically. It follows the release channel until chosen; a synced value is a choice. */
     AUTO_UPDATE_ALL("updates.auto_all", "auto_update_all", false),
     /**
-     * Connect away from home (connect_draft1): both ends need it on, so it follows the other devices. On until chosen;
+     * Connect away from home (connect_draft1): both ends need it on, so it follows the other devices. Off until chosen;
      * like [AUTO_UPDATE_ALL], a value nobody chose is not sent as a choice.
      */
-    CONNECT_AWAY("connect.away", "connect_away", true, feature = true),
+    CONNECT_AWAY("connect.away", "connect_away", false, feature = true),
     /** Appended, so the order of the earlier keys never changes. The same two switches as the Mac's Files card. */
     FOLDER_INCLUDE_HIDDEN("files.folder_include_hidden", "folder_include_hidden", false),
     FOLDER_INCLUDE_SYSTEM("files.folder_include_system", "folder_include_system", false),

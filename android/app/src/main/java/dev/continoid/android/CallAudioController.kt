@@ -224,10 +224,20 @@ internal class CallAudioController(
         return SetOutcome(applied = true, active = target)
     }
 
-    suspend fun setSpeaker(desired: Boolean?): SetOutcome = speakerLane.withLock {
+    suspend fun setSpeaker(
+        desired: Boolean?,
+        allowed: () -> Boolean = { true },
+        changeThroughDialer: (suspend (Boolean) -> Unit)? = null,
+    ): SetOutcome = speakerLane.withLock {
+        val target = desired ?: !platform.isSpeakerOn()
+        if (!allowed()) return@withLock SetOutcome(applied = false, active = platform.isSpeakerOn())
+        if (target == platform.isSpeakerOn()) return@withLock SetOutcome(applied = true, active = target)
+        // Telecom owns cellular call routing. Prefer the opted-in dialer's actual route control
+        // and use AudioManager only if that path is unavailable or did not change the route.
+        changeThroughDialer?.invoke(target)
+        if (!allowed()) return@withLock SetOutcome(applied = false, active = platform.isSpeakerOn())
         val request = synchronized(this) {
             val before = platform.isSpeakerOn()
-            val target = desired ?: !before
             if (target == before) return@withLock SetOutcome(applied = true, active = before)
             if (!platform.setSpeakerOn(target)) return@withLock SetOutcome(applied = false, active = before)
             SpeakerRequest(before, target).also { pendingSpeaker = it }
@@ -235,13 +245,14 @@ internal class CallAudioController(
         try {
             // AudioManager acknowledges a request before the call's audio owner applies the route.
             withTimeoutOrNull(SPEAKER_SETTLE_WINDOW_MS) {
-                while (synchronized(this@CallAudioController) {
+                while (allowed() && synchronized(this@CallAudioController) {
                     pendingSpeaker === request && platform.isSpeakerOn() != request.target
                 }) delay(50)
             }
+            val stillAllowed = allowed()
             synchronized(this) {
                 val actual = platform.isSpeakerOn()
-                val confirmed = pendingSpeaker === request && actual == request.target
+                val confirmed = stillAllowed && pendingSpeaker === request && actual == request.target
                 if (confirmed) {
                     pendingSpeaker = null
                     speakerPrevious = speakerPrevious ?: request.before
