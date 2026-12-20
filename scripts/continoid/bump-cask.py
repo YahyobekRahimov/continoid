@@ -12,6 +12,7 @@ Usage:
 
 Options:
   --cask-file F   edit this file in place (default with --push: a fresh clone of the tap)
+  --arch A        update arm (default) or intel; the other architecture keeps its version
   --push          clone the tap, edit, commit and push; the token comes from GH_TOKEN (or GITHUB_TOKEN)
   --tap-repo R    tap repository (or set CONTINOID_HOMEBREW_TAP)
   --dry-run       print the new cask lines and change nothing
@@ -45,6 +46,7 @@ GIT_AUTHOR_EMAIL = "continoid-releases@users.noreply.github.com"
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 VERSION_LINE = re.compile(r'^(\s*version\s+)"([^"]*)"(\s*)$', re.MULTILINE)
 SHA256_LINE = re.compile(r'^(\s*sha256\s+)"([^"]*)"(\s*)$', re.MULTILINE)
+ARCH_BLOCK = re.compile(r"^  on_(arm|intel) do\n.*?^  end$", re.MULTILINE | re.DOTALL)
 # livecheck: the release tags it accepts. Tags from 1.0 (v1.0.0, v1.0.0-beta.2) and before it (v0.11.0-rev.1-beta.3).
 LIVECHECK_LINE = re.compile(r'^(\s*regex\()/[^\n]*/i(\)\s*)$', re.MULTILINE)
 LIVECHECK_REGEX = r"/^v?(\d+(?:\.\d+)+(?:-rev\.\d+)?(?:-beta\.\d+)?)$/i"
@@ -62,23 +64,37 @@ def version_key(version: str) -> tuple:
     return versions.sort_key(version)
 
 
-def current_cask_version(text: str) -> str:
-    matches = VERSION_LINE.findall(text)
+def architecture_block(text: str, architecture: str) -> re.Match | None:
+    blocks = list(ARCH_BLOCK.finditer(text))
+    if not blocks and architecture == "arm":  # legacy single-architecture casks
+        return None
+    matches = [block for block in blocks if block.group(1) == architecture]
+    if len(matches) != 1:
+        raise BumpError(f"expected exactly one on_{architecture} block in the cask, found {len(matches)}")
+    return matches[0]
+
+
+def current_cask_version(text: str, architecture: str = "arm") -> str:
+    block = architecture_block(text, architecture)
+    matches = VERSION_LINE.findall(block.group() if block else text)
     if len(matches) != 1:
         raise BumpError(f"expected exactly one version line in the cask, found {len(matches)}")
     return matches[0][1]
 
 
-def rewrite_cask(text: str, version: str, sha256: str) -> str:
-    """Return the cask text with `version` and `sha256` replaced. Pure: no I/O. Anything else is untouched."""
+def rewrite_cask(text: str, version: str, sha256: str, architecture: str = "arm") -> str:
+    """Replace the selected architecture's version and checksum, preserving the other architecture."""
     version_key(version)
     if not SHA256_PATTERN.match(sha256):
         raise BumpError("sha256 must be 64 lowercase hex digits")
+    block = architecture_block(text, architecture)
+    selected = block.group() if block else text
     for pattern, name in ((VERSION_LINE, "version"), (SHA256_LINE, "sha256")):
-        if len(pattern.findall(text)) != 1:
-            raise BumpError(f"expected exactly one {name} line in the cask, found {len(pattern.findall(text))}")
-    text = VERSION_LINE.sub(lambda m: f'{m.group(1)}"{version}"{m.group(3)}', text)
-    text = SHA256_LINE.sub(lambda m: f'{m.group(1)}"{sha256}"{m.group(3)}', text)
+        if len(pattern.findall(selected)) != 1:
+            raise BumpError(f"expected exactly one {name} line for {architecture}, found {len(pattern.findall(selected))}")
+    selected = VERSION_LINE.sub(lambda m: f'{m.group(1)}"{version}"{m.group(3)}', selected)
+    selected = SHA256_LINE.sub(lambda m: f'{m.group(1)}"{sha256}"{m.group(3)}', selected)
+    text = text[:block.start()] + selected + text[block.end():] if block else selected
     # A livecheck regex from before 1.0 only knew -rev.N tags; widen it (at most one regex line, left alone if absent).
     if len(LIVECHECK_LINE.findall(text)) == 1:
         text = LIVECHECK_LINE.sub(lambda m: f"{m.group(1)}{LIVECHECK_REGEX}{m.group(2)}", text)
@@ -109,8 +125,9 @@ def version_from_tag(tag: str) -> str:
     return version
 
 
-def release_dmg_url(props: dict[str, str], tag: str, version: str) -> str:
-    return f"https://github.com/{props['GITHUB_REPO']}/releases/download/{tag}/{props['EDITION_ASSET_PREFIX']}-{version}-macOS.dmg"
+def release_dmg_url(props: dict[str, str], tag: str, version: str, architecture: str = "arm") -> str:
+    suffix = "-x86_64" if architecture == "intel" else ""
+    return f"https://github.com/{props['GITHUB_REPO']}/releases/download/{tag}/{props['EDITION_ASSET_PREFIX']}-{version}-macOS{suffix}.dmg"
 
 
 def download(url: str, target: Path) -> None:
@@ -142,23 +159,23 @@ def tap_url(tap: str) -> str:
     return f"https://github.com/{tap}.git"
 
 
-def apply_to_text(text: str, version: str, sha256: str, force: bool) -> str | None:
+def apply_to_text(text: str, version: str, sha256: str, force: bool, architecture: str = "arm") -> str | None:
     """Return the new cask text, or None when it already matches. Refuses a version older than the cask's."""
-    current = current_cask_version(text)
+    current = current_cask_version(text, architecture)
     if not force and version_key(version) < version_key(current):
         raise BumpError(f"the cask is already at {current}, which is newer than {version}; use --force to go back")
-    new_text = rewrite_cask(text, version, sha256)
+    new_text = rewrite_cask(text, version, sha256, architecture)
     return None if new_text == text else new_text
 
 
-def push_to_tap(tap: str, version: str, sha256: str, token: str, force: bool) -> bool:
+def push_to_tap(tap: str, version: str, sha256: str, token: str, force: bool, architecture: str = "arm") -> bool:
     with tempfile.TemporaryDirectory(prefix="continoid-tap-") as tmp:
         clone = Path(tmp) / "tap"
         git(["clone", "--quiet", "--depth", "1", tap_url(tap), str(clone)], token=token)
         cask = clone / CASK_PATH_IN_TAP
         if not cask.is_file():
             raise BumpError(f"{CASK_PATH_IN_TAP} not found in {tap}")
-        new_text = apply_to_text(cask.read_text(encoding="utf-8"), version, sha256, force)
+        new_text = apply_to_text(cask.read_text(encoding="utf-8"), version, sha256, force, architecture)
         if new_text is None:
             return False
         cask.write_text(new_text, encoding="utf-8")
@@ -175,6 +192,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--dmg", help="the release's macOS DMG on disk")
     parser.add_argument("--tag", help="a published release tag; its DMG is downloaded")
     parser.add_argument("--cask-file", help="edit this local cask file in place")
+    parser.add_argument("--arch", choices=("arm", "intel"), default="arm", help="architecture to update (default: arm)")
     parser.add_argument("--push", action="store_true", help="clone the tap, commit and push")
     parser.add_argument("--tap-repo", default=os.environ.get("CONTINOID_HOMEBREW_TAP", DEFAULT_TAP_REPO))
     parser.add_argument("--dry-run", action="store_true")
@@ -198,14 +216,14 @@ def main(argv: list[str]) -> int:
                     raise BumpError(f"{dmg} not found")
             else:
                 dmg = Path(tmp) / "release.dmg"
-                download(release_dmg_url(load_properties(), args.tag, version), dmg)
+                download(release_dmg_url(load_properties(), args.tag, version, args.arch), dmg)
             sha256 = sha256_of(dmg)
-        print(f"cask continoid: version {version}, sha256 {sha256}")
+        print(f"cask continoid ({args.arch}): version {version}, sha256 {sha256}")
         if args.dry_run:
             return 0
         if args.cask_file:
             path = Path(args.cask_file)
-            new_text = apply_to_text(path.read_text(encoding="utf-8"), version, sha256, args.force)
+            new_text = apply_to_text(path.read_text(encoding="utf-8"), version, sha256, args.force, args.arch)
             if new_text is None:
                 print("cask already up to date")
             else:
@@ -217,7 +235,7 @@ def main(argv: list[str]) -> int:
                 raise BumpError("--push needs GH_TOKEN (or GITHUB_TOKEN) in the environment")
             if not args.tap_repo:
                 raise BumpError("--push needs --tap-repo or CONTINOID_HOMEBREW_TAP")
-            changed = push_to_tap(args.tap_repo, version, sha256, token, args.force)
+            changed = push_to_tap(args.tap_repo, version, sha256, token, args.force, args.arch)
             print(f"pushed continoid {version} to {args.tap_repo}" if changed else "tap already up to date")
         return 0
     except (BumpError, OSError) as error:

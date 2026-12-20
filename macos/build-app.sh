@@ -4,6 +4,14 @@ set -eu
 SDK_PATH="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 CACHE_ROOT="${TMPDIR:-/private/tmp}/continoid-swift-build"
 CONFIGURATION="${CONFIGURATION:-debug}"
+BUILD_PATH=".build/$CONFIGURATION"
+TARGET_ARCH="${CONTINOID_MAC_ARCH:-}"
+case "${CONTINOID_MAC_ARCH:-}" in
+  '') ;;
+  arm64|x86_64)
+    BUILD_PATH=".build/$CONTINOID_MAC_ARCH-apple-macosx/$CONFIGURATION" ;;
+  *) echo "CONTINOID_MAC_ARCH must be arm64 or x86_64" >&2; exit 2 ;;
+esac
 
 # A CI worker may have Xcode but no Rust yet. Prepare this declared dependency before the
 # packaging build, rather than compiling the app and only then discovering Cargo is absent.
@@ -19,7 +27,7 @@ edition_value() {
 EDITION_APP_ID=$(edition_value EDITION_APP_ID)
 APP_NAME=$(edition_value EDITION_MAC_APP_NAME)
 FEED_BASE_URL=$(edition_value UPDATE_FEED_BASE_URL)
-APP_PATH=".build/$CONFIGURATION/$APP_NAME.app"
+APP_PATH="$BUILD_PATH/$APP_NAME.app"
 
 # CI supplies a bounded worker allocation. Ordinary local builds keep SwiftPM's defaults.
 set --
@@ -31,18 +39,30 @@ fi
 # Extra swift build flags from the release script (word-split on purpose, e.g. "--disable-index-store").
 # shellcheck disable=SC2086
 [ -z "${CONTINOID_SWIFT_BUILD_FLAGS:-}" ] || set -- "$@" $CONTINOID_SWIFT_BUILD_FLAGS
-
-env \
-  SDKROOT="$SDK_PATH" \
-  CLANG_MODULE_CACHE_PATH="$CACHE_ROOT/clang" \
-  SWIFTPM_MODULECACHE_OVERRIDE="$CACHE_ROOT/swift" \
-  swift build -c "$CONFIGURATION" "$@"
+build_swift() {
+  env SDKROOT="$SDK_PATH" \
+    CLANG_MODULE_CACHE_PATH="$CACHE_ROOT/clang" \
+    SWIFTPM_MODULECACHE_OVERRIDE="$CACHE_ROOT/swift" \
+    swift build -c "$CONFIGURATION" "$@"
+}
+if [ -n "$TARGET_ARCH" ]; then
+  build_swift "$@" --arch "$TARGET_ARCH"
+else
+  build_swift "$@"
+fi
 
 rm -rf "$APP_PATH"
 mkdir -p "$APP_PATH/Contents/MacOS"
 mkdir -p "$APP_PATH/Contents/Resources"
 mkdir -p "$APP_PATH/Contents/Frameworks"
-cp ".build/$CONFIGURATION/ContinoidMac" "$APP_PATH/Contents/MacOS/ContinoidMac"
+cp "$BUILD_PATH/ContinoidMac" "$APP_PATH/Contents/MacOS/ContinoidMac"
+APP_ARCH=$(lipo -archs "$APP_PATH/Contents/MacOS/ContinoidMac")
+case "$APP_ARCH" in
+  arm64) APPCAST=appcast.xml ;;
+  x86_64) APPCAST=appcast-intel.xml ;;
+  *) echo "error: expected a single supported architecture, found $APP_ARCH" >&2; exit 1 ;;
+esac
+[ -z "$TARGET_ARCH" ] || [ "$APP_ARCH" = "$TARGET_ARCH" ] || { echo "error: expected $TARGET_ARCH, found $APP_ARCH" >&2; exit 1; }
 # Embed the matching signed Android artifact for the temporary local pairing page.
 PAIRING_APK="${CONTINOID_ANDROID_PAIRING_APK:-}"
 if [ -z "$PAIRING_APK" ] && [ "$CONFIGURATION" = debug ] &&
@@ -56,13 +76,16 @@ fi
 cp "Resources/Info.plist" "$APP_PATH/Contents/Info.plist"
 PLIST_BUDDY=/usr/libexec/PlistBuddy
 SPARKLE_KEY=${SPARKLE_PUBLIC_ED_KEY:-$(sed -n 's/^SPARKLE_PUBLIC_ED_KEY=//p' ../continoid-edition.properties)}
+# Keep independent signed appcasts so an Intel Mac can never receive the Apple silicon archive.
 if [ "$(edition_value APP_UPDATES_ENABLED)" = true ]; then
   if [ -z "$SPARKLE_KEY" ]; then
     echo "Set SPARKLE_PUBLIC_ED_KEY to enable Continoid updates." >&2
     exit 1
   fi
   "$PLIST_BUDDY" -c "Add :SUPublicEDKey string $SPARKLE_KEY" "$APP_PATH/Contents/Info.plist"
-  "$PLIST_BUDDY" -c "Add :SUFeedURL string $FEED_BASE_URL/appcast.xml" "$APP_PATH/Contents/Info.plist"
+  "$PLIST_BUDDY" -c "Add :SUFeedURL string $FEED_BASE_URL/$APPCAST" "$APP_PATH/Contents/Info.plist"
+else
+  "$PLIST_BUDDY" -c "Set :SUEnableAutomaticChecks false" "$APP_PATH/Contents/Info.plist"
 fi
 # Codes from messages > On this Mac: the model manifest (updates without an app update), and the
 # only place model files may come from.
@@ -93,52 +116,67 @@ esac
 
 # Embed Sparkle (resolved by SwiftPM as a binary framework) and let the
 # executable find it inside the bundle.
-SPARKLE_FRAMEWORK=".build/$CONFIGURATION/Sparkle.framework"
+SPARKLE_FRAMEWORK="$BUILD_PATH/Sparkle.framework"
 if [ ! -d "$SPARKLE_FRAMEWORK" ]; then
   SPARKLE_FRAMEWORK=$(find .build/artifacts -path "*macos*/Sparkle.framework" -type d -prune | head -n 1)
 fi
 [ -d "$SPARKLE_FRAMEWORK" ] || { echo "Sparkle.framework not found; run swift build first" >&2; exit 1; }
 ditto "$SPARKLE_FRAMEWORK" "$APP_PATH/Contents/Frameworks/Sparkle.framework"
+thin_binary() {
+  binary=$1
+  lipo "$binary" -verify_arch "$APP_ARCH"
+  if [ "$(lipo -archs "$binary")" != "$APP_ARCH" ]; then
+    lipo "$binary" -thin "$APP_ARCH" -output "$binary.thin"
+    [ ! -x "$binary" ] || chmod +x "$binary.thin"
+    mv "$binary.thin" "$binary"
+  fi
+}
+SPARKLE_VERSIONED="$APP_PATH/Contents/Frameworks/Sparkle.framework/Versions/B"
+for binary in "$SPARKLE_VERSIONED/Sparkle" "$SPARKLE_VERSIONED/Autoupdate" \
+  "$SPARKLE_VERSIONED/Updater.app/Contents/MacOS/Updater" "$SPARKLE_VERSIONED"/XPCServices/*.xpc/Contents/MacOS/*; do
+  [ ! -f "$binary" ] || thin_binary "$binary"
+done
 if ! otool -l "$APP_PATH/Contents/MacOS/ContinoidMac" | grep -q "@executable_path/../Frameworks"; then
   install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP_PATH/Contents/MacOS/ContinoidMac"
 fi
 # llama.cpp (MIT) for the on-device code model, also a SwiftPM binary framework. The release
 # framework is universal; keep only the architectures the app itself was built for.
-LLAMA_FRAMEWORK=".build/$CONFIGURATION/llama.framework"
+LLAMA_FRAMEWORK="$BUILD_PATH/llama.framework"
 if [ ! -d "$LLAMA_FRAMEWORK" ]; then
   LLAMA_FRAMEWORK=$(find .build/artifacts -path "*macos*/llama.framework" -type d -prune | head -n 1)
 fi
 [ -d "$LLAMA_FRAMEWORK" ] || { echo "llama.framework not found; run swift build first" >&2; exit 1; }
 ditto "$LLAMA_FRAMEWORK" "$APP_PATH/Contents/Frameworks/llama.framework"
 LLAMA_BINARY="$APP_PATH/Contents/Frameworks/llama.framework/Versions/A/llama"
-APP_ARCHS=$(lipo -archs "$APP_PATH/Contents/MacOS/ContinoidMac")
-if [ "$(lipo -archs "$LLAMA_BINARY")" != "$APP_ARCHS" ]; then
-  set --
-  for arch in $APP_ARCHS; do set -- "$@" -extract "$arch"; done
-  lipo "$LLAMA_BINARY" "$@" -output "$LLAMA_BINARY.thin"
-  mv "$LLAMA_BINARY.thin" "$LLAMA_BINARY"
-fi
+thin_binary "$LLAMA_BINARY"
 # Connect anywhere core (rust/core, AGPL-3.0-only): libcontinoid_connect.dylib, loaded with dlopen. Built for this
-# Mac's architecture with cargo; without cargo the app still builds and the setting says "not available".
+# Mac's architecture or the explicitly selected target; without cargo the setting says "not available".
 if [ -x "$CARGO_BIN" ]; then
   CARGO_PROFILE=debug
-  set -- build -p continoid-connect --manifest-path ../rust/Cargo.toml --locked
+  set -- build --manifest-path ../rust/Cargo.toml --locked
   if [ "$CONFIGURATION" = release ]; then
     CARGO_PROFILE=release
     set -- "$@" --release
   fi
-  "$CARGO_BIN" "$@"
   CONNECT_DYLIB="$APP_PATH/Contents/Frameworks/libcontinoid_connect.dylib"
-  cp "../rust/target/$CARGO_PROFILE/libcontinoid_connect.dylib" "$CONNECT_DYLIB"
-  install_name_tool -id "@rpath/libcontinoid_connect.dylib" "$CONNECT_DYLIB"
-  # Browser support (rust/browser-host, docs/browser-extensions.md): the native messaging helper browsers start,
-  # and the extension IDs it and Settings > Media and actions > Browser extensions allow. Without cargo the setting
-  # says "not available".
-  set -- build -p continoid-browser-host --manifest-path ../rust/Cargo.toml --locked
-  if [ "$CONFIGURATION" = release ]; then set -- "$@" --release; fi
-  "$CARGO_BIN" "$@"
   mkdir -p "$APP_PATH/Contents/Helpers"
-  cp "../rust/target/$CARGO_PROFILE/continoid-browser-host" "$APP_PATH/Contents/Helpers/continoid-browser-host"
+  BROWSER_HOST="$APP_PATH/Contents/Helpers/continoid-browser-host"
+  if [ -n "$TARGET_ARCH" ]; then
+    case "$TARGET_ARCH" in arm64) target=aarch64-apple-darwin ;; x86_64) target=x86_64-apple-darwin ;; esac
+    if command -v rustup >/dev/null 2>&1 && ! rustup target list --installed | grep -Fxq "$target"; then
+      rustup target add "$target"
+    fi
+    "$CARGO_BIN" "$@" --target "$target" -p continoid-connect -p continoid-browser-host
+    cp "../rust/target/$target/$CARGO_PROFILE/libcontinoid_connect.dylib" "$CONNECT_DYLIB"
+    cp "../rust/target/$target/$CARGO_PROFILE/continoid-browser-host" "$BROWSER_HOST"
+  else
+    "$CARGO_BIN" "$@" -p continoid-connect -p continoid-browser-host
+    cp "../rust/target/$CARGO_PROFILE/libcontinoid_connect.dylib" "$CONNECT_DYLIB"
+    cp "../rust/target/$CARGO_PROFILE/continoid-browser-host" "$BROWSER_HOST"
+  fi
+  install_name_tool -id "@rpath/libcontinoid_connect.dylib" "$CONNECT_DYLIB"
+  lipo "$CONNECT_DYLIB" -verify_arch "$APP_ARCH"
+  lipo "$BROWSER_HOST" -verify_arch "$APP_ARCH"
   cp ../extensions/browser/native-host.json "$APP_PATH/Contents/Resources/native-host.json"
 elif { [ "$CONFIGURATION" = release ] || [ "${CI:-}" = 1 ]; } && [ "${CONTINOID_CONNECT_CORE:-}" != skip ]; then
   # A release must never ship without the core; scripts/continoid/rust-toolchain.sh mac installs cargo.
@@ -158,16 +196,11 @@ for key in CFBundleShortVersionString CFBundleVersion; do
 done
 SHARE_OPT=-Onone
 [ "$CONFIGURATION" = release ] && SHARE_OPT=-O
-set --
-for arch in $APP_ARCHS; do
-  xcrun swiftc -sdk "$SDK_PATH" -target "$arch-apple-macos13.0" "$SHARE_OPT" -warnings-as-errors \
+xcrun swiftc -sdk "$SDK_PATH" -target "$APP_ARCH-apple-macos13.0" "$SHARE_OPT" -warnings-as-errors \
     -module-name ShareExtension -parse-as-library -application-extension \
     -module-cache-path "$CACHE_ROOT/share-modules" \
     -Xlinker -e -Xlinker _NSExtensionMain \
-    ShareExtension/ShareViewController.swift -o "$CACHE_ROOT/ContinoidShare-$arch"
-  set -- "$@" "$CACHE_ROOT/ContinoidShare-$arch"
-done
-lipo -create "$@" -output "$APPEX/Contents/MacOS/ContinoidShare"
+    ShareExtension/ShareViewController.swift -o "$APPEX/Contents/MacOS/ContinoidShare"
 # The in-app Continoid logo mark (see branding/continoid-app-icon-master.png).
 cp Resources/ContinoidMark.png "$APP_PATH/Contents/Resources/ContinoidMark.png"
 # The bundled model manifest, the licences (About > Licences) and the Gemma notice.

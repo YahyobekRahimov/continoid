@@ -54,6 +54,8 @@ data class DeviceLinkState(
     val remoteDiagnostics: Boolean = false,
     /** The peer advertised device_name_draft1: it sends and accepts encrypted device.name updates. */
     val remoteDeviceName: Boolean = false,
+    /** The Mac can create a temporary extended display for this viewer. */
+    val remoteExtendedDisplay: Boolean = false,
     /** The session's tunnel route (Connect anywhere); null for a plain LAN session. */
     val connectRoute: dev.continoid.android.connect.ConnectRoute? = null,
     val battery: RemoteBatteryStatus? = null,

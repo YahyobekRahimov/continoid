@@ -1941,6 +1941,8 @@
 "display.pill.viewing" = "%@ is viewing this screen";
 "display.pill.controlling" = "%@ is viewing and controlling this screen";
 "display.active.since" = "Since %@";
+"display.consent.extended" = "%@ wants to extend this Mac’s desktop";
+"display.extended.name" = "Continoid Tablet";
 "display.consent.title" = "%@ wants to see this screen";
 "display.consent.blocked" = "Stop remote control first.";
 "display.consent.deny" = "Don’t allow";

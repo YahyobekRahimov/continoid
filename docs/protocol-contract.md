@@ -156,7 +156,7 @@ the tables at the end of this page are generated from it with
 
 <!-- BEGIN GENERATED: protocol/tools/contract.py --write -->
 
-Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature keys 6 core, 28 extension, 24 draft; message kinds 30 core, 130 extension, 58 draft.
+Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature keys 6 core, 28 extension, 25 draft; message kinds 30 core, 130 extension, 58 draft.
 
 ### Feature keys
 
@@ -186,6 +186,7 @@ Proposed v1 statuses ([protocol-v1.md](protocol-v1.md), not frozen yet): feature
 | `updates_draft1` | edition-draft | extension | no | false |
 | `screen_draft1` | edition-draft | draft | no | false |
 | `screen_control_draft1` | edition-draft | draft | no | false |
+| `extended_display_draft1` | edition-draft | draft | no | false |
 | `phone_control_draft1` | edition-draft | draft | no | false |
 | `files_fast_draft1` | edition-draft | core | no | false |
 | `files_resume_draft1` | edition-draft | draft | no | false |
@@ -1414,6 +1415,7 @@ Not in the messageId window: the contract seq is the replay guard, checked by th
 - `version`: integer, 1
 - `requestId`: string, UUID
 - `capabilities`: object, the contract Capabilities (v 1; screenSource, screenViewer, fullDisplaySource, h264Encode, h264Decode, inputHost, inputController, captureRequiresPrompt, captureRestoreSupported); missing flags false, unknown flags ignored, another v rejected
+- `extendedDisplay`: optional object {width, height}, even integers 480 to 1920, requires extended_display_draft1
 
 Answered by `display.status`, `display.start`.
 
@@ -1442,6 +1444,7 @@ permission: the OS does not allow capture (macOS Screen Recording); the source n
 - `capabilities`: object, the contract Capabilities (v 1; screenSource, screenViewer, fullDisplaySource, h264Encode, h264Decode, inputHost, inputController, captureRequiresPrompt, captureRestoreSupported); missing flags false, unknown flags ignored, another v rejected
 - `control`: boolean, control may be asked for now
 - `displayName`: optional string, at most 64 UTF-8 bytes
+- `extended`: optional boolean, true for a temporary virtual display, absent means false
 
 Answered by `display.started`, `display.stop`.
 

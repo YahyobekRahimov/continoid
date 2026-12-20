@@ -11,11 +11,11 @@ Requires macOS 13 or later and Android 8 or later.
   brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid
   ```
   Homebrew 7 requires explicitly tapping and trusting third-party casks; this trusts only Continoid's cask. Continoid is ad-hoc signed without an Apple Developer ID certificate; the Homebrew cask removes the download quarantine attribute automatically.
-- **Mac (DMG):** download `Continoid-<version>-macOS.dmg` from [Releases](https://github.com/continoid/continoid/releases), drag `Continoid.app` to Applications, and allow it once in **System Settings → Privacy & Security** if Gatekeeper prompts.
+- **Mac (DMG):** download `Continoid-<version>-macOS.dmg` for Apple silicon or `Continoid-<version>-macOS-x86_64.dmg` for Intel from [Releases](https://github.com/continoid/continoid/releases), drag `Continoid.app` to Applications, and allow it once in **System Settings → Privacy & Security** if Gatekeeper prompts.
 - **Android (APK):** open Continoid on your Mac, go to **Settings → Pair a new device → Show download QR**, and scan the QR code with your Android phone to download the APK directly. You can also download `Continoid-<version>-Android.apk` from [Releases](https://github.com/continoid/continoid/releases).
 - **Browser extension:** see [browser extensions](docs/browser-extensions.md) for Chrome, Edge, Firefox, Brave, and Arc support.
 
-Release packages include `Continoid-<version>-Android.apk`, `Continoid-<version>-macOS.dmg`, `Continoid-<version>-macOS.zip`, browser extension zips, and `SHA256SUMS`.
+Release packages include `Continoid-<version>-Android.apk`, separate macOS DMG and ZIP downloads for Apple silicon and Intel, browser extension zips, and `SHA256SUMS`.
 
 In-app updates and optional hosted services are configured in [continoid-edition.properties](continoid-edition.properties). Local pairing and all LAN features work out of the box with no accounts or servers.
 
@@ -28,7 +28,7 @@ In-app updates and optional hosted services are configured in [continoid-edition
 - **Texts and codes:** Read and reply to SMS conversations on the Mac. One-time codes from texts and supported email notifications appear in a Copy code card.
 - **Files and folders:** Send files and folders in either direction, resume interrupted transfers, and browse the phone's granted folders and photos from the Mac.
 - **Browser:** Send the active tab or any link from Chrome, Edge, Firefox, Brave, or Arc with the [browser extension](docs/browser-extensions.md).
-- **Remote control and screen sharing:** Use the phone as a touchpad/keyboard/slides remote, view and control the phone's screen from the Mac, or view and control the Mac's screen from the phone.
+- **Remote control and screen sharing:** Use the phone as a touchpad/keyboard/slides remote, view and control the phone's screen from the Mac, view and control the Mac's screen from the phone, or use an Android tablet as an extended Mac display.
 - **Away from home:** Pair and connect over Tailscale, or configure an optional self-hosted encrypted relay ([deploy guide](docs/connect-anywhere-deploy.md)).
 
 Most features are off until enabled in setup or Settings, and permissions are requested only when needed. See the [user guide](docs/user-guide.md) and [compatibility notes](docs/compatibility.md).

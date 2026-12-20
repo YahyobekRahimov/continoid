@@ -83,16 +83,37 @@ private func displayStreamHeader(_ object: [String: Any]) -> (streamID: String, 
 
 // MARK: What the source reads
 
+struct ExtendedDisplaySize: Equatable {
+    let width: Int
+    let height: Int
+
+    static func decode(_ value: Any) -> ExtendedDisplaySize? {
+        guard let object = value as? [String: Any],
+              let width = displayInteger(object, "width", 480...DisplayLimits.longSide),
+              let height = displayInteger(object, "height", 480...DisplayLimits.longSide),
+              width.isMultiple(of: 2), height.isMultiple(of: 2) else { return nil }
+        return ExtendedDisplaySize(width: width, height: height)
+    }
+}
+
 struct DisplayRequest: Equatable {
     let requestID: String
     let capabilities: ScreenControl.Capabilities
+    let extendedDisplay: ExtendedDisplaySize?
 
     /// At most 1,024 bytes, a UUID requestId and the viewer's contract capabilities (v 1).
     static func decode(_ data: Data) -> DisplayRequest? {
         guard let object = displayObject(data, limit: DisplayLimits.requestBytes),
               let requestID = screenUUID(object["requestId"]),
               case let .success(capabilities) = ScreenControl.Capabilities.decode(object: object["capabilities"]) else { return nil }
-        return DisplayRequest(requestID: requestID, capabilities: capabilities)
+        let extended: ExtendedDisplaySize?
+        if let value = object["extendedDisplay"] {
+            guard let size = ExtendedDisplaySize.decode(value) else { return nil }
+            extended = size
+        } else {
+            extended = nil
+        }
+        return DisplayRequest(requestID: requestID, capabilities: capabilities, extendedDisplay: extended)
     }
 }
 
@@ -167,6 +188,7 @@ struct DisplayStartInfo: Equatable {
     var capabilities: ScreenControl.Capabilities
     var control: Bool
     var displayName: String?
+    var extended = false
 }
 
 enum DisplayPayloads {
@@ -182,6 +204,7 @@ enum DisplayPayloads {
             "geometry": info.geometry.json, "capabilities": info.capabilities.json, "control": info.control,
         ]
         if let name = info.displayName.map(boundedDisplayName), !name.isEmpty { payload["displayName"] = name }
+        if info.extended { payload["extended"] = true }
         return payload
     }
 

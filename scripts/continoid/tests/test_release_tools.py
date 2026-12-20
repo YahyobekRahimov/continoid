@@ -10,10 +10,13 @@ import datetime as dt
 import io
 import json
 import os
+import plistlib
 import re
+import struct
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -28,6 +31,30 @@ FIXTURE_DIR = Path(__file__).resolve().parents[1] / "testdata" / "feed-sample"
 TEST_SEED = bytes(range(1, 33))
 
 
+class MacArchiveTests(unittest.TestCase):
+    def test_requires_only_the_selected_architecture_and_feed(self):
+        names = (
+            "MacOS/ContinoidMac", "Frameworks/libcontinoid_connect.dylib",
+            "Frameworks/llama.framework/Versions/A/llama", "Frameworks/Sparkle.framework/Versions/B/Sparkle",
+            "Helpers/continoid-browser-host", "PlugIns/ContinoidShare.appex/Contents/MacOS/ContinoidShare",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            for arch, cpu, other in (("arm64", 0x0100000C, 0x01000007), ("x86_64", 0x01000007, 0x0100000C)):
+                archive = Path(tmp) / f"{arch}.zip"
+                feed_url = "https://example.test/appcast" + ("-intel.xml" if arch == "x86_64" else ".xml")
+                with zipfile.ZipFile(archive, "w") as z:
+                    for name in names:
+                        z.writestr("Continoid.app/Contents/" + name, struct.pack("<II", 0xFEEDFACF, cpu))
+                    z.writestr("Continoid.app/Contents/Info.plist", plistlib.dumps({"SUFeedURL": feed_url, "SUPublicEDKey": "key"}))
+                self.assertEqual(release_tools.verify_macos_archive(archive, "Continoid", arch, feed_url=feed_url, public_key="key"), len(names))
+                with self.assertRaisesRegex(release_tools.ReleaseError, "signed Sparkle feed"):
+                    release_tools.verify_macos_archive(archive, "Continoid", arch, feed_url=feed_url + "-wrong", public_key="key")
+                with zipfile.ZipFile(archive, "a") as z:
+                    z.writestr("Continoid.app/Contents/Helpers/wrong-arch", struct.pack("<II", 0xFEEDFACF, other))
+                with self.assertRaisesRegex(release_tools.ReleaseError, f"only {arch} code"):
+                    release_tools.verify_macos_archive(archive, "Continoid", arch)
+
+
 class ReleaseFixture:
     def __init__(self, root: Path):
         self.root = root
@@ -40,10 +67,14 @@ class ReleaseFixture:
         self.dmg.write_bytes(b"dmg-bytes" * 100)
         self.zip = root / "Continoid-macOS.zip"
         self.zip.write_bytes(b"zip-bytes" * 100)
+        self.intel_dmg = root / "Continoid-macOS-x86_64.dmg"
+        self.intel_dmg.write_bytes(b"intel-dmg-bytes" * 100)
+        self.intel_zip = root / "Continoid-macOS-x86_64.zip"
+        self.intel_zip.write_bytes(b"intel-zip-bytes" * 100)
         self.notes = root / "notes.md"
         self.notes.write_text("Adds update channels.\nFixes <tags> & things.")
 
-    def assemble(self, dist, channel, version, build, tag, previous=None, apk=True, mac=True, published="2026-10-25T13:15:00Z"):
+    def assemble(self, dist, channel, version, build, tag, previous=None, apk=True, mac=True, published="2026-10-25T13:15:00Z", intel=False):
         argv = [
             "assemble", "--channel", channel, "--version", version, "--build", str(build), "--tag", tag,
             "--dist", str(dist), "--notes-file", str(self.notes), "--published", published,
@@ -53,6 +84,8 @@ class ReleaseFixture:
             argv += ["--apk", str(self.apk)]
         if mac:
             argv += ["--dmg", str(self.dmg), "--zip", str(self.zip)]
+        if intel:
+            argv += ["--intel-dmg", str(self.intel_dmg), "--intel-zip", str(self.intel_zip)]
         if previous:
             argv += ["--previous-channels", str(previous)]
         return release_tools.main(argv)
@@ -165,6 +198,32 @@ class AssembleTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_architectures_have_independent_signed_appcasts_and_merge(self):
+        first = self.root / "first"
+        self.assertEqual(self.fixture.assemble(first, "stable", "1.0.3", 263530100, "v1.0.3", intel=True), 0)
+        channels = first / "channels"
+        feed = json.loads((channels / "stable.json").read_text())
+        arm_item, = release_tools.parse_appcast((channels / "appcast.xml").read_bytes())
+        intel_item, = release_tools.parse_appcast((channels / "appcast-intel.xml").read_bytes())
+        self.assertEqual(arm_item["url"], feed["macos"]["zip"]["url"])
+        self.assertEqual(intel_item["url"], feed["macosIntel"]["zip"]["url"])
+        self.assertNotEqual(arm_item["edSignature"], intel_item["edSignature"])
+        self.assertTrue(intel_item["url"].endswith("-macOS-x86_64.zip"))
+        release_tools.verify(first, self.props, self.fixture.public)
+
+        second = self.root / "second"
+        self.assertEqual(self.fixture.assemble(second, "beta", "1.0.4-beta.1", 263530200, "v1.0.4-beta.1", intel=True), 0)
+        release_tools.rebase(second, channels, self.props)
+        for name, suffix in (("appcast.xml", "-macOS.zip"), ("appcast-intel.xml", "-macOS-x86_64.zip")):
+            items = release_tools.parse_appcast((second / "channels" / name).read_bytes())
+            self.assertEqual(len(items), 2)
+            self.assertTrue(all(item["url"].endswith(suffix) for item in items))
+        release_tools.verify(second, self.props, self.fixture.public)
+        # A swapped feed must be rejected even though the archives have valid signatures.
+        (second / "channels" / "appcast-intel.xml").write_bytes((second / "channels" / "appcast.xml").read_bytes())
+        with self.assertRaisesRegex(release_tools.ReleaseError, "wrong architecture"):
+            release_tools.verify(second, self.props, self.fixture.public)
 
     def test_assemble_writes_valid_feed_sums_and_signed_appcast(self):
         dist = self.root / "dist"

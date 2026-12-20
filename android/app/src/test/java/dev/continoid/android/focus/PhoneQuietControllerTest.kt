@@ -9,6 +9,59 @@ import org.junit.Test
 class PhoneQuietControllerTest {
     private val reqId = "9c3d4e5f-1a2b-4c8d-9e0f-123456789abc"
 
+    @Test fun missedPhoneChangesAreReportedOnceEvenWithoutPolicyAccess() {
+        val platform = FakePhoneQuietPlatform(policyAccess = false)
+        val broadcasts = mutableListOf<PhoneQuietStatus>()
+        val controller = PhoneQuietController(
+            platform, InMemoryPhoneQuietStore(), { _, _ -> {} }, clock = { 10_000L },
+            onStatusBroadcast = { broadcasts += it },
+        )
+        // The first refresh can be a reconnect after the system skipped the DND broadcast.
+        platform.dndActive = true
+        val direct = mutableListOf<PhoneQuietStatus>()
+        val initial = controller.refreshFromSystem { direct += it }
+        assertTrue(direct.isEmpty())
+        assertTrue(initial.dndActive)
+        assertFalse(initial.dndAccess)
+        assertFalse(initial.dndOwned)
+        controller.refreshFromSystem { direct += it }
+        assertEquals(listOf(initial), direct)
+        assertEquals(listOf(initial), broadcasts)
+
+        platform.dndActive = false
+        controller.refreshFromSystem()
+        assertFalse(broadcasts.last().dndActive)
+        for (mode in listOf(RingerMode.SILENT, RingerMode.VIBRATE, RingerMode.NORMAL)) {
+            platform.ringer = mode
+            controller.refreshFromSystem()
+            controller.refreshFromSystem()
+            assertEquals(mode, broadcasts.last().ringerMode)
+            assertFalse(broadcasts.last().silenceOwned)
+        }
+        assertEquals(5, broadcasts.size)
+    }
+
+    @Test fun recheckingTimersDoesNotBroadcastTicksAndRespectsManualRingerChanges() {
+        var now = 1_000L
+        val platform = FakePhoneQuietPlatform()
+        val broadcasts = mutableListOf<PhoneQuietStatus>()
+        val controller = PhoneQuietController(
+            platform, InMemoryPhoneQuietStore(), { _, _ -> {} }, clock = { now },
+            onStatusBroadcast = { broadcasts += it },
+        )
+        controller.handleSet("mac", PhoneQuietSetRequest(reqId, QuietTarget.SILENCE, QuietAction.ON,
+            mode = SilenceMode.VIBRATE, durationSeconds = 60), true)
+        now += 5_000L
+        assertEquals(55_000L, controller.refreshFromSystem().silenceRemainingMs)
+        assertEquals(1, broadcasts.size)
+        platform.ringer = RingerMode.SILENT
+        controller.refreshFromSystem()
+        assertEquals(2, broadcasts.size)
+        assertFalse(broadcasts.last().silenceOwned)
+        assertFalse(QuietTarget.SILENCE in platform.alarms)
+        assertNull(broadcasts.last().silenceRemainingMs)
+    }
+
     @Test fun dndPermissionAndOwnershipRulesRespectPreExistingUserDnd() {
         var now = 1_000L
         var wall = 10_000L
@@ -38,7 +91,7 @@ class PhoneQuietControllerTest {
         // With policy access when user already turned DND on -> done, but does NOT take ownership.
         platform.policyAccess = true
         platform.dndActive = true
-        controller.refreshPermission()
+        controller.refreshFromSystem()
         val alreadyOn = controller.handleSet(
             "mac-1",
             PhoneQuietSetRequest(reqId, QuietTarget.DND, QuietAction.ON, durationSeconds = 60),
@@ -162,14 +215,14 @@ class PhoneQuietControllerTest {
         // Stale platform echo within ECHO_WINDOW_MS must NOT drop ownership.
         now += 200L
         platform.dndActive = false
-        controller.onInterruptionFilterChanged()
+        controller.refreshFromSystem()
         assertTrue(controller.currentStatus().dndOwned)
         assertFalse(timerCancelled)
 
         // Once outside ECHO_WINDOW_MS, manual override on phone drops ownership & cancels timer/alarm.
         now += PhoneQuietController.ECHO_WINDOW_MS
         platform.dndActive = false
-        controller.onInterruptionFilterChanged()
+        controller.refreshFromSystem()
         assertFalse(controller.currentStatus().dndOwned)
         assertTrue(timerCancelled)
         assertFalse(QuietTarget.DND in platform.alarms)

@@ -1326,6 +1326,8 @@ A request from a device whose stream is running ends that stream first; the new 
 through the grant rules again, so in Ask each time mode it asks again. A request never resumes an older
 stream.
 
+**Extended display (`extended_display_draft1`).** A Mac that supports temporary virtual displays advertises this optional flag only to viewers that have a screen grant. A viewer that sees the flag may include `extendedDisplay: {width, height}` in `display.request` (both even integers from 480 to 1920 pixels). The Mac applies the same trusted-device, screen grant, lock and consent rules before creating a virtual monitor. It captures only that monitor, confirms it with `extended: true` in `display.start`, and removes it on every stream ending, including disconnect. Failure to create or capture it ends the request or stream. A viewer requesting extension must reject a start without `extended: true`; old peers continue to use the ordinary request and the Mac's selected display. The Mac's keyboard and pointer work through the operating system, while tablet touch input still needs the existing separate control grant. No Android capture or accessibility permission is needed to receive the display.
+
 **Stream messages.** The source chooses a `streamId` (UUID) and uses it once; the viewer remembers the
 last 16 ended stream IDs and ignores a start that reuses one.
 

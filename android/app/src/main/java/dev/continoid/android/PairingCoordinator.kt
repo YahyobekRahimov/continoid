@@ -59,6 +59,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -896,6 +897,22 @@ class PairingCoordinator(
             scope.launch(settingsLane) { registry.connectedIds().forEach { id -> registry.session(id)?.let(::sendFeatureState) } }
         }
         settingsSync.diagnostics = { event, outcome, deviceId -> diagnostics.record("settings_sync", event, outcome ?: "ok", device = deviceId) }
+        // Android 10+ can withhold the interruption-filter broadcast without policy access.
+        // Check locally only while a connected Mac can display the state. Unchanged modes send nothing.
+        scope.launch(phoneQuietLane) {
+            kotlinx.coroutines.flow.combine(connections, settings.state) { devices, prefs ->
+                devices.any { phoneQuietAvailable(it.deviceId) || (prefs.focusShare && it.state.remoteFocusSync) }
+            }.distinctUntilChanged().collectLatest { enabled ->
+                if (!enabled) return@collectLatest
+                var lastDnd = phoneQuiet.currentStatus().dndActive
+                while (isActive) {
+                    delay(5_000)
+                    val active = phoneQuiet.refreshFromSystem().dndActive
+                    if (active != lastDnd) focusSync.localChanged()
+                    lastDnd = active
+                }
+            }
+        }
         scope.launch {
             settings.state.collect {
                 // Notification routing preferences change suggestions without new presence samples.
@@ -2683,11 +2700,11 @@ class PairingCoordinator(
     /** Android changed Do Not Disturb (the application's receiver calls this). */
     fun interruptionFilterChanged() {
         focusSync.localChanged()
-        phoneQuiet.onInterruptionFilterChanged()
+        phoneQuiet.refreshFromSystem()
     }
 
     /** Android changed the ringer mode (normal, vibrate, silent). */
-    fun ringerModeChanged() = phoneQuiet.onRingerModeChanged()
+    fun ringerModeChanged() = phoneQuiet.refreshFromSystem()
 
     /** An AlarmManager phone-quiet timer reached its deadline. */
     fun phoneQuietExpired(target: dev.continoid.android.focus.QuietTarget) {
@@ -2695,7 +2712,7 @@ class PairingCoordinator(
     }
 
     /** Policy access or Focus screen returned to foreground. */
-    fun phoneQuietPermissionsChanged() = phoneQuiet.refreshPermission()
+    fun phoneQuietPermissionsChanged() = phoneQuiet.refreshFromSystem()
 
     /** focus.state to one Mac, only while its latest map shows focus_sync_draft1. */
     private fun sendFocusState(deviceId: String, active: Boolean): Boolean {
@@ -6207,6 +6224,8 @@ class PairingCoordinator(
                 remoteConnect = drafts[dev.continoid.android.connect.CONNECT_FEATURE_KEY] == true,
                 remoteLanFirst = lanFirst,
                 remotePhoneControl = phoneControl,
+                remoteExtendedDisplay = !current.agent && screenControl &&
+                    decodeFeatureFlag(plaintext, dev.continoid.android.display.EXTENDED_DISPLAY_FEATURE_KEY),
                 remoteCallControls = callControls,
                 remotePhoneNetwork = !current.agent && current.envelopeKey != null &&
                     decodeFeatureFlag(plaintext, PHONE_NETWORK_FEATURE_KEY),
@@ -6300,7 +6319,7 @@ class PairingCoordinator(
         // Phone quiet controls: send status once after features.update negotiates phone_quiet_draft1.
         if (phoneQuietAvailable(deviceId)) {
             phoneQuietPeers.add(deviceId)
-            sendPhoneQuietStatusTo(current, phoneQuiet.currentStatus())
+            sendPhoneQuietStatusTo(current)
         } else {
             phoneQuietPeers.remove(deviceId)
         }
@@ -6634,20 +6653,17 @@ class PairingCoordinator(
             val anyTrustedEnabled = trust.trustedDeviceIds.value.any { !isAgent(it) && settings.isEnabled(ContinoidFeature.PHONE_QUIET, it) }
             if (!anyTrustedEnabled) phoneQuiet.releaseOwned()
         }
-        if (newlyAvailable.isNotEmpty()) {
-            val status = phoneQuiet.currentStatus()
-            newlyAvailable.forEach { deviceId ->
-                registry.session(deviceId)?.let { sendPhoneQuietStatusTo(it, status) }
-            }
+        newlyAvailable.forEach { deviceId ->
+            registry.session(deviceId)?.let(::sendPhoneQuietStatusTo)
         }
     }
 
-    private fun sendPhoneQuietStatusTo(current: Session, status: dev.continoid.android.focus.PhoneQuietStatus) {
-        if (!registry.isActive(current) || !phoneQuietAvailable(current.remoteDeviceId)) return
-        val payload = status.toJson().toString().toByteArray(Charsets.UTF_8)
+    private fun sendPhoneQuietStatusTo(current: Session) {
         scope.launch(phoneQuietLane) {
-            if (registry.isActive(current) && phoneQuietAvailable(current.remoteDeviceId)) {
-                sendEncrypted(current, dev.continoid.android.focus.PhoneQuietKinds.STATUS, payload)
+            if (!registry.isActive(current) || !phoneQuietAvailable(current.remoteDeviceId)) return@launch
+            // Establish the change baseline too, in case the phone changed while disconnected.
+            phoneQuiet.refreshFromSystem { status ->
+                sendEncrypted(current, dev.continoid.android.focus.PhoneQuietKinds.STATUS, status.toJson().toString().toByteArray())
             }
         }
     }

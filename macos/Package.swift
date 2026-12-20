@@ -15,6 +15,9 @@ let package = Package(
         .target(name: "CCallMediaTap", publicHeadersPath: "include",
                 cxxSettings: [.unsafeFlags(["-fobjc-arc"])],
                 linkerSettings: [.linkedFramework("CoreAudio"), .linkedFramework("Foundation")]),
+        .target(name: "CMacVirtualDisplay", publicHeadersPath: "include",
+                cSettings: [.unsafeFlags(["-fobjc-arc"])],
+                linkerSettings: [.linkedFramework("CoreGraphics"), .linkedFramework("Foundation")]),
         // Separate, isolated native acceptance tool; build-app.sh never embeds it in Continoid.
         .executableTarget(name: "CallMediaTapProbe", dependencies: ["CCallMediaTap"],
                           path: "Tests/NativeFixtures/CallMediaTapProbe"),
@@ -48,7 +51,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "ContinoidMac",
-            dependencies: [.product(name: "Sparkle", package: "Sparkle"), "CBlake3", "CWebP", "CCallMediaTap", "llama"]
+            dependencies: [.product(name: "Sparkle", package: "Sparkle"), "CBlake3", "CWebP", "CCallMediaTap", "CMacVirtualDisplay", "llama"]
         ),
         .testTarget(name: "ContinoidMacTests", dependencies: ["ContinoidMac", "CallMediaTapProbe"]),
     ],

@@ -107,6 +107,7 @@ data class DeviceState(
     val screen: dev.continoid.android.screen.ScreenShareState? = null,
     /** Settings sync with this device; null hides the row. */
     val sync: DeviceSyncState? = null,
+    val extendedDisplayAvailable: Boolean = false,
 )
 
 /** "Sync settings with this device": this side's switch, the global switch, and the other side's. */
@@ -133,6 +134,7 @@ class DeviceActions(
     val remoteControl: () -> Unit = {},
     /** Opens this Mac's screen on the phone (Mac screen to phone). */
     val seeScreen: () -> Unit = {},
+    val extendScreen: () -> Unit = {},
     /** Opens Android's consent dialog to share this phone's screen with this Mac. */
     val shareScreen: () -> Unit = {},
     val stopScreen: () -> Unit = {},
@@ -224,6 +226,9 @@ private fun DeviceControls(state: DeviceState, actions: DeviceActions) {
             SectionLabel(stringResource(R.string.device_controls), Modifier.padding(top = 20.dp))
             if (remote) RemoteControlEntry(actions.remoteControl, Modifier.padding(top = 8.dp))
             if (view) MacScreenEntry(state.ring.name, actions.seeScreen, Modifier.padding(top = 8.dp))
+            if (view && state.extendedDisplayAvailable && LocalConfiguration.current.smallestScreenWidthDp >= 600) {
+                MacScreenEntry(state.ring.name, actions.extendScreen, Modifier.padding(top = 8.dp), extended = true)
+            }
             if (share) ScreenShareEntry(state, actions, Modifier.padding(top = 8.dp))
         }
         state.macActions?.takeIf { ContinoidFeature.MAC_ACTIONS in state.available }?.let { catalog ->
@@ -387,12 +392,12 @@ private fun RemoteControlEntry(onClick: () -> Unit, modifier: Modifier = Modifie
 
 /** See screen: this Mac's screen on the phone, in its own viewer. */
 @Composable
-private fun MacScreenEntry(macName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun MacScreenEntry(macName: String, onClick: () -> Unit, modifier: Modifier = Modifier, extended: Boolean = false) {
     Box(modifier.padding(horizontal = 16.dp)) {
         ListRow(
             shape = RoundedCornerShape(24.dp),
-            title = stringResource(R.string.display_entry_title),
-            detail = stringResource(R.string.display_entry_detail, macName),
+            title = stringResource(if (extended) R.string.display_extend_title else R.string.display_entry_title),
+            detail = stringResource(if (extended) R.string.display_extend_detail else R.string.display_entry_detail, macName),
             icon = ContinoidIcons.DesktopMac,
             tint = Tint.BLUE,
             compact = true,

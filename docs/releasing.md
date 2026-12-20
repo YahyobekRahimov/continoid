@@ -22,9 +22,11 @@ Add these secrets under **Settings → Secrets and variables → Actions** in `c
 Continoid distributes macOS releases directly on GitHub Releases and through Homebrew (`continoid/homebrew-tap`) without requiring an Apple Developer ID membership or Mac App Store submission.
 
 - Builds are ad-hoc signed with an explicit designated requirement (`identifier "com.continoid.app"`) in `macos/build-app.sh`.
+- `macos/package-release.sh` builds a package for the selected architecture (`CONTINOID_MAC_ARCH=arm64` or `x86_64`). The release workflow builds both, verifies that every embedded executable matches its architecture, and signs each update archive for its own Sparkle feed. Apple silicon uses `appcast.xml` and Intel uses `appcast-intel.xml`. Intel users of the manually updated 1.0.3 supplement can enable the in-app update controls after installing the next Intel release.
 - Pairing identity and trust live in `~/Library/Application Support/com.continoid.app/trust-v3.json` (`0600`) so updates never trigger repeated macOS Keychain prompts ([docs/continoid-mac-signing.md](continoid-mac-signing.md)).
 - The Homebrew cask template is in [packaging/homebrew/Casks/continoid.rb](../packaging/homebrew/Casks/continoid.rb). Copy it to `Casks/continoid.rb` in `continoid/homebrew-tap`.
 - Adding a `HOMEBREW_TAP_TOKEN` repository secret (with write access to `continoid/homebrew-tap`) lets `.github/workflows/release.yml` update the cask automatically on stable releases via `scripts/continoid/bump-cask.py`.
+- The release workflow updates the two Homebrew cask architecture entries with their corresponding installers and checksums.
 
 ## In-app updates (optional)
 
@@ -32,7 +34,7 @@ In-app self-updates (Sparkle on macOS and HTTPS channel feeds on Android) can be
 
 1. Generate an Ed25519 key pair, store the base64 32-byte private seed as `SPARKLE_ED_PRIVATE_KEY` in GitHub Actions Secrets, and set `SPARKLE_PUBLIC_ED_KEY` to the base64 public key in `continoid-edition.properties`.
 2. Set `ANDROID_CERT_SHA256` (from `keytool -list -v`) and `APP_UPDATES_ENABLED=true` in `continoid-edition.properties`.
-3. Every `release.yml` run will assemble `SHA256SUMS`, CycloneDX SBOMs, provenance, and publish signed `channels` feeds (`stable.json`, `beta.json`, `appcast.xml`).
+3. Every `release.yml` run will assemble `SHA256SUMS`, CycloneDX SBOMs, provenance, and publish signed `channels` feeds (`stable.json`, `beta.json`, `appcast.xml`, `appcast-intel.xml`).
 
 ## Cutting a release
 

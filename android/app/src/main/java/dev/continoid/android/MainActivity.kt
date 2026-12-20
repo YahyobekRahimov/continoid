@@ -1134,6 +1134,7 @@ private fun ContinoidApp(
                                 runningActions = macRunning.filter { it.first == ring.deviceId }.map { it.second }.toSet(),
                                 health = remember(healthTick, now, ring.deviceId, isConnected) { ring.deviceId?.let(pairing::healthOf) },
                                 screen = screenState.takeIf { it.deviceId == ring.deviceId },
+                                extendedDisplayAvailable = isConnected && connection?.state?.remoteExtendedDisplay == true,
                                 sync = ring.deviceId?.let { id ->
                                     dev.continoid.android.ui.DeviceSyncState(
                                         on = syncUi.switches.devices[id] != false,
@@ -1171,6 +1172,7 @@ private fun ContinoidApp(
                                 sendText = { pairing.sendText(it, deviceId = ring.deviceId) },
                                 remoteControl = { ring.deviceId?.let { stack.push(Route.Remote(it)) } },
                                 seeScreen = { ring.deviceId?.let { id -> dev.continoid.android.display.MacScreenActivity.open(context, id, ring.name) } },
+                                extendScreen = { ring.deviceId?.let { id -> dev.continoid.android.display.MacScreenActivity.open(context, id, ring.name, extended = true) } },
                                 shareScreen = { ring.deviceId?.let { id -> screenHub?.ask(context, id, ring.name, null) } },
                                 stopScreen = { screenHub?.stop(dev.continoid.android.screen.ScreenStopReason.USER) },
                                 runMacAction = { id, value -> ring.deviceId?.let { pairing.macActions.run(it, id, value) } },

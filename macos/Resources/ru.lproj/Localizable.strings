@@ -1941,6 +1941,8 @@
 "display.pill.viewing" = "%@ смотрит этот экран";
 "display.pill.controlling" = "%@ смотрит этот экран и управляет им";
 "display.active.since" = "С %@";
+"display.consent.extended" = "%@ хочет расширить рабочий стол Mac";
+"display.extended.name" = "Планшет Continoid";
 "display.consent.title" = "%@ хочет видеть этот экран";
 "display.consent.blocked" = "Сначала остановите удалённое управление.";
 "display.consent.deny" = "Не разрешать";

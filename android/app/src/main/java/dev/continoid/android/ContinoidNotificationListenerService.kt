@@ -103,6 +103,13 @@ class ContinoidNotificationListenerService : NotificationListenerService() {
         ContinoidLogging.i(LogCategory.NOTIFICATIONS, "PLUGIN notification listener connected")
     }
 
+    override fun onInterruptionFilterChanged(interruptionFilter: Int) {
+        val continoid = application as ContinoidApplication
+        if (continoid.isPrimaryUser && continoid.isContinoidEnabled) {
+            continoid.pairing.interruptionFilterChanged()
+        }
+    }
+
     override fun onListenerDisconnected() {
         runCatching { (application as ContinoidApplication).pairing.callQuietNotificationsDisconnected() }
         unregisterTelephonyCallback()

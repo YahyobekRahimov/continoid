@@ -6,6 +6,10 @@
     <string name="feature_screen_control_detail">See the screen of %1$s when it allows this phone</string>
     <string name="display_entry_title">See screen</string>
     <string name="display_entry_detail">The screen of %1$s on this phone</string>
+    <string name="display_extend_title">Extend display</string>
+    <string name="display_extend_detail">Use this tablet as a second monitor for %1$s</string>
+    <string name="display_show_controls">Show display controls</string>
+    <string name="display_full_screen">Full screen</string>
     <string name="display_picture">Screen of %1$s</string>
     <string name="display_status_asking">Asking the Mac…</string>
     <string name="display_status_waiting">Waiting for the Mac</string>

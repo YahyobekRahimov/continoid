@@ -6,7 +6,7 @@
 #   --notes-file F       release notes (plain text) for GitHub, the feeds and the appcast
 #   --mac-host HOST      build macOS on HOST over ssh
 #   --mac-sign           sign the Mac build with the Continoid code signing identity (see docs/continoid-mac-signing.md)
-#   --macos-artifacts D  use an existing <prefix>-macOS.dmg and .zip from D (built by build-macos.sh)
+#   --macos-artifacts D  use existing macOS and macOS-x86_64 DMG/ZIP pairs from D (built by build-macos.sh)
 #   --skip-macos         Android only (the channel feed keeps the previous macOS entry)
 #   --skip-android       macOS only (the channel feed keeps the previous Android entry)
 #   --apk FILE           use an existing signed APK instead of building one
@@ -93,7 +93,10 @@ if [ $SKIP_MAC = 0 ]; then
     CONTINOID_ANDROID_PAIRING_APK="$PAIRING_APK" sh "$CONTINOID_ROOT/scripts/continoid/build-macos-remote.sh" "$MAC_HOST" "$WORK/macos"
     MAC_ARTIFACTS="$WORK/macos"
   fi
-  set -- "$@" --dmg "$MAC_ARTIFACTS/$PREFIX-macOS.dmg" --zip "$MAC_ARTIFACTS/$PREFIX-macOS.zip"
+  python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify-macos-archive --arch arm64 --zip "$MAC_ARTIFACTS/$PREFIX-macOS.zip"
+  python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify-macos-archive --arch x86_64 --zip "$MAC_ARTIFACTS/$PREFIX-macOS-x86_64.zip"
+  set -- "$@" --dmg "$MAC_ARTIFACTS/$PREFIX-macOS.dmg" --zip "$MAC_ARTIFACTS/$PREFIX-macOS.zip" \
+    --intel-dmg "$MAC_ARTIFACTS/$PREFIX-macOS-x86_64.dmg" --intel-zip "$MAC_ARTIFACTS/$PREFIX-macOS-x86_64.zip"
   [ ! -f "$MAC_ARTIFACTS/mac.build-info" ] || set -- "$@" --mac-build-info "$MAC_ARTIFACTS/mac.build-info"
 fi
 [ -n "$NOTES_FILE" ] && set -- "$@" --notes-file "$NOTES_FILE"
@@ -114,10 +117,14 @@ if [ $PUBLISH = 1 ]; then
   # just published, so it needs a macOS build; a failure here warns and leaves the release as it is.
   case "$CHANNEL" in stable) CASK_WANTED=1 ;; beta) CASK_WANTED=$BUMP_CASK ;; *) CASK_WANTED=0 ;; esac
   if [ "$CASK_WANTED" = 1 ] && [ $SKIP_MAC = 0 ]; then
-    if ! python3 "$CONTINOID_ROOT/scripts/continoid/bump-cask.py" --version "$VERSION_NAME" --push \
-      --dmg "$DIST/release/$(edition_value EDITION_ASSET_PREFIX)-$VERSION_NAME-macOS.dmg"; then
-      echo "warning: the Homebrew cask was not updated (the release is published); run: python3 scripts/continoid/bump-cask.py --tag $TAG --push" >&2
-    fi
+    for arch in arm intel; do
+      suffix=macOS
+      [ "$arch" != intel ] || suffix=macOS-x86_64
+      if ! python3 "$CONTINOID_ROOT/scripts/continoid/bump-cask.py" --version "$VERSION_NAME" --arch "$arch" --push \
+        --dmg "$DIST/release/$(edition_value EDITION_ASSET_PREFIX)-$VERSION_NAME-$suffix.dmg"; then
+        echo "warning: the $arch Homebrew cask was not updated; run: python3 scripts/continoid/bump-cask.py --tag $TAG --arch $arch --push" >&2
+      fi
+    done
   fi
 else
   echo "Dry run complete. Review $DIST, then publish with: scripts/continoid/publish.sh $DIST"

@@ -20,6 +20,8 @@ struct PhoneLinkState: Equatable {
     var remoteEmailCodes = false
     /// The phone advertised `focus_sync_draft1`: it understands focus.state.
     var remoteFocusSync = false
+    /// Read-only DND reported via focus.state when the phone does not share quiet controls.
+    var sharedDndActive = false
     /// The peer accepts this session's coarse presence.state snapshots.
     var remoteDevicePresence = false
     /// The peer supplies strict per-notification alert/quiet presentation.
@@ -237,6 +239,8 @@ final class SessionRegistry<S: AnyObject> {
         entry.state.smsPlatform = nil
         entry.state.remoteCallControls = false
         entry.state.remotePhoneQuiet = .waiting
+        entry.state.remoteFocusSync = false
+        entry.state.sharedDndActive = false
         entry.state.remoteDeviceName = false
         entry.state.quietState = nil
         active.remove(at: index)

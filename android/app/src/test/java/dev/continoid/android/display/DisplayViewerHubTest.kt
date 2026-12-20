@@ -158,6 +158,24 @@ class DisplayViewerHubTest {
         assertEquals(1, sent.count { it.first == DisplayKinds.STARTED })
     }
 
+    @Test fun extensionRequiresAnExplicitConfirmationFromTheMac() {
+        val size = ExtendedDisplaySize.fit(2560, 1600)
+        hub.open(mac, "MacBook Pro", size)
+        val request = sent.last { it.first == DisplayKinds.REQUEST }.second.getJSONObject("extendedDisplay")
+        assertEquals(1920, request.getInt("width"))
+        assertEquals(1200, request.getInt("height"))
+        hub.onStart(mac, start(), link)
+        assertFalse(hub.state.value.streaming)
+        assertEquals("invalid", sent.last().second.getString("reason"))
+        assertEquals(DisplayOutcome.Refused(DisplayStatus.FAILED), hub.state.value.outcome)
+        now += 3_000
+        hub.startAgain()
+        assertEquals(1920, sent.last().second.getJSONObject("extendedDisplay").getInt("width"))
+        val confirmed = JSONObject(String(start(id = UUID.randomUUID().toString()))).put("extended", true).toString().toByteArray()
+        hub.onStart(mac, confirmed, link)
+        assertTrue(hub.state.value.streaming)
+    }
+
     @Test fun aStartNobodyAskedForIsRefused() {
         hub.onStart(mac, start(requestId = UUID.randomUUID().toString()), link)
         val stop = sent.single()

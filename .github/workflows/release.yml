@@ -134,13 +134,16 @@ jobs:
       - name: Run macOS release tests
         working-directory: macos
         run: swift test -c release --skip MacTrustRegistryTests
-      - name: Build and package macOS app (ad-hoc signed)
+      - name: Build and package both macOS architectures (ad-hoc signed)
         working-directory: macos
         env:
           CONTINOID_VERSION_NAME: ${{ needs.metadata.outputs.version }}
           CONTINOID_BUILD_NUMBER: ${{ needs.metadata.outputs.build_number }}
           CONTINOID_ANDROID_PAIRING_APK: ${{ runner.temp }}/pairing-android/Continoid-Android.apk
-        run: ./package-release.sh
+        run: |
+          for arch in arm64 x86_64; do
+            CONTINOID_MAC_ARCH="$arch" ./package-release.sh
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: Continoid-macOS
@@ -169,6 +172,8 @@ jobs:
           NOW: ${{ needs.metadata.outputs.now }}
         run: |
           mkdir -p dist/release
+          python3 scripts/continoid/release_tools.py verify-macos-archive --arch arm64 --zip "$RUNNER_TEMP/macos/Continoid-macOS.zip"
+          python3 scripts/continoid/release_tools.py verify-macos-archive --arch x86_64 --zip "$RUNNER_TEMP/macos/Continoid-macOS-x86_64.zip"
           python3 extensions/browser/build.py --version "$VERSION" --out dist/browser
           if [ -n "$SPARKLE_KEY" ]; then
             python3 -c "import cryptography" 2>/dev/null || python3 -m pip install --quiet cryptography
@@ -185,6 +190,8 @@ jobs:
               --android-deps "$RUNNER_TEMP/android/android-dependencies.txt" \
               --dmg "$RUNNER_TEMP/macos/Continoid-macOS.dmg" \
               --zip "$RUNNER_TEMP/macos/Continoid-macOS.zip" \
+              --intel-dmg "$RUNNER_TEMP/macos/Continoid-macOS-x86_64.dmg" \
+              --intel-zip "$RUNNER_TEMP/macos/Continoid-macOS-x86_64.zip" \
               --browser-extensions dist/browser \
               --notes-file RELEASE_NOTES.md \
               --ed-key "$RUNNER_TEMP/sparkle.key" \
@@ -197,6 +204,8 @@ jobs:
             cp "$RUNNER_TEMP/android/Continoid-Android.apk" "dist/release/Continoid-${VERSION}-Android.apk"
             cp "$RUNNER_TEMP/macos/Continoid-macOS.dmg" "dist/release/Continoid-${VERSION}-macOS.dmg"
             cp "$RUNNER_TEMP/macos/Continoid-macOS.zip" "dist/release/Continoid-${VERSION}-macOS.zip"
+            cp "$RUNNER_TEMP/macos/Continoid-macOS-x86_64.dmg" "dist/release/Continoid-${VERSION}-macOS-x86_64.dmg"
+            cp "$RUNNER_TEMP/macos/Continoid-macOS-x86_64.zip" "dist/release/Continoid-${VERSION}-macOS-x86_64.zip"
             cp dist/browser/*.zip dist/release/
             (cd dist/release && shasum -a 256 * > SHA256SUMS)
           fi
@@ -221,10 +230,11 @@ jobs:
           if ! gh release view channels -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create channels -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --latest=false \
               --title "Update channels" \
-              --notes "Machine-readable update feeds (stable.json, beta.json, nightly.json, appcast.xml)."
+              --notes "Machine-readable update feeds (stable.json, beta.json, nightly.json, appcast.xml, appcast-intel.xml)."
           fi
           set -- "dist/assembled/channels/${CHANNEL}.json"
           [ -f dist/assembled/channels/appcast.xml ] && set -- "$@" dist/assembled/channels/appcast.xml
+          [ -f dist/assembled/channels/appcast-intel.xml ] && set -- "$@" dist/assembled/channels/appcast-intel.xml
           gh release upload channels -R "${{ github.repository }}" --clobber "$@"
       - name: Bump Homebrew cask
         env:
@@ -236,6 +246,13 @@ jobs:
           fi
           python3 scripts/continoid/bump-cask.py \
             --version "$VERSION" \
+            --arch arm \
             --dmg "dist/release/Continoid-${VERSION}-macOS.dmg" \
+            --tap-repo continoid/homebrew-tap \
+            --push
+          python3 scripts/continoid/bump-cask.py \
+            --version "$VERSION" \
+            --arch intel \
+            --dmg "dist/release/Continoid-${VERSION}-macOS-x86_64.dmg" \
             --tap-repo continoid/homebrew-tap \
             --push

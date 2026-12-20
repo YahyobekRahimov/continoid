@@ -526,7 +526,7 @@ them (and the parsers' legacy branch) in one change.
 
 ## Channels and feeds
 
-Each channel has a JSON feed, and macOS also has one Sparkle appcast. They are assets of a
+Each channel has a JSON feed, and macOS has a Sparkle appcast per architecture. They are assets of a
 fixed GitHub release with the tag `channels`, overwritten on each publish:
 
 ```
@@ -534,14 +534,15 @@ https://github.com/continoid/continoid/releases/download/channels/stable.json
 https://github.com/continoid/continoid/releases/download/channels/beta.json
 https://github.com/continoid/continoid/releases/download/channels/nightly.json
 https://github.com/continoid/continoid/releases/download/channels/appcast.xml
+https://github.com/continoid/continoid/releases/download/channels/appcast-intel.xml
 ```
 
 Release downloads do not count against the GitHub API rate limit and need neither Pages nor
 Actions. The `channels` release is a prerelease so it never becomes "latest".
 
 A feed holds the newest release of its channel: `version`, `build`, `notesUrl`, `notes`, an
-`android` entry (version name and code, APK URL, SHA-256, size, minimum SDK) and a `macos`
-entry (version, build, minimum macOS, DMG and ZIP with URL, SHA-256 and size, and the
+`android` entry (version name and code, APK URL, SHA-256, size, minimum SDK) and `macos` (Apple silicon)
+and `macosIntel` entries (version, build, minimum macOS, DMG and ZIP with URL, SHA-256 and size, and the
 EdDSA signature of the ZIP). If a release skips a platform, the feed keeps that platform's
 previous entry. A sample is in `scripts/continoid/testdata/feed-sample/beta.json`.
 
@@ -724,7 +725,7 @@ Releases are built and published through `.github/workflows/release.yml` when pu
 
 ### Install channels: Homebrew cask and Obtainium
 
-- **Homebrew cask** `continoid` in [continoid/homebrew-tap](https://github.com/continoid/homebrew-tap) (`Casks/continoid.rb`, template in `packaging/homebrew/Casks/continoid.rb`). It pins `version` and `sha256` of `Continoid-<version>-macOS.dmg` and removes the quarantine attribute because builds are ad-hoc signed. `scripts/continoid/bump-cask.py` automates updating the cask.
+- **Homebrew cask** `continoid` in [continoid/homebrew-tap](https://github.com/continoid/homebrew-tap) (`Casks/continoid.rb`, template in `packaging/homebrew/Casks/continoid.rb`). It pins each architecture's `version` and `sha256`, selects the matching DMG, and removes the quarantine attribute because builds are ad-hoc signed. `scripts/continoid/bump-cask.py` updates the two cask entries independently.
 - **Obtainium** links are built by `scripts/continoid/obtainium.py` (`python3 scripts/continoid/obtainium.py update docs/user-guide.md`) and matched by `android/app/src/main/java/dev/continoid/android/setup/Obtainium.kt`.
 
 `cut-release.py promote` moves `EDITION_NEXT_VERSION` on after a Stable release (to the next minor version by

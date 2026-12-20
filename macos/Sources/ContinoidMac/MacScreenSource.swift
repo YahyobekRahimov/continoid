@@ -289,9 +289,19 @@ final class ScreenCaptureKitSource: NSObject, MacScreenSource, SCStreamOutput, S
                 self.fail("output \(error)")
                 return
             }
-            self.lock.withLock { self.stream = stream }
+            let started = self.lock.withLock { () -> Bool in
+                guard self.frames != nil else { return false }
+                self.stream = stream
+                return true
+            }
+            guard started else { return }
             stream.startCapture { [weak self] error in
-                if let error { self?.fail("start \(error)") }
+                guard let self else { return }
+                guard self.lock.withLock({ self.stream === stream }) else {
+                    stream.stopCapture { _ in }
+                    return
+                }
+                if let error { self.fail("start \(error)") }
             }
         }
     }

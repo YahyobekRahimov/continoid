@@ -318,6 +318,16 @@ final class DesignScreenshots: XCTestCase {
         try render(panel: quietPanel, scheme: .light, name: "panel-call-quiet-light")
         try render(panel: quietPanel, scheme: .dark, name: "panel-call-quiet-dark")
 
+        var manual = connectedModel
+        manual.phoneQuietAvailability = [phoneID: .ready]
+        let manualDnd = PhoneQuietStatusPacket(dndAccess: false, dndActive: true, dndOwned: false,
+                                               dndRemainingMs: nil, ringerMode: .silent,
+                                               silenceOwned: false, silenceRemainingMs: nil)
+        manual.phoneQuietStates = [
+            PhoneQuietDisplay(deviceID: phoneID, deviceName: "OnePlus 11", state: PhoneQuietState(status: manualDnd))
+        ]
+        try render(panel: manual, scheme: .light, name: "panel-phone-dnd-light")
+
         let overlayContent = CallCardContent()
         overlayContent.call = RemoteCallStatus(
             notificationID: "call-overlay-1",

@@ -160,6 +160,14 @@ Capture sits behind a protocol. The app uses ScreenCaptureKit on the selected di
 pattern that also draws a crosshair where control input landed, and a recording injector that never
 posts an event, so no Screen Recording or Accessibility permission is involved.
 
+### Extended display on a tablet
+
+The tablet can request its own monitor through `extended_display_draft1`. The Mac creates a temporary virtual display using the runtime-resolved CoreGraphics virtual-display classes, then passes that display’s ID to the same ScreenCaptureKit source, encoder and encrypted stream. The monitor is held by its stream and removed on stop, disconnect, lock, or permission revocation. If creation fails, the request ends without sharing another display. The Mac advertises extension only when the API is available and the viewer already has a screen grant.
+
+The tablet requests an even-sized video raster fitting within 1920 pixels on its long side. It shows the stream in full screen with a button to reveal the ordinary control and Stop actions. Touch control uses the same permission and geometry rules as See screen. Mac-connected input is handled by macOS. Viewing needs no additional Android permissions. The virtual-display API is undocumented, so test creation and teardown on each supported macOS release.
+
+Live, 2026-12-20, on an M4 Mac running macOS 15.8.4 with an Android 16 Pixel Tablet emulator (2560×1600) connected through an ADB-forwarded local session: both 1920×1200 landscape and 1200×1920 portrait displays streamed at 30 fps after startup. A native test window placed on the virtual monitor appeared in the tablet viewer. Stopping on the tablet and force-stopping the isolated viewer both removed the monitor from macOS. Physical tablet hardware, Wi-Fi latency, and other macOS versions still need testing.
+
 ### Measured
 
 Live, 2026-11-25: a throwaway test instance of the debug Mac app with the synthetic display (1512 by

@@ -838,7 +838,16 @@ final class PairingCoordinator: ObservableObject {
                 _ = self.sendQuickPayload(kind: "focus.state", payload: focusStatePayload(active), to: current)
             }
         }
-        focusSync.onSettingsChange = { [weak self] in self?.sendFeatureState() }
+        focusSync.onSettingsChange = { [weak self] in
+            guard let self else { return }
+            if !self.focusSync.settings.follow {
+                for phone in self.connectedPhones where phone.state.sharedDndActive {
+                    self.registry.update(phone.id) { $0.sharedDndActive = false }
+                }
+                self.publish()
+            }
+            self.sendFeatureState()
+        }
         devicePresence.send = { [weak self] peer, packet in
             guard let self, let current = self.registry.session(for: peer.deviceID),
                   current.id == peer.sessionID, self.devicePresencePermitted(current) else { return }
@@ -3803,6 +3812,8 @@ final class PairingCoordinator: ObservableObject {
                         link.remoteConnect = draftKeys[connectFeatureKey] == true
                         link.remoteCallControls = false
                         link.remotePhoneQuiet = .unsupported
+                        link.remoteFocusSync = false
+                        link.sharedDndActive = false
                     }
                     clearPhoneQuietState(for: phoneID)
                     publish()
@@ -3828,6 +3839,7 @@ final class PairingCoordinator: ObservableObject {
                     link.remoteSmsCodes = draftKeys[smsCodesFeatureKey] == true
                     link.remoteEmailCodes = draftKeys[emailCodesFeatureKey] == true
                     link.remoteFocusSync = draftKeys[focusSyncFeatureKey] == true
+                    if !link.remoteFocusSync { link.sharedDndActive = false }
                     link.remoteDevicePresence = draftKeys[devicePresenceFeatureKey] == true
                     link.remoteNotificationRouting = draftKeys[notificationRoutingFeatureKey] == true
                     link.remoteCamera = draftKeys[cameraFeatureKey] == true
@@ -4690,6 +4702,7 @@ final class PairingCoordinator: ObservableObject {
         features[phoneControlFeatureKey] = phoneScreen.enabled
         // Draft, edition only: this Mac's screen on that phone, only while the phone has a screen grant here.
         features[screenControlFeatureKey] = macScreen.advertised(to: current.remoteDeviceID)
+        features[extendedDisplayFeatureKey] = macScreen.extendedDisplayAdvertised(to: current.remoteDeviceID)
         // Draft, edition only: Text messages, while its switch is on here (off by default).
         features[smsFeatureKey] = settings.smsEnabled
         // Draft, edition only: the Calls window, while it is on and allowed for this phone, protocol 2 only.
@@ -6091,6 +6104,9 @@ final class PairingCoordinator: ObservableObject {
               let active = decodeFocusState(data),
               // Only a phone that advertised focus_sync_draft1 in its features.update is followed.
               registry.state(for: current.remoteDeviceID)?.remoteFocusSync == true else { return }
+        guard focusSync.settings.follow else { return }
+        registry.update(current.remoteDeviceID) { $0.sharedDndActive = active }
+        publish()
         focusSync.received(active: active, from: current.remoteDeviceID)
     }
 

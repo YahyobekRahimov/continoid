@@ -6,6 +6,10 @@
     <string name="feature_screen_control_detail">Экран %1$s, если он разрешает этому телефону</string>
     <string name="display_entry_title">Смотреть экран</string>
     <string name="display_entry_detail">Экран %1$s на этом телефоне</string>
+    <string name="display_extend_title">Расширить экран</string>
+    <string name="display_extend_detail">Использовать планшет как второй монитор для %1$s</string>
+    <string name="display_show_controls">Показать управление экраном</string>
+    <string name="display_full_screen">На весь экран</string>
     <string name="display_picture">Экран %1$s</string>
     <string name="display_status_asking">Запрос к Mac…</string>
     <string name="display_status_waiting">Ждём ответа Mac</string>

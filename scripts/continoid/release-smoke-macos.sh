@@ -24,7 +24,9 @@ echo "== building the release app and zip"
   cd "$CONTINOID_ROOT/macos"
   CONTINOID_VERSION_NAME="$(edition_value EDITION_NEXT_VERSION)-smoke" CONTINOID_BUILD_NUMBER=1 OUTPUT_DIR="$WORK/out" sh ./package-release.sh
 )
-ZIP="$WORK/out/$PREFIX-macOS.zip"
+SUFFIX=macOS
+[ "$(uname -m)" != x86_64 ] || SUFFIX=macOS-x86_64
+ZIP="$WORK/out/$PREFIX-$SUFFIX.zip"
 [ -f "$ZIP" ] || die "the release zip was not produced"
 echo "::continoid-ci-metric build_seconds $(($(date +%s) - STARTED))"
 

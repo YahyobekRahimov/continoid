@@ -15,6 +15,7 @@ import org.json.JSONObject
 
 /** Same key as ContinoidFeature.SCREEN_CONTROL. */
 const val SCREEN_CONTROL_FEATURE_KEY = "screen_control_draft1"
+const val EXTENDED_DISPLAY_FEATURE_KEY = "extended_display_draft1"
 
 object DisplayLimits {
     const val REQUEST_MAX_BYTES = 1_024
@@ -156,8 +157,22 @@ fun decodeDisplayStatus(plaintext: ByteArray): DisplayStatusMessage? {
     return DisplayStatusMessage(requestId, status)
 }
 
-fun displayRequestPayload(requestId: String, capabilities: Capabilities = viewerCapabilities()): JSONObject =
-    JSONObject().put("version", 1).put("requestId", requestId).put("capabilities", capabilities.toJson())
+/** The tablet's usable raster, bounded to the existing stream size and even codec dimensions. */
+data class ExtendedDisplaySize(val width: Int, val height: Int) {
+    companion object {
+        fun fit(width: Int, height: Int): ExtendedDisplaySize {
+            val longSide = maxOf(width, height).coerceAtLeast(1)
+            val scale = minOf(1.0, DisplayLimits.MAX_LONG_SIDE.toDouble() / longSide)
+            fun side(value: Int): Int = (value.times(scale).toInt().coerceIn(480, DisplayLimits.MAX_LONG_SIDE) / 2) * 2
+            return ExtendedDisplaySize(side(width), side(height))
+        }
+    }
+}
+
+fun displayRequestPayload(requestId: String, capabilities: Capabilities = viewerCapabilities(), extendedDisplay: ExtendedDisplaySize? = null): JSONObject =
+    JSONObject().put("version", 1).put("requestId", requestId).put("capabilities", capabilities.toJson()).apply {
+        extendedDisplay?.let { put("extendedDisplay", JSONObject().put("width", it.width).put("height", it.height)) }
+    }
 
 // MARK: The stream
 
@@ -174,6 +189,7 @@ data class DisplayStart(
     /** Control may be asked for now. */
     val control: Boolean,
     val displayName: String?,
+    val extended: Boolean = false,
 )
 
 /** A display.start from the Mac; null when any field breaks the rules (the phone refuses it with `invalid`). */
@@ -194,7 +210,8 @@ fun decodeDisplayStart(plaintext: ByteArray): DisplayStart? {
         is String -> value.takeIf { it.toByteArray(Charsets.UTF_8).size <= DisplayLimits.DISPLAY_NAME_MAX_BYTES } ?: return null
         else -> return null
     }
-    return DisplayStart(streamId, sequence, requestId, fps.toInt(), bitrate, stream, transport, geometry, capabilities, control, displayName)
+    val extended = if (json.has("extended")) json.opt("extended") as? Boolean ?: return null else false
+    return DisplayStart(streamId, sequence, requestId, fps.toInt(), bitrate, stream, transport, geometry, capabilities, control, displayName, extended)
 }
 
 /** The stream a start that failed validation names, so the phone can answer `invalid`. */

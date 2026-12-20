@@ -22,6 +22,17 @@ SPEC.loader.exec_module(bump_cask)
 
 OLD_SHA = "a" * 64
 NEW_SHA = "b" * 64
+TWO_ARCH_CASK = f'''cask "continoid" do
+  on_arm do
+    version "1.0.3"
+    sha256 "{OLD_SHA}"
+  end
+  on_intel do
+    version "1.0.2"
+    sha256 "{NEW_SHA}"
+  end
+end
+'''
 CASK = f'''cask "continoid" do
   version "0.6.0-rev.1-beta.13"
   sha256 "{OLD_SHA}"
@@ -73,6 +84,21 @@ class RewriteTests(unittest.TestCase):
         with self.assertRaises(bump_cask.BumpError):
             bump_cask.rewrite_cask(CASK + '  sha256 "' + OLD_SHA + '"\n', "0.6.0-rev.1", NEW_SHA)
 
+    def test_default_bump_preserves_intel_release(self):
+        updated = bump_cask.apply_to_text(TWO_ARCH_CASK, "1.0.4", "c" * 64, force=False)
+        self.assertEqual(bump_cask.current_cask_version(updated), "1.0.4")
+        self.assertEqual(bump_cask.architecture_block(updated, "intel").group(),
+                         bump_cask.architecture_block(TWO_ARCH_CASK, "intel").group())
+
+    def test_intel_bump_preserves_arm_release(self):
+        updated = bump_cask.apply_to_text(TWO_ARCH_CASK, "1.0.3", "c" * 64, force=False, architecture="intel")
+        self.assertEqual(bump_cask.current_cask_version(updated, "intel"), "1.0.3")
+        self.assertEqual(bump_cask.architecture_block(updated, "arm").group(),
+                         bump_cask.architecture_block(TWO_ARCH_CASK, "arm").group())
+        with self.assertRaises(bump_cask.BumpError):
+            bump_cask.apply_to_text(updated, "1.0.2", NEW_SHA, force=False, architecture="intel")
+
+
 
 class VersionOrderTests(unittest.TestCase):
     def test_order(self):
@@ -116,6 +142,8 @@ class TagAndUrlTests(unittest.TestCase):
     def test_release_dmg_url_matches_the_published_asset_name(self):
         url = bump_cask.release_dmg_url(bump_cask.load_properties(), "v0.6.0-rev.1-beta.13", "0.6.0-rev.1-beta.13")
         self.assertEqual(url, "https://github.com/continoid/continoid/releases/download/v0.6.0-rev.1-beta.13/Continoid-0.6.0-rev.1-beta.13-macOS.dmg")
+        intel_url = bump_cask.release_dmg_url(bump_cask.load_properties(), "v1.0.3", "1.0.3", "intel")
+        self.assertEqual(intel_url, "https://github.com/continoid/continoid/releases/download/v1.0.3/Continoid-1.0.3-macOS-x86_64.dmg")
 
 
 class CommandTests(unittest.TestCase):
@@ -172,6 +200,19 @@ class CommandTests(unittest.TestCase):
             code, out, _ = self.run_main("--tag", "v0.6.0-rev.1", "--cask-file", str(self.cask))
         self.assertEqual(code, 0, out)
         self.assertIn(f'sha256 "{self.sha}"', self.cask.read_text())
+
+    def test_intel_tag_updates_only_intel(self):
+        self.cask.write_text(TWO_ARCH_CASK)
+        def fake_download(url, target):
+            self.assertTrue(url.endswith("/v1.0.3/Continoid-1.0.3-macOS-x86_64.dmg"), url)
+            target.write_bytes(b"not really a dmg")
+
+        with mock.patch.object(bump_cask, "download", fake_download):
+            code, out, err = self.run_main("--tag", "v1.0.3", "--arch", "intel", "--cask-file", str(self.cask))
+        self.assertEqual(code, 0, out + err)
+        text = self.cask.read_text()
+        self.assertIn(f'sha256 "{self.sha}"', bump_cask.architecture_block(text, "intel").group())
+        self.assertIn(f'sha256 "{OLD_SHA}"', bump_cask.architecture_block(text, "arm").group())
 
 
 class PushTests(unittest.TestCase):

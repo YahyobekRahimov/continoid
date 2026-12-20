@@ -222,6 +222,13 @@
     "vectors protocol/test-vectors/session-client-quick-v1.json: frames/15 changed",
     "vectors protocol/test-vectors/session-client-quick-v1.json: sessionKey changed"
    ]
+  },
+  {
+   "date": "2026-12-20",
+   "reason": "Record the call alert recipient fallback documented in fd09f6e. Recipient selection is a phone-side routing policy; the frozen notifications.post payload and wire behaviour are unchanged.",
+   "changes": [
+    "kind notifications.post: notes changed"
+   ]
   }
  ],
  "transport": {
@@ -1124,7 +1131,7 @@
      "smsReply": "boolean, edition extension (sms_draft1), only to a Mac that shows the key: the phone answers this notification by sms.send with notificationId",
      "smsThreadId": "integer, optional, edition extension (sms_draft1): the conversation the message belongs to, when the phone found it"
     },
-    "notes": "Content is sensitive and never logged. Smart routing chooses one alert recipient on the phone; compatible other Macs receive quiet history. Legacy peers receive content only if chosen, since they cannot honor quiet. Alert ownership sticks per logical message; a new message event may choose the current Mac. Calls and non-message updates stay pinned until removal; call/media state uses its independent all-device protocol."
+    "notes": "Content is sensitive and never logged. Smart routing chooses one alert recipient on the phone; compatible other Macs receive quiet history. Legacy peers receive content only if chosen, since they cannot honor quiet. Alert ownership sticks per logical message; a new message event may choose the current Mac. Calls can fall back to the most recently used unlocked Mac or a sole eligible Mac whose lock state is not known to be locked. Calls and non-message updates stay pinned until removal; call/media state uses its independent all-device protocol."
    }
   },
   "notifications.remove": {

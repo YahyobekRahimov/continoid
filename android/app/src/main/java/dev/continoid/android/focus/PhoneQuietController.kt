@@ -113,7 +113,7 @@ class AndroidPhoneQuietPlatform(context: Context) : PhoneQuietPlatform {
 
     override fun isDndActive(): Boolean =
         runCatching {
-            notificationManager?.let { it.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL } == true
+            notificationManager?.let { interruptionFilterIsQuiet(it.currentInterruptionFilter) } == true
         }.getOrDefault(false)
 
     override fun setDndEnabled(enabled: Boolean): Boolean {
@@ -253,7 +253,7 @@ class PhoneQuietController(
             synchronized(this) {
                 val now = clock()
                 _status.value = buildStatusLocked(now)
-                lastSignature = signatureLocked(now)
+                lastSignature = signatureLocked(_status.value)
             }
             return
         }
@@ -333,7 +333,7 @@ class PhoneQuietController(
             if (changed) persistLocked()
             val updated = buildStatusLocked(nowElapsed)
             _status.value = updated
-            lastSignature = signatureLocked(nowElapsed)
+            lastSignature = signatureLocked(updated)
         }
     }
 
@@ -387,7 +387,7 @@ class PhoneQuietController(
                 if (outcome.status == QuietResultStatus.DONE) {
                     val snapshot = buildStatusLocked(now)
                     _status.value = snapshot
-                    lastSignature = signatureLocked(now)
+                    lastSignature = signatureLocked(snapshot)
                     broadcastStatus = snapshot
                 }
             }
@@ -534,83 +534,55 @@ class PhoneQuietController(
             }
             val updated = buildStatusLocked(now)
             _status.value = updated
-            lastSignature = signatureLocked(now)
+            lastSignature = signatureLocked(updated)
             broadcastStatus = updated
         }
         broadcastStatus?.let(onStatusBroadcast)
     }
 
-    fun onInterruptionFilterChanged() {
-        var broadcastStatus: PhoneQuietStatus? = null
-        synchronized(this) {
+    /**
+     * Reconcile both modes from one sample, even if Android skipped a callback. Changes go to
+     * all peers. A newly connected peer also needs a snapshot when nothing has changed.
+     */
+    fun refreshFromSystem(onUnchanged: (PhoneQuietStatus) -> Unit = {}): PhoneQuietStatus {
+        val changed: Boolean
+        val updated = synchronized(this) {
             val now = clock()
-            val actual = platform.isDndActive()
-            val expected = dndExpectedActive
-            if (dndOwned) {
-                if (expected == actual) {
-                    dndEchoUntilMs = 0L
-                } else if (now >= dndEchoUntilMs) {
-                    clearDndOwnershipLocked()
-                    dndExpectedActive = null
-                    persistLocked()
-                }
-            } else if (expected != null && (expected == actual || now >= dndEchoUntilMs)) {
+            val dnd = platform.isDndActive()
+            val ringer = platform.ringerMode()
+            var changedOwnership = false
+            if (dndExpectedActive == dnd) {
                 dndEchoUntilMs = 0L
-                if (actual != expected) dndExpectedActive = null
-            }
-            val sig = signatureLocked(now)
-            if (sig != lastSignature) {
-                val updated = buildStatusLocked(now)
-                _status.value = updated
-                lastSignature = sig
-                broadcastStatus = updated
-            }
-        }
-        broadcastStatus?.let(onStatusBroadcast)
-    }
-
-    fun onRingerModeChanged() {
-        var broadcastStatus: PhoneQuietStatus? = null
-        synchronized(this) {
-            val now = clock()
-            val actual = platform.ringerMode()
-            val expected = silenceExpectedMode
-            if (silenceOwned) {
-                if (expected == actual) {
-                    silenceEchoUntilMs = 0L
-                } else if (now >= silenceEchoUntilMs) {
-                    clearSilenceOwnershipLocked()
-                    silenceExpectedMode = null
-                    persistLocked()
+            } else if (now >= dndEchoUntilMs) {
+                if (dndOwned) {
+                    clearDndOwnershipLocked()
+                    changedOwnership = true
                 }
-            } else if (expected != null && (expected == actual || now >= silenceEchoUntilMs)) {
+                dndExpectedActive = null
+            }
+            if (silenceExpectedMode == ringer) {
                 silenceEchoUntilMs = 0L
-                if (actual != expected) silenceExpectedMode = null
+            } else if (now >= silenceEchoUntilMs) {
+                if (silenceOwned) {
+                    clearSilenceOwnershipLocked()
+                    changedOwnership = true
+                }
+                silenceExpectedMode = null
             }
-            val sig = signatureLocked(now)
-            if (sig != lastSignature) {
-                val updated = buildStatusLocked(now)
-                _status.value = updated
-                lastSignature = sig
-                broadcastStatus = updated
-            }
-        }
-        broadcastStatus?.let(onStatusBroadcast)
-    }
+            if (changedOwnership) persistLocked()
 
-    fun refreshPermission() {
-        var broadcastStatus: PhoneQuietStatus? = null
-        synchronized(this) {
-            val now = clock()
-            val sig = signatureLocked(now)
-            if (sig != lastSignature) {
-                val updated = buildStatusLocked(now)
-                _status.value = updated
-                lastSignature = sig
-                broadcastStatus = updated
+            val snapshot = buildStatusLocked(now, dnd, ringer)
+            // Compare deadlines, not the ticking remaining times sent to a newly connected Mac.
+            val signature = signatureLocked(snapshot)
+            changed = signature != lastSignature
+            if (changed) {
+                lastSignature = signature
+                _status.value = snapshot
             }
+            snapshot
         }
-        broadcastStatus?.let(onStatusBroadcast)
+        if (changed) onStatusBroadcast(updated) else onUnchanged(updated)
+        return updated
     }
 
     fun forget(deviceId: String, stillAvailableElsewhere: Boolean) {
@@ -654,7 +626,7 @@ class PhoneQuietController(
             persistLocked()
             val updated = buildStatusLocked(now)
             _status.value = updated
-            lastSignature = signatureLocked(now)
+            lastSignature = signatureLocked(updated)
             broadcastStatus = updated
         }
         broadcastStatus?.let(onStatusBroadcast)
@@ -723,27 +695,19 @@ class PhoneQuietController(
         platform.cancelAlarm(QuietTarget.SILENCE)
     }
 
-    private fun effectiveDndLocked(now: Long): Boolean {
-        val actual = platform.isDndActive()
-        val expected = dndExpectedActive ?: return actual
-        return if (actual == expected || now >= dndEchoUntilMs) actual else expected
-    }
-
-    private fun effectiveRingerModeLocked(now: Long): RingerMode {
-        val actual = platform.ringerMode()
-        val expected = silenceExpectedMode ?: return actual
-        return if (actual == expected || now >= silenceEchoUntilMs) actual else expected
-    }
-
-    private fun buildStatusLocked(now: Long): PhoneQuietStatus {
+    private fun buildStatusLocked(
+        now: Long,
+        actualDnd: Boolean = platform.isDndActive(),
+        actualRinger: RingerMode = platform.ringerMode(),
+    ): PhoneQuietStatus {
         val dndAccess = platform.hasPolicyAccess()
-        val dndActive = effectiveDndLocked(now)
+        val dndActive = dndExpectedActive?.takeIf { now < dndEchoUntilMs } ?: actualDnd
         val dndRem = if (dndOwned) {
             dndDeadlineElapsedMs?.let { (it - now).coerceIn(0L, PhoneQuietLimits.MAX_REMAINING_MS) }
         } else {
             null
         }
-        val ringerMode = effectiveRingerModeLocked(now)
+        val ringerMode = silenceExpectedMode?.takeIf { now < silenceEchoUntilMs } ?: actualRinger
         val silRem = if (silenceOwned) {
             silenceDeadlineElapsedMs?.let { (it - now).coerceIn(0L, PhoneQuietLimits.MAX_REMAINING_MS) }
         } else {
@@ -760,12 +724,12 @@ class PhoneQuietController(
         )
     }
 
-    private fun signatureLocked(now: Long): SnapshotSignature = SnapshotSignature(
-        dndAccess = platform.hasPolicyAccess(),
-        dndActive = effectiveDndLocked(now),
+    private fun signatureLocked(snapshot: PhoneQuietStatus): SnapshotSignature = SnapshotSignature(
+        dndAccess = snapshot.dndAccess,
+        dndActive = snapshot.dndActive,
         dndOwned = dndOwned,
         dndDeadlineElapsedMs = if (dndOwned) dndDeadlineElapsedMs else null,
-        ringerMode = effectiveRingerModeLocked(now),
+        ringerMode = snapshot.ringerMode,
         silenceOwned = silenceOwned,
         silenceDeadlineElapsedMs = if (silenceOwned) silenceDeadlineElapsedMs else null,
     )

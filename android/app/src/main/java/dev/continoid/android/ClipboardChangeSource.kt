@@ -102,7 +102,7 @@ class LogcatClipboardSource(
             val started = SystemClock.elapsedRealtime()
             val exited = runCatching {
                 // -T 1 starts at the newest line, so only new denials are read.
-                val proc = ProcessBuilder("logcat", "-T", "1", "-v", "brief").redirectErrorStream(true).start()
+                val proc = ProcessBuilder("/system/bin/logcat", "-T", "1", "-v", "brief").redirectErrorStream(true).start()
                 process = proc
                 mutableStatus.value = BackgroundClipboardStatus.READY
                 BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->

@@ -386,6 +386,8 @@ final class SessionRegistryTests: XCTestCase {
         registry.update(phoneZ) {
             $0.remoteCallControls = true
             $0.remotePhoneQuiet = .ready
+            $0.remoteFocusSync = true
+            $0.sharedDndActive = true
             $0.quietState = PhoneQuietState(status: status, receivedAt: Date())
         }
         XCTAssertEqual(registry.state(for: phoneZ)?.remoteCallControls, true)
@@ -399,6 +401,8 @@ final class SessionRegistryTests: XCTestCase {
         XCTAssertEqual(registry.state(for: phoneZ)?.remoteCallControls, false)
         XCTAssertEqual(registry.state(for: phoneZ)?.remotePhoneQuiet, .waiting)
         XCTAssertNil(registry.state(for: phoneZ)?.quietState)
+        XCTAssertEqual(registry.state(for: phoneZ)?.remoteFocusSync, false)
+        XCTAssertEqual(registry.state(for: phoneZ)?.sharedDndActive, false)
     }
 
     func testUpdatePeerNameUpdatesConnectionsAndResetsSupportOnReplacement() {

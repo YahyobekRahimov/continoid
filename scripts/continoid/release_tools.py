@@ -6,12 +6,13 @@ Subcommands
   assemble  Copy built artifacts (APK, Mac DMG and ZIP, and browser extension zips) into
             <dist>/release with release file names, write the CycloneDX SBOMs
             and <prefix>-<version>-provenance.json (see supplychain.py), write SHA256SUMS,
-            <dist>/channels/<channel>.json and the merged, EdDSA-signed <dist>/channels/appcast.xml.
+            <dist>/channels/<channel>.json and the architecture-specific, EdDSA-signed appcasts.
   verify    Validate every feed and appcast item in <dist>/channels against the files in <dist>/release,
             plus the SBOMs and the provenance file when present.
   rebase    Re-merge an assembled release into feeds downloaded just now (publish.sh runs it under the
             channels lock, so a beta and a nightly published together never drop each other's item).
   verify-code-model  Check the public model release against the bundled macOS manifest.
+  verify-macos-archive  Require the correct native architecture and Sparkle feed in a macOS ZIP.
 
 Settings come from continoid-edition.properties; the Sparkle public key from SPARKLE_PUBLIC_ED_KEY.
 GitHub requests here are read-only. Publishing lives in publish.sh.
@@ -27,13 +28,16 @@ import hashlib
 import html
 import json
 import os
+import plistlib
 import re
 import shlex
 import shutil
+import struct
 import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import supplychain
@@ -49,6 +53,10 @@ MACOS_MINIMUM_SYSTEM_VERSION = "13.0"
 # Appcast items kept per channel. Nightly matches the number of nightly releases kept on GitHub.
 APPCAST_RETENTION = {"stable": 5, "beta": 5, "nightly": 10}
 MAX_NOTES_LENGTH = 4000
+MAC_RELEASES = {
+    "macos": ("macOS", "appcast.xml"),  # existing Apple silicon clients retain their feed and filenames
+    "macosIntel": ("macOS-x86_64", "appcast-intel.xml"),
+}
 
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 DC_NS = "http://purl.org/dc/elements/1.1/"
@@ -66,6 +74,56 @@ class ReleaseError(Exception):
 
 class Superseded(ReleaseError):
     """A newer build of the channel was published while this one was being prepared."""
+
+
+def verify_macos_archive(path: Path, app_name: str, architecture: str, *, feed_url: str | None = None, public_key: str | None = None) -> int:
+    """Reject an archive whose binaries or Sparkle configuration target the wrong architecture."""
+    expected_cpu = {"arm64": 0x0100000C, "x86_64": 0x01000007}[architecture]
+    prefix = f"{app_name}.app/Contents/"
+    required = {prefix + name for name in (
+        "MacOS/ContinoidMac",
+        "Frameworks/libcontinoid_connect.dylib",
+        "Frameworks/llama.framework/Versions/A/llama",
+        "Frameworks/Sparkle.framework/Versions/B/Sparkle",
+        "Helpers/continoid-browser-host",
+        "PlugIns/ContinoidShare.appex/Contents/MacOS/ContinoidShare",
+    )}
+    fat_headers = {b"\xca\xfe\xba\xbe": (">", 20), b"\xca\xfe\xba\xbf": (">", 32),
+                   b"\xbe\xba\xfe\xca": ("<", 20), b"\xbf\xba\xfe\xca": ("<", 32)}
+    thin_headers = {b"\xfe\xed\xfa\xce": ">", b"\xce\xfa\xed\xfe": "<", b"\xfe\xed\xfa\xcf": ">", b"\xcf\xfa\xed\xfe": "<"}
+    seen: set[str] = set()
+    try:
+        with zipfile.ZipFile(path) as archive:
+            if feed_url is not None:
+                info = plistlib.loads(archive.read(prefix + "Info.plist"))
+                if not isinstance(info, dict) or info.get("SUFeedURL") != feed_url or not public_key or info.get("SUPublicEDKey") != public_key:
+                    raise ReleaseError("macOS update archive does not configure the signed Sparkle feed")
+            for entry in archive.infolist():
+                if entry.is_dir() or not entry.filename.startswith(prefix):
+                    continue
+                with archive.open(entry) as binary:
+                    magic = binary.read(4)
+                    if magic in thin_headers:
+                        arches = {struct.unpack(thin_headers[magic] + "I", binary.read(4))[0]}
+                    elif magic in fat_headers:
+                        endian, entry_size = fat_headers[magic]
+                        count = struct.unpack(endian + "I", binary.read(4))[0]
+                        if not 1 <= count <= 64:
+                            raise ReleaseError(f"invalid Mach-O header in {entry.filename}")
+                        table = binary.read(entry_size * count)
+                        if len(table) != entry_size * count:
+                            raise ReleaseError(f"truncated Mach-O header in {entry.filename}")
+                        arches = {struct.unpack_from(endian + "I", table, index * entry_size)[0] for index in range(count)}
+                    else:
+                        continue
+                    if arches != {expected_cpu}:
+                        raise ReleaseError(f"{entry.filename} must contain only {architecture} code")
+                    seen.add(entry.filename)
+    except (OSError, KeyError, plistlib.InvalidFileException, zipfile.BadZipFile, struct.error) as error:
+        raise ReleaseError(f"cannot verify macOS archive {path}: {error}") from error
+    if missing := required - seen:
+        raise ReleaseError("macOS update archive is missing native binaries: " + ", ".join(sorted(missing)))
+    return len(seen)
 
 
 # ---------------------------------------------------------------- settings
@@ -254,18 +312,22 @@ def validate_feed(feed: dict, channel: str, app_id: str, asset_prefix: str) -> N
         check_names(android, "versionName", "Android")
         require(isinstance(android.get("versionCode"), int) and 0 < android["versionCode"] <= 2**31 - 1, "Android versionCode is invalid")
         check_asset(android, "APK")
-    macos = feed.get("macos")
-    if macos is not None:
-        check_names(macos, "shortVersion", "macOS")
-        require(isinstance(macos.get("build"), int) and macos["build"] > 0, "macOS build is invalid")
-        check_asset(macos.get("dmg", {}), "DMG")
-        check_asset(macos.get("zip", {}), "ZIP")
+    for platform, (suffix, _) in MAC_RELEASES.items():
+        macos = feed.get(platform)
+        if macos is None:
+            continue
+        check_names(macos, "shortVersion", suffix)
+        require(isinstance(macos.get("build"), int) and macos["build"] > 0, f"{suffix} build is invalid")
+        for ext in ("dmg", "zip"):
+            asset = macos.get(ext, {})
+            check_asset(asset, f"{suffix} {ext}")
+            require(asset["url"].endswith(f"-{suffix}.{ext}"), f"{suffix} {ext} URL has the wrong architecture")
         try:
             signature = base64.b64decode(macos.get("edSignature", ""), validate=True)
         except ValueError:
             signature = b""
-        require(len(signature) == 64, "macOS EdDSA signature is invalid")
-    require(android is not None or macos is not None, "feed has no platform entry")
+        require(len(signature) == 64, f"{suffix} EdDSA signature is invalid")
+    require(android is not None or any(feed.get(platform) for platform in MAC_RELEASES), "feed has no platform entry")
 
 
 # ---------------------------------------------------------------- appcast
@@ -371,10 +433,12 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
     dist = Path(args.dist)
     if not versions.CURRENT[channel].match(version):
         raise ReleaseError(f"{version!r} is not a valid {channel} version")
-    if not args.apk and not args.zip:
+    mac_assets = {"macos": (args.dmg, args.zip), "macosIntel": (args.intel_dmg, args.intel_zip)}
+    if not args.apk and not any(zip_path for _, zip_path in mac_assets.values()):
         raise ReleaseError("Nothing to release: pass --apk and/or --dmg and --zip")
-    if bool(args.dmg) != bool(args.zip):
-        raise ReleaseError("macOS needs both --dmg and --zip")
+    for platform, (dmg_path, zip_path) in mac_assets.items():
+        if bool(dmg_path) != bool(zip_path):
+            raise ReleaseError(f"{platform} needs both its DMG and ZIP")
 
     app_id = props["EDITION_APP_ID"]
     prefix = props["EDITION_ASSET_PREFIX"]
@@ -396,17 +460,19 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
         directory.mkdir(parents=True)
 
     previous_feed = None
-    previous_appcast = None
+    previous_appcasts = {name: None for _, name in MAC_RELEASES.values()}
     if args.previous_channels:
         previous_dir = Path(args.previous_channels)
         feed_path = previous_dir / f"{channel}.json"
         previous_feed = json.loads(feed_path.read_text()) if feed_path.is_file() else None
-        appcast_path = previous_dir / "appcast.xml"
-        previous_appcast = appcast_path.read_bytes() if appcast_path.is_file() else None
+        for name in previous_appcasts:
+            appcast_path = previous_dir / name
+            previous_appcasts[name] = appcast_path.read_bytes() if appcast_path.is_file() else None
     elif args.fetch_previous:
         raw = fetch(f"{feed_base}/{channel}.json")
         previous_feed = json.loads(raw) if raw else None
-        previous_appcast = fetch(f"{feed_base}/appcast.xml")
+        for name in previous_appcasts:
+            previous_appcasts[name] = fetch(f"{feed_base}/{name}")
 
     if previous_feed and (int(previous_feed.get("build", 0)) > build or (int(previous_feed.get("build", 0)) == build and previous_feed.get("tag") != tag)):
         raise ReleaseError(f"Build {build} is not newer than the published {channel} build {previous_feed['build']}")
@@ -447,28 +513,34 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
         print(f"note: no APK in this release; {channel}.json keeps Android {entry_version(previous_feed['android'], 'versionName')}", file=sys.stderr)
         feed["android"] = previous_feed["android"]
 
-    new_item = None
-    if args.zip:
+    new_items = {}
+    for platform, (dmg_source, zip_source) in mac_assets.items():
+        suffix, appcast_name = MAC_RELEASES[platform]
+        if not zip_source:
+            if previous_feed and previous_feed.get(platform):
+                print(f"note: no {suffix} build in this release; {channel}.json keeps {suffix} {entry_version(previous_feed[platform], 'shortVersion')}", file=sys.stderr)
+                feed[platform] = previous_feed[platform]
+            continue
         if not args.ed_key:
             raise ReleaseError("--ed-key is required to sign the macOS update")
         private_key = load_private_key(Path(args.ed_key))
         expected_public = args.ed_public_key or sparkle_public_key()
         if public_key_b64(private_key) != expected_public:
             raise ReleaseError("Sparkle private key does not match SPARKLE_PUBLIC_ED_KEY")
-        _, dmg_digest, dmg_size = stage(args.dmg, f"{prefix}-{version}-macOS.dmg")
-        zip_path, zip_digest, zip_size = stage(args.zip, f"{prefix}-{version}-macOS.zip")
+        _, dmg_digest, dmg_size = stage(dmg_source, f"{prefix}-{version}-{suffix}.dmg")
+        zip_path, zip_digest, zip_size = stage(zip_source, f"{prefix}-{version}-{suffix}.zip")
         signature = ed_sign(private_key, zip_path)
-        feed["macos"] = {
+        feed[platform] = {
             "version": version,
             # The legacy form, like Android's versionName. The appcast carries the real name.
             "shortVersion": versions.legacy_name(version),
             "build": build,
             "minimumSystemVersion": MACOS_MINIMUM_SYSTEM_VERSION,
-            "dmg": {"url": download_base + f"{prefix}-{version}-macOS.dmg", "sha256": dmg_digest, "size": dmg_size},
-            "zip": {"url": download_base + f"{prefix}-{version}-macOS.zip", "sha256": zip_digest, "size": zip_size},
+            "dmg": {"url": download_base + f"{prefix}-{version}-{suffix}.dmg", "sha256": dmg_digest, "size": dmg_size},
+            "zip": {"url": download_base + f"{prefix}-{version}-{suffix}.zip", "sha256": zip_digest, "size": zip_size},
             "edSignature": signature,
         }
-        new_item = {
+        new_items[appcast_name] = {
             "title": version,
             "pubDate": email.utils.format_datetime(published.astimezone(dt.timezone.utc)),
             "version": str(build),
@@ -477,13 +549,10 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
             "minimumSystemVersion": MACOS_MINIMUM_SYSTEM_VERSION,
             "fullReleaseNotesLink": notes_url,
             "description": notes_html(version, notes) if notes else "",
-            "url": feed["macos"]["zip"]["url"],
+            "url": feed[platform]["zip"]["url"],
             "length": zip_size,
             "edSignature": signature,
         }
-    elif previous_feed and previous_feed.get("macos"):
-        print(f"note: no macOS build in this release; {channel}.json keeps macOS {entry_version(previous_feed['macos'], 'shortVersion')}", file=sys.stderr)
-        feed["macos"] = previous_feed["macos"]
 
     # The browser extension zips (extensions/browser/build.py): release assets for installing by hand, listed in
     # SHA256SUMS and the provenance, never in a channel feed (browsers do not update them from here).
@@ -500,12 +569,12 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
     (release_dir / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for digest, name in sorted(sums, key=lambda s: s[1])))
     (channels_dir / f"{channel}.json").write_text(json.dumps(feed, indent=2) + "\n", encoding="utf-8")
 
-    items = parse_appcast(previous_appcast)
-    if new_item:
-        items = merge_appcast_items(items, new_item)
-    if items or previous_appcast is not None:
-        title = props["EDITION_DISPLAY_NAME"]
-        (channels_dir / "appcast.xml").write_bytes(render_appcast(items, title, f"{feed_base}/appcast.xml"))
+    for name, previous_appcast in previous_appcasts.items():
+        items = parse_appcast(previous_appcast)
+        if name in new_items:
+            items = merge_appcast_items(items, new_items[name])
+        if items or previous_appcast is not None:
+            (channels_dir / name).write_bytes(render_appcast(items, props["EDITION_DISPLAY_NAME"], f"{feed_base}/{name}"))
     (dist / "release.env").write_text(
         f"CHANNEL={channel}\nVERSION_NAME={version}\nBUILD_NUMBER={build}\nTAG={tag}\n", encoding="utf-8"
     )
@@ -541,15 +610,18 @@ def write_supply_chain(
                 add(f"{prefix}-{args.version}-Android.sbom.cdx.json", supplychain.dump_json(document))
             info = supplychain.read_build_info(Path(args.android_build_info) if args.android_build_info else None)
             builds["android"] = supplychain.build_record(info, supplychain.android_toolchain(root, info))
-        if args.zip:
+        if args.zip or args.intel_zip:
             blake3 = (root / "macos/Sources/CBlake3/BLAKE3_SOURCE.txt").read_text(encoding="utf-8")
             resolved = json.loads((root / "macos/Package.resolved").read_text(encoding="utf-8"))
             document = supplychain.macos_sbom(resolved, (root / "macos/Package.swift").read_text(encoding="utf-8"), blake3, **common)
-            add(f"{prefix}-{args.version}-macOS.sbom.cdx.json", supplychain.dump_json(document))
             info = supplychain.read_build_info(Path(args.mac_build_info) if args.mac_build_info else None)
-            builds["macos"] = supplychain.build_record(
-                info, {"swift": info.get("swift", "unknown"), "xcode": info.get("xcode", "unknown")}
-            )
+            for platform, zip_source in (("macos", args.zip), ("macosIntel", args.intel_zip)):
+                if zip_source:
+                    suffix, _ = MAC_RELEASES[platform]
+                    add(f"{prefix}-{args.version}-{suffix}.sbom.cdx.json", supplychain.dump_json(document))
+                    builds[platform] = supplychain.build_record(
+                        info, {"swift": info.get("swift", "unknown"), "xcode": info.get("xcode", "unknown")}
+                    )
         provenance = supplychain.build_provenance(
             app_id=props["EDITION_APP_ID"], repo=props["GITHUB_REPO"], channel=args.channel, version=args.version,
             build=int(args.build), tag=args.tag, built_at=iso(published), git=supplychain.git_info(root), builds=builds,
@@ -584,25 +656,32 @@ def verify(dist: Path, props: dict[str, str], public_key: str) -> list[str]:
         assets = []
         if feed.get("android"):
             assets.append(feed["android"])
-        if feed.get("macos"):
-            assets += [feed["macos"]["dmg"], feed["macos"]["zip"]]
+        for platform in MAC_RELEASES:
+            if feed.get(platform):
+                assets += [feed[platform]["dmg"], feed[platform]["zip"]]
         for asset in assets:
             local = release_dir / asset["url"].rsplit("/", 1)[-1]
             if local.is_file():
                 if sha256_file(local) != asset["sha256"] or local.stat().st_size != asset["size"]:
                     raise ReleaseError(f"{local.name} does not match {channel}.json")
                 report.append(f"{channel}: {local.name} sha256 ok")
-        if feed.get("macos"):
-            local_zip = release_dir / feed["macos"]["zip"]["url"].rsplit("/", 1)[-1]
+        for platform in MAC_RELEASES:
+            macos = feed.get(platform)
+            if not macos:
+                continue
+            local_zip = release_dir / macos["zip"]["url"].rsplit("/", 1)[-1]
             if local_zip.is_file():
-                release_urls.add(feed["macos"]["zip"]["url"])
-                if not ed_verify(public_key, local_zip, feed["macos"]["edSignature"]):
+                release_urls.add(macos["zip"]["url"])
+                if not ed_verify(public_key, local_zip, macos["edSignature"]):
                     raise ReleaseError(f"EdDSA signature in {channel}.json does not verify")
                 report.append(f"{channel}: {local_zip.name} EdDSA ok")
     if not found:
         raise ReleaseError(f"No channel feeds in {channels_dir}")
-    appcast = channels_dir / "appcast.xml"
-    if appcast.is_file():
+    signed_urls = set()
+    for suffix, name in MAC_RELEASES.values():
+        appcast = channels_dir / name
+        if not appcast.is_file():
+            continue
         items = parse_appcast(appcast.read_bytes())
         builds = [int(item["version"]) for item in items]
         if builds != sorted(builds, reverse=True):
@@ -612,12 +691,17 @@ def verify(dist: Path, props: dict[str, str], public_key: str) -> list[str]:
                 raise ReleaseError(f"appcast item {item['shortVersion']} has a bad channel or version")
             if not item["url"].startswith(asset_prefix):
                 raise ReleaseError(f"appcast item {item['shortVersion']} points outside the release repository")
+            if not item["url"].endswith(f"-{suffix}.zip"):
+                raise ReleaseError(f"{name} contains an update for the wrong architecture")
             local = release_dir / item["url"].rsplit("/", 1)[-1]
             if item["url"] in release_urls and local.is_file():
                 if not ed_verify(public_key, local, item["edSignature"]):
                     raise ReleaseError(f"appcast signature for {local.name} does not verify")
+                signed_urls.add(item["url"])
                 report.append(f"appcast: {local.name} EdDSA ok")
         report.append(f"appcast: {len(items)} item(s)")
+    if release_urls - signed_urls:
+        raise ReleaseError("missing signed appcast items for " + ", ".join(sorted(release_urls - signed_urls)))
     try:
         for path in sorted(release_dir.glob("*.sbom.cdx.json")) if release_dir.is_dir() else []:
             supplychain.check_sbom(json.loads(path.read_text(encoding="utf-8")), path.name)
@@ -653,10 +737,9 @@ def rebase(dist: Path, previous_dir: Path, props: dict[str, str]) -> list[str]:
     if fresh and (int(fresh.get("build", 0)) > build or (int(fresh.get("build", 0)) == build and fresh.get("tag") != tag)):
         raise Superseded(f"{channel} already has build {fresh['build']} ({fresh.get('tag')}), newer than {build}")
     names = {path.name for path in release_dir.iterdir()} if release_dir.is_dir() else set()
-    included = {
-        "android": any(n.endswith("-Android.apk") for n in names),
-        "macos": any(n.endswith("-macOS.zip") for n in names),
-    }
+    included = {"android": any(n.endswith("-Android.apk") for n in names)}
+    included.update({platform: any(n.endswith(f"-{suffix}.zip") for n in names)
+                     for platform, (suffix, _) in MAC_RELEASES.items()})
     for platform, present in included.items():
         if present:
             continue
@@ -667,20 +750,21 @@ def rebase(dist: Path, previous_dir: Path, props: dict[str, str]) -> list[str]:
     validate_feed(feed, channel, props["EDITION_APP_ID"], props["UPDATE_ASSET_URL_PREFIX"])
     feed_path.write_text(json.dumps(feed, indent=2) + "\n", encoding="utf-8")
     report = [f"{channel}.json rebased on the published feed" + (f" (build {fresh['build']})" if fresh else " (none published yet)")]
-    appcast = channels_dir / "appcast.xml"
-    fresh_appcast_path = previous_dir / "appcast.xml"
-    fresh_appcast = fresh_appcast_path.read_bytes() if fresh_appcast_path.is_file() else None
-    if included["macos"]:
-        ours = [item for item in parse_appcast(appcast.read_bytes() if appcast.is_file() else None) if item["version"] == str(build)]
-        if not ours:
-            raise ReleaseError("the assembled appcast has no item for this build")
-        items = merge_appcast_items(parse_appcast(fresh_appcast), ours[0])
-        appcast.write_bytes(render_appcast(items, props["EDITION_DISPLAY_NAME"], props["UPDATE_FEED_BASE_URL"].rstrip("/") + "/appcast.xml"))
-        report.append(f"appcast.xml: {len(items)} item(s) after adding build {build}")
-    elif appcast.is_file():
-        # Nothing to add: leave the published appcast alone.
-        appcast.unlink()
-        report.append("appcast.xml unchanged (no macOS build in this release)")
+    for platform, (_, name) in MAC_RELEASES.items():
+        appcast = channels_dir / name
+        fresh_path = previous_dir / name
+        fresh_appcast = fresh_path.read_bytes() if fresh_path.is_file() else None
+        if included[platform]:
+            ours = [item for item in parse_appcast(appcast.read_bytes() if appcast.is_file() else None) if item["version"] == str(build)]
+            if not ours:
+                raise ReleaseError(f"the assembled {name} has no item for this build")
+            items = merge_appcast_items(parse_appcast(fresh_appcast), ours[0])
+            appcast.write_bytes(render_appcast(items, props["EDITION_DISPLAY_NAME"], props["UPDATE_FEED_BASE_URL"].rstrip("/") + "/" + name))
+            report.append(f"{name}: {len(items)} item(s) after adding build {build}")
+        elif appcast.is_file():
+            # Nothing to add: leave the published appcast alone.
+            appcast.unlink()
+            report.append(f"{name} unchanged (no {platform} build in this release)")
     return report
 
 
@@ -705,6 +789,8 @@ def main(argv: list[str] | None = None) -> int:
     assemble_parser.add_argument("--apk")
     assemble_parser.add_argument("--dmg")
     assemble_parser.add_argument("--zip")
+    assemble_parser.add_argument("--intel-dmg", help="Intel macOS disk image")
+    assemble_parser.add_argument("--intel-zip", help="Intel macOS signed update archive")
     assemble_parser.add_argument("--notes-file")
     assemble_parser.add_argument("--ed-key", help="file with the base64 Sparkle EdDSA private key")
     assemble_parser.add_argument("--ed-public-key", help=argparse.SUPPRESS)
@@ -723,6 +809,9 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser.add_argument("--ed-public-key", help=argparse.SUPPRESS)
 
     sub.add_parser("verify-code-model", help="verify the public code model release and manifest")
+    mac_archive_parser = sub.add_parser("verify-macos-archive", help="verify the selected architecture and feed in the update ZIP")
+    mac_archive_parser.add_argument("--zip", required=True, type=Path)
+    mac_archive_parser.add_argument("--arch", required=True, choices=("arm64", "x86_64"))
 
     rebase_parser = sub.add_parser("rebase", help="re-merge an assembled release into freshly downloaded feeds")
     rebase_parser.add_argument("--dist", required=True)
@@ -751,6 +840,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(line)
         elif args.command == "verify-code-model":
             verify_code_model(props)
+        elif args.command == "verify-macos-archive":
+            appcast = "appcast.xml" if args.arch == "arm64" else "appcast-intel.xml"
+            feed_url = props["UPDATE_FEED_BASE_URL"].rstrip("/") + "/" + appcast if props.get("APP_UPDATES_ENABLED") == "true" else None
+            count = verify_macos_archive(args.zip, props["EDITION_MAC_APP_NAME"], args.arch, feed_url=feed_url, public_key=sparkle_public_key())
+            print(f"macOS update archive: {count} {args.arch} Mach-O binaries verified")
         elif args.command == "rebase":
             for line in rebase(Path(args.dist), Path(args.previous_channels), props):
                 print(line)

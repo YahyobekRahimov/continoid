@@ -16,6 +16,7 @@ import os
  */
 
 let screenControlFeatureKey = "screen_control_draft1"
+let extendedDisplayFeatureKey = "extended_display_draft1"
 
 /// Every display.* kind (docs/protocol.md). Sent or handled by this Mac.
 enum DisplayKinds {
@@ -56,7 +57,7 @@ protocol DisplayIndicating: AnyObject {
 @MainActor
 protocol DisplayConsentPresenting: AnyObject {
     /// `canAllow` is read when Allow is pressed: while any remote control session runs, Allow does nothing.
-    func ask(deviceName: String, canAllow: @escaping () -> Bool, answer: @escaping (Bool) -> Void)
+    func ask(deviceName: String, extended: Bool, canAllow: @escaping () -> Bool, answer: @escaping (Bool) -> Void)
     func dismiss()
 }
 
@@ -81,6 +82,7 @@ struct MacScreenEnvironment {
     var monotonicMs: () -> UInt64 = { UInt64(DispatchTime.now().uptimeNanoseconds / 1_000_000) }
     var defaults: UserDefaults? = .standard
     var schedulesTimer = true
+    var makeExtendedDisplay: ((String, ExtendedDisplaySize) async -> MacVirtualDisplay?)? = nil
 }
 
 @MainActor
@@ -131,6 +133,7 @@ final class MacScreenShare: ObservableObject {
         let deviceID: String
         let deviceName: String
         let capabilities: ScreenControl.Capabilities
+        let extendedDisplay: ExtendedDisplaySize?
         let at: Date
     }
 
@@ -146,6 +149,7 @@ final class MacScreenShare: ObservableObject {
         let number: UInt64
         let startedAt: Date
         var display: MacDisplayInfo
+        var virtualDisplay: MacVirtualDisplay?
         var geometry: ScreenControl.Geometry
         var control: ScreenControl.SessionInfo?
         var input = ScreenControl.InputCapabilities()
@@ -179,6 +183,8 @@ final class MacScreenShare: ObservableObject {
     }
 
     private var pending: [String: PendingRequest] = [:]
+    private var preparing: (request: PendingRequest, prompted: Bool)?
+    private var preparation: Task<Void, Never>?
     private var lastRequestAt: [String: Date] = [:]
     private(set) var stream: Stream?
     private var host = ScreenControl.HostSession()
@@ -221,6 +227,10 @@ final class MacScreenShare: ObservableObject {
 
     /// screen_control_draft1 in this Mac's features.update to that phone.
     func advertised(to deviceID: String) -> Bool { grantMode(for: deviceID) != .off }
+
+    func extendedDisplayAdvertised(to deviceID: String) -> Bool {
+        environment.makeExtendedDisplay != nil && advertised(to: deviceID)
+    }
 
     /// Settings: a device's choice, or nil for Default (it follows Unattended access). A change that gives the device
     /// more than it has now asks macOS for Screen Recording if it is missing (the only place a prompt may come from).
@@ -266,7 +276,7 @@ final class MacScreenShare: ObservableObject {
     // MARK: Displays
 
     var selectedDisplay: MacDisplayInfo? {
-        let list = environment.displays.displays()
+        let list = environment.displays.displays().filter { $0.id != stream?.virtualDisplay?.display.id }
         if let id = selectedDisplayID, let chosen = list.first(where: { $0.id == id }) { return chosen }
         return list.first { $0.id == environment.displays.mainDisplayID } ?? list.first
     }
@@ -277,11 +287,11 @@ final class MacScreenShare: ObservableObject {
             environment.defaults?.removeObject(forKey: Self.displayDefaultsKey)
         }
         // A new source is never retargeted: the stream ends and the phone asks again.
-        if let current = stream, current.display.id != selectedDisplay?.id { endStream(current, reason: .sourceChanged, tell: true) }
+        if let current = stream, current.virtualDisplay == nil, current.display.id != selectedDisplay?.id { endStream(current, reason: .sourceChanged, tell: true) }
     }
 
     func refreshDisplays() {
-        let list = environment.displays.displays()
+        let list = environment.displays.displays().filter { $0.id != stream?.virtualDisplay?.display.id }
         if list != displayList { displayList = list }
     }
 
@@ -301,6 +311,7 @@ final class MacScreenShare: ObservableObject {
         let mode = grantMode(for: deviceID)
         guard mode != .off else { return answer(.disabled) }
         guard !locked else { return answer(.locked) }
+        guard preparing == nil else { return answer(.busy) }
         if let current = stream {
             guard current.deviceID == deviceID else { return answer(.busy) }
             // A new request from the phone that is watching: the old stream ends; this one is asked for again.
@@ -308,7 +319,7 @@ final class MacScreenShare: ObservableObject {
         }
         guard environment.captureAllowed() else { return answer(.permission) }
         guard request.capabilities.screenViewer, request.capabilities.h264Decode else { return answer(.failed) }
-        let entry = PendingRequest(requestID: request.requestID, deviceID: deviceID, deviceName: deviceName, capabilities: request.capabilities, at: now)
+        let entry = PendingRequest(requestID: request.requestID, deviceID: deviceID, deviceName: deviceName, capabilities: request.capabilities, extendedDisplay: request.extendedDisplay, at: now)
         switch mode {
         case .off:
             return
@@ -319,7 +330,7 @@ final class MacScreenShare: ObservableObject {
             pending[deviceID] = entry
             asking = deviceName
             answer(.waiting)
-            environment.consent.ask(deviceName: deviceName, canAllow: { [weak self] in self?.allowPossible ?? false }) { [weak self] allowed in
+            environment.consent.ask(deviceName: deviceName, extended: request.extendedDisplay != nil, canAllow: { [weak self] in self?.allowPossible ?? false }) { [weak self] allowed in
                 self?.consentAnswered(deviceID: deviceID, requestID: request.requestID, allowed: allowed)
             }
             ensureTicker()
@@ -342,7 +353,7 @@ final class MacScreenShare: ObservableObject {
         // Everything may have changed while the prompt was up.
         guard grantMode(for: deviceID) != .off else { return answer(.disabled) }
         guard !locked else { return answer(.locked) }
-        guard stream == nil else { return answer(.busy) }
+        guard stream == nil, preparing == nil else { return answer(.busy) }
         guard environment.captureAllowed() else { return answer(.permission) }
         begin(entry, prompted: true)
     }
@@ -359,8 +370,43 @@ final class MacScreenShare: ObservableObject {
         func answer(_ status: DisplayStatus) {
             _ = send(entry.deviceID, DisplayKinds.status, DisplayPayloads.status(requestID: entry.requestID, status: status))
         }
-        guard let display = selectedDisplay else { return answer(.failed) }
         guard let link = link(entry.deviceID), let peer = peer(entry.deviceID) else { return }
+        if let requested = entry.extendedDisplay {
+            guard let create = environment.makeExtendedDisplay else { return answer(.failed) }
+            preparing = (entry, prompted)
+            preparation = Task { @MainActor [weak self] in
+                guard !Task.isCancelled else { return }
+                let created = await create(entry.deviceID, requested)
+                guard let self, !Task.isCancelled, self.preparing?.request.requestID == entry.requestID else { return }
+                self.preparing = nil
+                self.preparation = nil
+                guard self.peer(entry.deviceID) == peer, self.peerAdvertises(entry.deviceID) else { return }
+                let mode = self.grantMode(for: entry.deviceID)
+                guard mode != .off, (mode != .ask || prompted) else { return answer(.disabled) }
+                guard !self.locked else { return answer(.locked) }
+                guard self.environment.captureAllowed() else { return answer(.permission) }
+                guard self.stream == nil else { return answer(.busy) }
+                guard let created else { return answer(.failed) }
+                self.beginStreaming(entry, prompted: prompted, display: created.display, virtualDisplay: created, link: link, peer: peer)
+            }
+            return
+        }
+        guard let display = selectedDisplay else { return answer(.failed) }
+        beginStreaming(entry, prompted: prompted, display: display, virtualDisplay: nil, link: link, peer: peer)
+    }
+
+    private func cancelPreparation(status: DisplayStatus? = nil) {
+        guard let current = preparing else { return }
+        preparing = nil
+        preparation?.cancel()
+        preparation = nil
+        if let status {
+            _ = send(current.request.deviceID, DisplayKinds.status, DisplayPayloads.status(requestID: current.request.requestID, status: status))
+        }
+    }
+
+    private func beginStreaming(_ entry: PendingRequest, prompted: Bool, display: MacDisplayInfo, virtualDisplay: MacVirtualDisplay?,
+                                link: MacScreenLink, peer: MacScreenPeer) {
         let size = DisplayGeometryRules.captureSize(nativeWidth: display.pixelWidth, nativeHeight: display.pixelHeight)
         streamCounter += 1
         let geometry = ScreenControl.Geometry(generation: 1, source: UInt64(display.id), kind: .display, width: UInt32(size.width),
@@ -372,6 +418,7 @@ final class MacScreenShare: ObservableObject {
                              sender: sender, source: source, encoder: encoder, number: streamCounter, startedAt: environment.clock(),
                              display: display, geometry: geometry)
         current.prompted = prompted
+        current.virtualDisplay = virtualDisplay
         encoder.onAccessUnit = { [weak sender] unit in sender?.encoded(unit) }
         sender.encoder = encoder
         sender.onEnded = { [weak self, weak current] reason, told in
@@ -383,11 +430,13 @@ final class MacScreenShare: ObservableObject {
         let started = sender.start { sequence in
             DisplayPayloads.start(DisplayStartInfo(streamID: sender.streamID, sequence: sequence, requestID: entry.requestID, fps: MacScreenRates.fps,
                                                    bitrate: sender.currentBitrate, stream: number, transport: peer.transport, geometry: geometry,
-                                                   capabilities: Self.hostCapabilities, control: control, displayName: display.name))
+                                                   capabilities: Self.hostCapabilities, control: control, displayName: display.name,
+                                                   extended: virtualDisplay != nil))
         }
         guard started, stream === current else {
             if stream === current { stream = nil }
             encoder.invalidate()
+            current.virtualDisplay = nil
             return
         }
         source.start(display: display, width: size.width, height: size.height, fps: MacScreenRates.fps,
@@ -648,6 +697,10 @@ final class MacScreenShare: ObservableObject {
             environment.consent.dismiss()
             _ = send(deviceID, DisplayKinds.status, DisplayPayloads.status(requestID: entry.requestID, status: .disabled))
         }
+        if let current = preparing {
+            let mode = grantMode(for: current.request.deviceID)
+            if mode == .off || (mode == .ask && !current.prompted) { cancelPreparation(status: .disabled) }
+        }
         guard let current = stream else { return }
         let mode = grantMode(for: current.deviceID)
         if mode == .off || (mode == .ask && !current.prompted) {
@@ -670,9 +723,10 @@ final class MacScreenShare: ObservableObject {
     // MARK: Geometry
 
     private func displaysChanged() {
-        displayList = environment.displays.displays()
+        let displays = environment.displays.displays()
+        displayList = displays.filter { $0.id != stream?.virtualDisplay?.display.id }
         guard let current = stream else { return }
-        guard let display = displayList.first(where: { $0.id == current.display.id }) else {
+        guard let display = displays.first(where: { $0.id == current.display.id }) else {
             endStream(current, reason: .sourceChanged, tell: true)
             return
         }
@@ -707,6 +761,7 @@ final class MacScreenShare: ObservableObject {
 
     /// Stop in the pill, the stop shortcut or Settings.
     func stopLocally() {
+        cancelPreparation(status: .declined)
         guard let current = stream else { return }
         endStream(current, reason: .localStop, tell: true)
     }
@@ -714,6 +769,7 @@ final class MacScreenShare: ObservableObject {
     /// The phone's session closed: everything for it ends here, nothing is sent, and nothing resumes on reconnect.
     func disconnected(_ deviceID: String) {
         lastRequestAt.removeValue(forKey: deviceID)
+        if preparing?.request.deviceID == deviceID { cancelPreparation() }
         if pending.removeValue(forKey: deviceID) != nil {
             asking = nil
             environment.consent.dismiss()
@@ -723,13 +779,15 @@ final class MacScreenShare: ObservableObject {
 
     /// The phone stopped advertising the key: nothing more may be sent to it.
     func peerChanged(_ deviceID: String) {
-        guard !peerAdvertises(deviceID), let current = stream, current.deviceID == deviceID else { return }
-        endStream(current, reason: .disabled, tell: false)
+        guard !peerAdvertises(deviceID) else { return }
+        if preparing?.request.deviceID == deviceID { cancelPreparation() }
+        if let current = stream, current.deviceID == deviceID { endStream(current, reason: .disabled, tell: false) }
     }
 
     func screenLockChanged(_ isLocked: Bool) {
         locked = isLocked
         guard isLocked else { return }
+        cancelPreparation(status: .locked)
         for (deviceID, entry) in pending {
             _ = send(deviceID, DisplayKinds.status, DisplayPayloads.status(requestID: entry.requestID, status: .locked))
         }
@@ -754,6 +812,7 @@ final class MacScreenShare: ObservableObject {
         current.sender.stop(reason ?? .failed, tell: tell && reason != nil)
         current.source.stop()
         current.encoder.invalidate()
+        current.virtualDisplay = nil
         active = nil
         environment.indicator.hide()
         record(current, reason: reason?.rawValue ?? "disconnected")
@@ -903,12 +962,17 @@ extension MacScreenShare {
             share.observeScreenLock()
             return LiveSetup(share: share, testInjector: injector, testDisplays: displays)
         }
+        var makeExtended: ((String, ExtendedDisplaySize) async -> MacVirtualDisplay?)? = nil
+        if MacVirtualDisplay.supported {
+            makeExtended = { await MacVirtualDisplay.create(deviceID: $0, size: $1) }
+        }
         let environment = MacScreenEnvironment(
             displays: SystemDisplays(), makeSource: { ScreenCaptureKitSource() }, makeEncoder: encoder, injector: CGEventInjector(),
             indicator: DisplayShareIndicator(), consent: DisplayConsentPanel(), grants: MacScreenGrants(),
             // A test instance never asks macOS for anything, even on the real capture path.
             captureAllowed: ScreenRecordingAccess.isAllowed, requestCapture: TestInstance.enabled ? {} : ScreenRecordingAccess.request,
-            accessibility: AccessibilityAccess.isTrusted, focusedWindow: FocusedWindow.frame)
+            accessibility: AccessibilityAccess.isTrusted, focusedWindow: FocusedWindow.frame,
+            makeExtendedDisplay: makeExtended)
         let share = MacScreenShare(environment: environment)
         share.observeScreenLock()
         return LiveSetup(share: share, testInjector: nil, testDisplays: nil)

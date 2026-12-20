@@ -146,6 +146,12 @@ Both directions are off by default and set on the device that changes: the phone
 Notifications > Focus, the Mac in Settings > Notifications > Focus. Wire contract: protocol.md,
 "Focus and Do Not Disturb sync".
 
+With **Quiet phone from Mac** enabled for a connected Mac, the menu bar panel shows Do Not
+Disturb, Silent, and Vibrate directly above the controls, including changes made on the phone.
+This works independently of Focus automation. If only Focus sync is set up, a Mac following
+the phone can still show Do Not Disturb as a read-only status. Android checks for missed
+changes every five seconds while a connected Mac can receive them.
+
 | Direction | Read on the source | Set on the target |
 | --- | --- | --- |
 | Phone to Mac | Android `NotificationManager.getCurrentInterruptionFilter` and its change broadcast (no permission needed to read) | macOS has no public interface to turn a Focus on or off. Continoid runs a Shortcut the person picks for "on" and one for "off"; the Shortcuts app's own Set Focus action does it |

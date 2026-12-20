@@ -56,20 +56,25 @@ swift test --build-system native -c release $SIZE_FLAGS --skip MacTrustRegistryT
 # The test bundle and test-only module builds are not part of the app; drop them before the packaging build.
 find .build -maxdepth 3 \( -name '*PackageTests.xctest' -o -name '*Tests.build' -o -name '*PackageTests.product' \) -prune -exec rm -rf {} + 2>/dev/null || true
 echo "after release tests: $(du -sh .build 2>/dev/null | cut -f1) in macos/.build"
-CONTINOID_SWIFT_BUILD_FLAGS="$SIZE_FLAGS" OUTPUT_DIR="$OUTPUT" ./package-release.sh
+for arch in arm64 x86_64; do
+  CONTINOID_MAC_ARCH="$arch" CONTINOID_SWIFT_BUILD_FLAGS="$SIZE_FLAGS" OUTPUT_DIR="$OUTPUT" ./package-release.sh
+done
 echo "after packaging: $(du -sh .build 2>/dev/null | cut -f1) in macos/.build"
 
-APP=".build/release/$(edition_value EDITION_MAC_APP_NAME).app"
-PLIST="$APP/Contents/Info.plist"
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$(edition_value EDITION_APP_ID)" ] || die "wrong bundle id"
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$CONTINOID_BUILD_NUMBER" ] || die "wrong CFBundleVersion"
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "$CONTINOID_VERSION_NAME" ] || die "wrong version"
-[ -f "$APP/Contents/Frameworks/libcontinoid_connect.dylib" ] || die "the app has no Connect anywhere core (Contents/Frameworks/libcontinoid_connect.dylib)"
-codesign --verify --deep --strict "$APP"
-if [ -n "${CONTINOID_SIGNING_IDENTITY:-}" ]; then
-  LEAF=$(printf '%s' "$CONTINOID_SIGNING_IDENTITY" | tr 'A-F' 'a-f')
-  codesign -d -r - "$APP" 2>&1 | grep -q "certificate leaf = H\"$LEAF\"" || die "designated requirement does not pin the signing certificate"
-fi
+for arch in arm64 x86_64; do
+  APP=".build/$arch-apple-macosx/release/$(edition_value EDITION_MAC_APP_NAME).app"
+  PLIST="$APP/Contents/Info.plist"
+  [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$(edition_value EDITION_APP_ID)" ] || die "wrong bundle id"
+  [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$CONTINOID_BUILD_NUMBER" ] || die "wrong CFBundleVersion"
+  [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "$CONTINOID_VERSION_NAME" ] || die "wrong version"
+  [ -f "$APP/Contents/Frameworks/libcontinoid_connect.dylib" ] || die "the app has no Connect anywhere core (Contents/Frameworks/libcontinoid_connect.dylib)"
+  codesign --verify --deep --strict "$APP"
+  lipo "$APP/Contents/MacOS/ContinoidMac" -verify_arch "$arch"
+  if [ -n "${CONTINOID_SIGNING_IDENTITY:-}" ]; then
+    LEAF=$(printf '%s' "$CONTINOID_SIGNING_IDENTITY" | tr 'A-F' 'a-f')
+    codesign -d -r - "$APP" 2>&1 | grep -q "certificate leaf = H\"$LEAF\"" || die "designated requirement does not pin the signing certificate"
+  fi
+done
 # Where and with what this was built, for the release provenance (release_tools.py reads it with the DMG and ZIP).
 {
   echo "host=$(hostname)"

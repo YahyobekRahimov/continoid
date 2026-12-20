@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.4
+
+- Added **Extend display** on Android tablets, with a native extended Mac desktop, landscape and portrait connections, full-screen viewing, and automatic display removal on stop or disconnect. Existing Mac input works across displays, and touch control uses the existing remote-control grant.
+- Improved Android Do Not Disturb, Silent, and Vibrate status synchronization, including changes made on the phone and read-only Focus status on the Mac.
+- Made the Android clipboard change watcher use the system logcat executable explicitly.
+- Added separate Apple silicon and Intel macOS packages, per-architecture Sparkle feeds, architecture verification, and Homebrew cask updates for both architectures.
+
 ## 1.0.3
 
 - Restored the optional on-device code model download on macOS and added release checks for its manifest, model and licence files.

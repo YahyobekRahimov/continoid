@@ -121,6 +121,7 @@ class DisplayViewerHub(
     private var stream: Stream? = null
     private var requestId: String? = null
     private var requestLink: DisplayLink? = null
+    private var requestedExtendedSize: ExtendedDisplaySize? = null
     private var ticker: ScheduledFuture<*>? = null
     private var flusher: ScheduledFuture<*>? = null
     private var retry: ScheduledFuture<*>? = null
@@ -143,13 +144,14 @@ class DisplayViewerHub(
     // MARK: The viewer screen
 
     /** The viewer opened for [deviceId]: asks the Mac, unless a stream or a request with it is already running. */
-    fun open(deviceId: String, macName: String) {
+    fun open(deviceId: String, macName: String, extendedSize: ExtendedDisplaySize? = null) {
         synchronized(lock) {
             val current = mutableState.value
-            if (current.deviceId == deviceId && current.phase in setOf(DisplayViewState.Phase.ASKING, DisplayViewState.Phase.WAITING, DisplayViewState.Phase.STREAMING)) return
+            if (current.deviceId == deviceId && requestedExtendedSize == extendedSize && current.phase in setOf(DisplayViewState.Phase.ASKING, DisplayViewState.Phase.WAITING, DisplayViewState.Phase.STREAMING)) return
             stream?.let { endLocked(it, DisplayStopReason.USER, tell = true, outcome = null) }
             requestId?.let { requests.ended(current.deviceId ?: deviceId) }
             requestId = null
+            requestedExtendedSize = extendedSize
             retry?.cancel(false)
             if (!host.available(deviceId)) {
                 mutableState.value = DisplayViewState(DisplayViewState.Phase.ENDED, deviceId, macName, outcome = DisplayOutcome.Unavailable)
@@ -170,7 +172,7 @@ class DisplayViewerHub(
     fun startAgain() {
         val current = mutableState.value
         val deviceId = current.deviceId ?: return
-        if (current.phase == DisplayViewState.Phase.ENDED || current.phase == DisplayViewState.Phase.IDLE) open(deviceId, current.macName)
+        if (current.phase == DisplayViewState.Phase.ENDED || current.phase == DisplayViewState.Phase.IDLE) open(deviceId, current.macName, synchronized(lock) { requestedExtendedSize })
     }
 
     /**
@@ -308,6 +310,13 @@ class DisplayViewerHub(
             requests.finish(deviceId, start.requestId)
             requestId = null
             requestLink = null
+            // A Mac must explicitly confirm that it created the requested virtual display.
+            if (start.extended != (requestedExtendedSize != null)) {
+                refuseLocked(link, start.streamId, DisplayStopReason.INVALID)
+                mutableState.value = view.copy(phase = DisplayViewState.Phase.ENDED, outcome = DisplayOutcome.Refused(DisplayStatus.FAILED))
+                stopTickerIfIdleLocked()
+                return
+            }
             val created = Stream(deviceId, start, link, clock())
             stream = created
             decoder.clear()
@@ -479,7 +488,7 @@ class DisplayViewerHub(
         requestId = id
         requestLink = link
         mutableState.value = DisplayViewState(DisplayViewState.Phase.ASKING, deviceId, macName, gestureEpoch = mutableState.value.gestureEpoch + 1)
-        val payload = displayRequestPayload(id).toString().toByteArray(Charsets.UTF_8)
+        val payload = displayRequestPayload(id, extendedDisplay = requestedExtendedSize).toString().toByteArray(Charsets.UTF_8)
         sender.execute {
             if (!link.send(DisplayKinds.REQUEST, payload)) disconnectedRequest(deviceId, id)
         }

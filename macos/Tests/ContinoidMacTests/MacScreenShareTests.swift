@@ -99,12 +99,14 @@ private final class FakeIndicator: DisplayIndicating {
 @MainActor
 private final class FakeConsent: DisplayConsentPresenting {
     var asked: String?
+    var extended = false
     var canAllow: (() -> Bool)?
     var answer: ((Bool) -> Void)?
     var dismissed = 0
 
-    func ask(deviceName: String, canAllow: @escaping () -> Bool, answer: @escaping (Bool) -> Void) {
+    func ask(deviceName: String, extended: Bool, canAllow: @escaping () -> Bool, answer: @escaping (Bool) -> Void) {
         asked = deviceName
+        self.extended = extended
         self.canAllow = canAllow
         self.answer = answer
     }
@@ -168,7 +170,8 @@ final class MacScreenShareTests: XCTestCase {
 
     /// `unattended`: Unattended access as stored before the share starts. Off for the tests of explicit choices, so a
     /// phone without one reads Off as before 26 Nov; the switch has its own tests below.
-    private func make(displays custom: MacDisplayProviding? = nil, unattended: Bool = false) {
+    private func make(displays custom: MacDisplayProviding? = nil, unattended: Bool = false,
+                      makeExtended: ((String, ExtendedDisplaySize) async -> MacVirtualDisplay?)? = nil) {
         let grants = MacScreenGrants(directory: directory)
         XCTAssertTrue(grants.setUnattended(unattended))
         let synthetic = custom == nil ? SyntheticDisplays() : nil
@@ -191,7 +194,7 @@ final class MacScreenShareTests: XCTestCase {
             captureAllowed: { [unowned self] in self.capture }, requestCapture: { [unowned self] in self.captureRequests += 1 },
             accessibility: { [unowned self] in self.accessibility },
             focusedWindow: { [unowned self] in self.focused }, clock: { [unowned self] in self.now }, monotonicMs: { [unowned self] in self.monotonic },
-            defaults: nil, schedulesTimer: false)
+            defaults: nil, schedulesTimer: false, makeExtendedDisplay: makeExtended)
         share = MacScreenShare(environment: environment)
         share.send = { [unowned self] device, kind, payload in
             XCTAssertEqual(kind, DisplayKinds.status)
@@ -210,10 +213,12 @@ final class MacScreenShareTests: XCTestCase {
         share.onGrantsChange = { [unowned self] in self.grantsChanged += 1 }
     }
 
-    private func requestData(id: String? = nil, viewer: [String: Any]? = nil) -> Data {
+    private func requestData(id: String? = nil, viewer: [String: Any]? = nil, extended: [String: Any]? = nil) -> Data {
         let caps: [String: Any] = viewer ?? ["v": 1, "screenViewer": true, "h264Decode": true,
                                              "inputController": ["pointer": true, "keys": true, "text": true]]
-        return try! JSONSerialization.data(withJSONObject: ["version": 1, "requestId": id ?? request, "capabilities": caps])
+        var requestObject: [String: Any] = ["version": 1, "requestId": id ?? request, "capabilities": caps]
+        if let extended { requestObject["extendedDisplay"] = extended }
+        return try! JSONSerialization.data(withJSONObject: requestObject)
     }
 
     private func lastStatus() -> String? { statuses.last?.payload["status"] as? String }
@@ -534,6 +539,64 @@ final class MacScreenShareTests: XCTestCase {
         now += 4
         share.receiveRequest(Data("{\"version\":1}".utf8), from: phone, deviceName: "Pixel 9")
         XCTAssertEqual(statuses.count, 4, "a malformed request is dropped without an answer")
+    }
+
+    func testExtendedDisplayIsCreatedOnlyAfterConsentAndReleasedOnDisconnect() async throws {
+        let virtual = MacDisplayInfo(id: 27, name: "Continoid Tablet", bounds: CGRect(x: 1512, y: 0, width: 1920, height: 1200),
+                                     pixelWidth: 1920, pixelHeight: 1200)
+        weak var lease: NSObject?
+        var creations = 0
+        make(makeExtended: { _, size in
+            XCTAssertEqual(size, ExtendedDisplaySize(width: 1920, height: 1200))
+            creations += 1
+            let created = NSObject()
+            lease = created
+            return MacVirtualDisplay(display: virtual, lease: created)
+        })
+        XCTAssertFalse(share.extendedDisplayAdvertised(to: phone))
+        share.setGrant(.ask, for: phone)
+        XCTAssertTrue(share.extendedDisplayAdvertised(to: phone))
+        share.receiveRequest(requestData(extended: ["width": 1920, "height": 1200]), from: phone, deviceName: "Tablet")
+        XCTAssertTrue(consent.extended)
+        XCTAssertEqual(creations, 0)
+        consent.answer?(true)
+        for _ in 0..<20 where share.stream == nil { await Task.yield() }
+        XCTAssertEqual(creations, 1)
+        XCTAssertNotNil(lease)
+        XCTAssertEqual(sources.first?.started?.display, virtual)
+        XCTAssertEqual(link.last(DisplayKinds.start)?["extended"] as? Bool, true)
+        share.disconnected(phone)
+        XCTAssertNil(lease)
+        XCTAssertTrue(sources.first?.stopped == true)
+    }
+
+    func testExtendedDisplayFailureDoesNotShareThePhysicalDisplay() async {
+        make(unattended: true, makeExtended: { _, _ in nil })
+        share.receiveRequest(requestData(extended: ["width": 1920, "height": 1200]), from: phone, deviceName: "Tablet")
+        for _ in 0..<20 where lastStatus() == nil { await Task.yield() }
+        XCTAssertEqual(lastStatus(), "failed")
+        XCTAssertNil(share.stream)
+        XCTAssertTrue(sources.isEmpty)
+        XCTAssertNil(link.last(DisplayKinds.start))
+    }
+
+    func testDisconnectCancelsVirtualDisplayPreparation() async {
+        var started = false
+        var cancelled = false
+        make(unattended: true, makeExtended: { _, _ in
+            started = true
+            do { try await Task.sleep(nanoseconds: 10_000_000_000) } catch { cancelled = true }
+            return nil
+        })
+        share.receiveRequest(requestData(extended: ["width": 1920, "height": 1200]), from: phone, deviceName: "Tablet")
+        for _ in 0..<20 where !started { await Task.yield() }
+        XCTAssertTrue(started)
+        share.disconnected(phone)
+        for _ in 0..<100 where !cancelled { await Task.yield() }
+        XCTAssertTrue(cancelled)
+        XCTAssertNil(share.stream)
+        XCTAssertTrue(sources.isEmpty)
+        XCTAssertTrue(statuses.isEmpty)
     }
 
     func testAskEachTimeShowsThePromptAndAllowStarts() throws {

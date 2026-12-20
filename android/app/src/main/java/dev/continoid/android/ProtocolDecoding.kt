@@ -404,6 +404,7 @@ internal fun decodeFeatureState(plaintext: ByteArray): FeatureStateDecoding {
 /** Switch features whose key is read with [decodeFeatureFlag], outside [decodeFeatureState]'s map. */
 internal val FLAG_FEATURE_KEYS = setOf(
     dev.continoid.android.display.SCREEN_CONTROL_FEATURE_KEY,
+    dev.continoid.android.display.EXTENDED_DISPLAY_FEATURE_KEY,
     dev.continoid.android.control.PHONE_CONTROL_FEATURE_KEY,
     CALL_CONTROLS_FEATURE_KEY,
     dev.continoid.android.focus.PHONE_QUIET_FEATURE_KEY,

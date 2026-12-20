@@ -11,9 +11,10 @@ final class DisplayConsentPanel: DisplayConsentPresenting {
     private var panel: NSPanel?
     private let model = DisplayConsentModel()
 
-    func ask(deviceName: String, canAllow: @escaping () -> Bool, answer: @escaping (Bool) -> Void) {
+    func ask(deviceName: String, extended: Bool, canAllow: @escaping () -> Bool, answer: @escaping (Bool) -> Void) {
         dismiss()
         model.deviceName = deviceName
+        model.extended = extended
         model.blocked = false
         model.allow = { [weak self] in
             guard let self else { return }
@@ -81,6 +82,7 @@ enum InjectedEvents {
 final class DisplayConsentModel: ObservableObject {
     @Published var deviceName = ""
     @Published var blocked = false
+    @Published var extended = false
     var allow: () -> Void = {}
     var deny: () -> Void = {}
 }
@@ -94,7 +96,7 @@ private struct DisplayConsentWindowContent: View {
 
     var body: some View {
         BrandRoot(reduceMotion: UserDefaults.standard.bool(forKey: "settings.reduceMotion")) {
-            DisplayConsentPrompt(deviceName: model.deviceName, blocked: model.blocked, allow: model.allow, deny: model.deny)
+            DisplayConsentPrompt(deviceName: model.deviceName, blocked: model.blocked, allow: model.allow, deny: model.deny, extended: model.extended)
                 .padding(12)
         }
     }
@@ -106,6 +108,7 @@ struct DisplayConsentPrompt: View {
     let blocked: Bool
     let allow: () -> Void
     let deny: () -> Void
+    var extended = false
     @Environment(\.brand) private var c
 
     var body: some View {
@@ -115,7 +118,9 @@ struct DisplayConsentPrompt: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(c.on2)
                     .accessibilityHidden(true)
-                Text(String(format: L10n.text("display.consent.title", fallback: "%@ wants to see this screen"), deviceName))
+                Text(String(format: extended
+                            ? L10n.text("display.consent.extended", fallback: "%@ wants to extend this Mac’s desktop")
+                            : L10n.text("display.consent.title", fallback: "%@ wants to see this screen"), deviceName))
                     .font(BrandFont.body(14, .semibold))
                     .foregroundStyle(c.on)
                     .fixedSize(horizontal: false, vertical: true)

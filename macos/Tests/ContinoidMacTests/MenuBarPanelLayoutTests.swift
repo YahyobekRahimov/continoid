@@ -95,6 +95,46 @@ final class MenuBarPanelLayoutTests: XCTestCase {
         XCTAssertGreaterThan(statusSize.height, compactSize.height)
     }
 
+    @MainActor func testPhoneInitiatedQuietModesAppearAndClearWithoutControlAccess() {
+        var model = PanelModel()
+        model.state = .connected(deviceID: "phone", peerName: "Pixel")
+        model.rings = [DeviceRing(id: "phone", deviceID: "phone", name: "Pixel", state: .connected,
+                                  trusted: true, platform: "android", peer: nil)]
+        // Keep another live card visible so the activity empty state stays hidden throughout.
+        model.receivedLink = "https://example.org"
+        func height(_ entries: [PhoneQuietDisplay]) -> CGFloat {
+            model.phoneQuietStates = entries
+            let host = NSHostingController(rootView: BrandRoot(reduceMotion: true) {
+                StreamPanelView(model: model, actions: PanelActions())
+            })
+            let size = host.sizeThatFits(in: NSSize(width: StreamPanelView.width, height: 1400))
+            XCTAssertEqual(size.width, StreamPanelView.width, accuracy: 0.5)
+            return size.height
+        }
+        func phone(dnd: Bool, ringer: PhoneRingerMode, shared: Bool = false) -> PhoneQuietDisplay {
+            let packet = PhoneQuietStatusPacket(dndAccess: false, dndActive: dnd, dndOwned: false,
+                                                dndRemainingMs: nil, ringerMode: ringer,
+                                                silenceOwned: false, silenceRemainingMs: nil)
+            return PhoneQuietDisplay(deviceID: "phone", deviceName: "Pixel",
+                                     state: PhoneQuietState(status: packet), sharedDndActive: shared)
+        }
+
+        let base = height([])
+        let dnd = height([phone(dnd: true, ringer: .normal)])
+        XCTAssertGreaterThan(dnd, base + 40)
+        // Android can set the ringer to silent as a side effect of DND.
+        XCTAssertEqual(height([phone(dnd: true, ringer: .silent, shared: true)]), dnd, accuracy: 0.5)
+        XCTAssertGreaterThan(height([phone(dnd: true, ringer: .vibrate)]), dnd + 40)
+        XCTAssertGreaterThan(height([phone(dnd: false, ringer: .silent)]), base + 40)
+        XCTAssertGreaterThan(height([phone(dnd: false, ringer: .vibrate)]), base + 40)
+        XCTAssertEqual(height([phone(dnd: false, ringer: .normal, shared: true)]), base, accuracy: 0.5)
+
+        let focusOnly = PhoneQuietDisplay(deviceID: "phone", deviceName: "Pixel", state: nil, sharedDndActive: true)
+        XCTAssertEqual(height([focusOnly]), dnd, accuracy: 0.5)
+        XCTAssertNil(model.targetQuietState)
+        XCTAssertEqual(height([]), base, accuracy: 0.5)
+    }
+
     @MainActor func testQuietControlsGridAndLiveCardsLayoutAtPanelWidth() {
         let baseNow = Date(timeIntervalSince1970: 1_763_200_000)
         var model = PanelModel()

@@ -170,7 +170,7 @@ The app needs macOS 13 or later (`macos/Package.swift`, `LSMinimumSystemVersion`
 | Mac hardware | Status | Notes |
 | --- | --- | --- |
 | Apple silicon (M-series) | Tested live on macOS 27 (M4) | |
-| Intel | Untested | The app is built on an Apple silicon Mac. Nothing in this repository checks that the published DMG contains an Intel (x86_64) slice, so it may not run. Check with `lipo -archs` on the app's executable. |
+| Intel | Build verified under Rosetta | The supplemental 1.0.3 Intel installer is published. Release packaging builds and verifies separate Intel and Apple silicon installers and update feeds. Physical Intel testing remains pending. |
 
 macOS permissions that matter, and when they are asked:
 

@@ -34,6 +34,13 @@ fi
 python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify --dist "$DIST"
 MAC_ZIP="$DIST/release/$(edition_value EDITION_ASSET_PREFIX)-$VERSION_NAME-macOS.zip"
 if [ -f "$MAC_ZIP" ]; then
+  python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify-macos-archive --arch arm64 --zip "$MAC_ZIP"
+fi
+INTEL_ZIP="$DIST/release/$(edition_value EDITION_ASSET_PREFIX)-$VERSION_NAME-macOS-x86_64.zip"
+if [ -f "$INTEL_ZIP" ]; then
+  python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify-macos-archive --arch x86_64 --zip "$INTEL_ZIP"
+fi
+if [ -f "$MAC_ZIP" ] || [ -f "$INTEL_ZIP" ]; then
   python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify-code-model
 fi
 
@@ -63,7 +70,7 @@ if gh release view "$CHANNELS_TAG" -R "$REPO" >/dev/null 2>&1; then
 else
   ASSETS=""
 fi
-for name in "$CHANNEL.json" appcast.xml; do
+for name in "$CHANNEL.json" appcast.xml appcast-intel.xml; do
   printf '%s\n' "$ASSETS" | grep -qx "$name" || continue
   code=$(curl -sS -L -o "$FRESH/$name" -w '%{http_code}' "$FEED_BASE/$name?nocache=$(date +%s)") || die "could not download $name"
   [ "$code" = 200 ] || die "downloading $name returned HTTP $code"
@@ -112,10 +119,11 @@ CREATED=1
 if ! gh release view "$CHANNELS_TAG" -R "$REPO" >/dev/null 2>&1; then
   gh release create "$CHANNELS_TAG" -R "$REPO" --target "$TARGET" --prerelease --latest=false \
     --title "Update channels" \
-    --notes "Machine-readable update feeds for $DISPLAY_NAME (stable.json, beta.json, nightly.json, appcast.xml). Not an installable release."
+    --notes "Machine-readable update feeds for $DISPLAY_NAME (stable.json, beta.json, nightly.json, appcast.xml, appcast-intel.xml). Not an installable release."
 fi
 set -- "$DIST/channels/$CHANNEL.json"
 [ -f "$DIST/channels/appcast.xml" ] && set -- "$@" "$DIST/channels/appcast.xml"
+[ -f "$DIST/channels/appcast-intel.xml" ] && set -- "$@" "$DIST/channels/appcast-intel.xml"
 still_ours || die "lost the channels lock before updating the feeds"
 gh release upload "$CHANNELS_TAG" -R "$REPO" --clobber "$@"
 CREATED=""

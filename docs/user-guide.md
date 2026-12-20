@@ -326,6 +326,16 @@ and the feature works between Continoid edition apps.
 The Mac keeps a 30-day session record (device, times and counts, never what you typed) that you can
 clear in the same pane.
 
+### Use an Android tablet as a second Mac display
+
+On a paired tablet, open the Mac’s device page and tap **Extend display**. The Mac must allow the tablet to see its screen in Settings > Remote control > This Mac’s screen, and Continoid needs macOS Screen Recording access. If the Mac asks, approve the request there.
+
+Continoid creates a temporary display that you can arrange in macOS System Settings > Displays. Drag Mac windows onto the tablet and use the Mac’s keyboard, trackpad or mouse across both displays. Use the tablet’s display controls to turn on touch control if the Mac also grants Remote control and has Accessibility access.
+
+The tablet opens in full screen. Tap the small controls button to show the viewer controls, or stop the session from the Mac. Stop or leave the viewer to disconnect the extended display. At connection time Continoid sizes the monitor to the tablet’s orientation, up to 1920 pixels on its long side. Reconnect to use the other orientation. The Android tablet requires no additional permissions for viewing.
+
+This feature is available on supported Macs with the virtual-display API and on Android devices with a smallest screen width of at least 600 dp.
+
 ## Connect away from home
 
 Settings > Devices offers two ways to connect away from home. Tailscale uses your private network.

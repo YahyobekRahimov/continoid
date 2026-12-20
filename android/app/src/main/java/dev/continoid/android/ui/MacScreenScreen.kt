@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,22 +94,36 @@ fun MacScreenScreen(
     actions: MacScreenActions,
     picture: @Composable (Modifier) -> Unit,
     initialKeyboard: Boolean = false,
+    extendedMode: Boolean = false,
+    onFullScreenChanged: (Boolean) -> Unit = {},
 ) {
     var keyboard by rememberSaveable { mutableStateOf(initialKeyboard) }
+    var controlsVisible by rememberSaveable { mutableStateOf(!extendedMode) }
+    val fullScreen = extendedMode && state.streaming && !controlsVisible
     val showKeyboard = keyboard && state.controlling && state.input.let { it.keys || it.text }
-    Column(Modifier.fillMaxSize().background(ContinoidTheme.colors.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        MacScreenBar(state, actions)
-        PictureArea(state, actions, picture, Modifier.weight(1f).fillMaxWidth())
-        if (showKeyboard) {
-            MacKeysRow(actions, Modifier.padding(top = 8.dp))
-            MacTextComposer(actions, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+    val enterFullScreen: (() -> Unit)? = if (extendedMode && state.streaming) { { controlsVisible = false } } else null
+    LaunchedEffect(fullScreen) { if (extendedMode) onFullScreenChanged(fullScreen) }
+    Box(Modifier.fillMaxSize().background(ContinoidTheme.colors.background)) {
+        val insets = if (fullScreen) Modifier else Modifier.statusBarsPadding().navigationBarsPadding().imePadding()
+        Column(Modifier.fillMaxSize().then(insets)) {
+            if (!fullScreen) MacScreenBar(state, actions, enterFullScreen)
+            PictureArea(state, actions, picture, Modifier.weight(1f).fillMaxWidth())
+            if (!fullScreen && showKeyboard) {
+                MacKeysRow(actions, Modifier.padding(top = 8.dp))
+                MacTextComposer(actions, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+            }
+            if (!fullScreen && state.streaming && state.controlAllowed) ControlRow(state, actions, showKeyboard, onKeyboard = { keyboard = it })
         }
-        if (state.streaming && state.controlAllowed) ControlRow(state, actions, showKeyboard, onKeyboard = { keyboard = it })
+        if (fullScreen) {
+            Box(Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(ContinoidTheme.colors.background)) {
+                BarIconButton(ContinoidIcons.MoreVert, stringResource(R.string.display_show_controls), { controlsVisible = true })
+            }
+        }
     }
 }
 
 @Composable
-private fun MacScreenBar(state: DisplayViewState, actions: MacScreenActions) {
+private fun MacScreenBar(state: DisplayViewState, actions: MacScreenActions, fullScreen: (() -> Unit)? = null) {
     val colors = ContinoidTheme.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 8.dp),
@@ -123,6 +138,7 @@ private fun MacScreenBar(state: DisplayViewState, actions: MacScreenActions) {
                 Text(line, style = ContinoidType.small, color = colors.onSurfaceVariant, maxLines = if (largeText()) 2 else 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        fullScreen?.let { OutlinePillButton(stringResource(R.string.display_full_screen), null, it, Modifier.padding(end = 8.dp)) }
         if (state.phase in setOf(DisplayViewState.Phase.ASKING, DisplayViewState.Phase.WAITING, DisplayViewState.Phase.STREAMING)) {
             OutlinePillButton(stringResource(R.string.action_stop), ContinoidIcons.StopCircle, actions.stop, contentColor = colors.warn)
         }

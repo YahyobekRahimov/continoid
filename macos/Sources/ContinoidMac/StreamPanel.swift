@@ -21,8 +21,13 @@ enum NotificationPrompt: Equatable { case request, openSettings }
 struct PhoneQuietDisplay: Equatable, Identifiable {
     let deviceID: String
     let deviceName: String
-    let state: PhoneQuietState
+    let state: PhoneQuietState?
+    var sharedDndActive = false
     var id: String { deviceID }
+
+    // A full status includes the ringer and timers and supersedes the read-only Focus report.
+    var dndActive: Bool { state?.dndActive ?? sharedDndActive }
+    var isActive: Bool { dndActive || state?.isSilenced == true }
 }
 
 struct PanelModel {
@@ -414,6 +419,7 @@ struct StreamPanelView: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
         }
+        PhoneQuietCards(model: model, actions: actions)
         Group {
             // Keep the controls mounted across reconnects. Only the preview is device-specific.
             if let pairing = actions.panelPairing {
@@ -447,7 +453,7 @@ struct StreamPanelView: View {
     }
 
     private var hasLiveCards: Bool {
-        !model.transfers.isEmpty || model.receivedLink != nil || model.ringing != nil || model.call != nil || !model.codes.isEmpty || model.codeModel != nil || model.showsUpdateCard || model.updateAll.showsPanelCard || model.phoneQuietStates.contains { $0.state.dndActive || $0.state.isSilenced }
+        !model.transfers.isEmpty || model.receivedLink != nil || model.ringing != nil || model.call != nil || !model.codes.isEmpty || model.codeModel != nil || model.showsUpdateCard || model.updateAll.showsPanelCard || model.phoneQuietStates.contains(where: \.isActive)
     }
 
     @ViewBuilder private var stateCard: some View {
@@ -953,40 +959,6 @@ private struct LiveCards: View {
                 }
                 .transition(BrandMotion.arrival(reduce: reduce).animation(BrandMotion.animation(BrandMotion.pop, reduce: reduce)))
             }
-            ForEach(model.phoneQuietStates) { entry in
-                if entry.state.dndActive {
-                    LiveCard(
-                        symbol: "moon.fill",
-                        tint: .purple,
-                        title: String(format: L10n.text("panel.dnd.title", fallback: "Do Not Disturb on %@"), entry.deviceName),
-                        detail: dndCardDetail(entry.state, now: model.now, monotonicNow: model.monotonicNow),
-                        monospacedDigits: entry.state.dndRemainingMs != nil
-                    ) {
-                        Button(L10n.text("action.turnOff", fallback: "Turn Off")) {
-                            actions.setPhoneDnd(entry.deviceID, false, nil)
-                        }
-                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                    }
-                    .id("quiet:dnd:\(entry.deviceID)")
-                    .transition(BrandMotion.arrival(reduce: reduce).animation(BrandMotion.animation(BrandMotion.pop, reduce: reduce)))
-                }
-                if entry.state.isSilenced {
-                    LiveCard(
-                        symbol: "bell.slash.fill",
-                        tint: .blue,
-                        title: silenceCardTitle(entry),
-                        detail: silenceCardDetail(entry.state, now: model.now, monotonicNow: model.monotonicNow),
-                        monospacedDigits: entry.state.silenceRemainingMs != nil
-                    ) {
-                        Button(entry.state.silenceOffTitle) {
-                            actions.setPhoneSilence(entry.deviceID, false, .silent, nil)
-                        }
-                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                    }
-                    .id("quiet:silence:\(entry.deviceID)")
-                    .transition(BrandMotion.arrival(reduce: reduce).animation(BrandMotion.animation(BrandMotion.pop, reduce: reduce)))
-                }
-            }
             if let link = model.receivedLink {
                 LiveCard(symbol: "link", tint: .blue,
                          title: String(format: L10n.text("panel.link.title", fallback: "Link from %@"), model.connectedName ?? ""),
@@ -1063,10 +1035,6 @@ private struct LiveCards: View {
         keys += model.codes.map { "code:\($0.id)" }
         if model.codeModel != nil { keys.append("codeModel") }
         if model.ringing != nil { keys.append("ringing") }
-        for entry in model.phoneQuietStates {
-            if entry.state.dndActive { keys.append("quiet:dnd:\(entry.deviceID)") }
-            if entry.state.isSilenced { keys.append("quiet:silence:\(entry.deviceID)") }
-        }
         if model.receivedLink != nil { keys.append("link") }
         if model.updateAll.showsPanelCard { keys.append("updateAll") }
         if model.showsUpdateCard { keys.append("update") }
@@ -1080,39 +1048,70 @@ private struct LiveCards: View {
         case let .phone(name): String(format: L10n.text("panel.find.phone", fallback: "Ringing %@"), name)
         }
     }
+}
 
-    private func dndCardDetail(_ state: PhoneQuietState, now: Date, monotonicNow: TimeInterval?) -> String {
-        if let remaining = state.remainingSeconds(for: .dnd, now: now, monotonicNow: monotonicNow) {
-            return String(format: L10n.text("panel.quiet.endsIn", fallback: "Ends in %@"),
-                          formatPhoneQuietRemaining(seconds: remaining))
+/// Keep phone modes next to their controls, even when other live cards or media are visible.
+private struct PhoneQuietCards: View {
+    let model: PanelModel
+    let actions: PanelActions
+    @Environment(\.brandReduceMotion) private var reduce
+    @Environment(\.brand) private var c
+
+    var body: some View {
+        let active = model.phoneQuietStates.filter(\.isActive)
+        VStack(spacing: 8) {
+            ForEach(active) { entry in
+                if entry.dndActive {
+                    row(symbol: "moon.fill", tint: .purple,
+                        title: String(format: L10n.text("panel.dnd.title", fallback: "Do Not Disturb on %@"), entry.deviceName),
+                        remaining: entry.state?.remainingSeconds(for: .dnd, now: model.now, monotonicNow: model.monotonicNow)) {
+                        if entry.state?.dndAccess == true {
+                            Button(L10n.text("action.turnOff", fallback: "Turn Off")) {
+                                actions.setPhoneDnd(entry.deviceID, false, nil)
+                            }
+                        }
+                    }
+                }
+                if let state = entry.state, state.isSilenced {
+                    let vibrate = state.ringerMode == .vibrate
+                    let title = vibrate
+                        ? L10n.text("panel.silence.vibrateTitle", fallback: "%@ is on vibrate")
+                        : L10n.text("panel.silence.silentTitle", fallback: "%@ is silenced")
+                    row(symbol: vibrate ? "iphone.radiowaves.left.and.right" : "bell.slash.fill", tint: .blue,
+                        title: String(format: title, entry.deviceName),
+                        remaining: state.remainingSeconds(for: .silence, now: model.now, monotonicNow: model.monotonicNow)) {
+                        if vibrate || state.dndAccess {
+                            Button(state.silenceOffTitle) {
+                                actions.setPhoneSilence(entry.deviceID, false, .silent, nil)
+                            }
+                        }
+                    }
+                }
+            }
         }
-        return L10n.text("panel.quiet.untilTurnedOff", fallback: "On until turned off")
+        .padding(.horizontal, 12)
+        .padding(.top, active.isEmpty ? 0 : 10)
+        .animation(BrandMotion.animation(BrandMotion.small, reduce: reduce), value: active.map(\.id))
     }
 
-    private func silenceCardTitle(_ entry: PhoneQuietDisplay) -> String {
-        switch entry.state.ringerMode {
-        case .vibrate:
-            return String(format: L10n.text("panel.silence.vibrateTitle", fallback: "%@ is on vibrate"), entry.deviceName)
-        case .silent, .normal:
-            return String(format: L10n.text("panel.silence.silentTitle", fallback: "%@ is silenced"), entry.deviceName)
-        }
-    }
-
-    private func silenceCardDetail(_ state: PhoneQuietState, now: Date, monotonicNow: TimeInterval?) -> String {
-        switch state.ringerMode {
-        case .vibrate:
-            if let remaining = state.remainingSeconds(for: .silence, now: now, monotonicNow: monotonicNow) {
-                return String(format: L10n.text("panel.quiet.vibrateEndsIn", fallback: "Vibrate only · Ends in %@"),
-                              formatPhoneQuietRemaining(seconds: remaining))
+    private func row<Buttons: View>(symbol: String, tint: TileTint, title: String, remaining: Int?,
+                                    @ViewBuilder buttons: () -> Buttons) -> some View {
+        HStack(spacing: 8) {
+            IconTile(symbol: symbol, tint: tint, size: 28, corner: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(BrandFont.body(13, .semibold)).foregroundStyle(c.on).lineLimit(2)
+                if let remaining {
+                    Text(String(format: L10n.text("panel.quiet.endsIn", fallback: "Ends in %@"),
+                                formatPhoneQuietRemaining(seconds: remaining)))
+                        .font(BrandFont.body(12).monospacedDigit()).foregroundStyle(c.on2)
+                }
             }
-            return L10n.text("panel.quiet.vibrateOnly", fallback: "Vibrate only")
-        case .silent, .normal:
-            if let remaining = state.remainingSeconds(for: .silence, now: now, monotonicNow: monotonicNow) {
-                return String(format: L10n.text("panel.quiet.endsIn", fallback: "Ends in %@"),
-                              formatPhoneQuietRemaining(seconds: remaining))
-            }
-            return L10n.text("panel.quiet.untilTurnedOff", fallback: "On until turned off")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            buttons().buttonStyle(PillButtonStyle(kind: .tonal, height: 28)).fixedSize()
         }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(c.s1))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(c.tb, lineWidth: 1))
     }
 }
 
@@ -2001,8 +2000,10 @@ struct ContinoidPanel: View {
             pairing.phoneQuietAvailability(for: phone.id).map { (phone.id, $0) }
         })
         model.phoneQuietStates = pairing.connectedPhones.compactMap { phone in
-            guard let state = pairing.phoneQuietStates[phone.id] ?? phone.state.quietState else { return nil }
-            return PhoneQuietDisplay(deviceID: phone.id, deviceName: phone.name, state: state)
+            let state = pairing.phoneQuietStates[phone.id] ?? phone.state.quietState
+            guard state != nil || phone.state.sharedDndActive else { return nil }
+            return PhoneQuietDisplay(deviceID: phone.id, deviceName: phone.name, state: state,
+                                     sharedDndActive: phone.state.sharedDndActive)
         }
         model.update = updater.flow
         model.updateAll = updateAll.display(now: now)
