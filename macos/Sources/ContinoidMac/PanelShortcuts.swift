@@ -23,15 +23,15 @@ enum PanelShortcut: String, CaseIterable {
         case .notifications: PhoneGlanceTab.notifications.title
         case .screen: L10n.text("shortcuts.screen", fallback: "Show Screen")
         case .camera: L10n.text("shortcuts.camera", fallback: "Take Photo")
-        case .lock: L10n.text("shortcuts.lock", fallback: "Lock Phone")
-        case .find: L10n.text("shortcuts.find", fallback: "Find Phone")
+        case .lock: L10n.text("shortcuts.lock", fallback: "Lock Device")
+        case .find: L10n.text("shortcuts.find", fallback: "Find Device")
         case .ping: L10n.text("shortcuts.ping", fallback: "Play Short Alert")
         case .dnd: L10n.text("panel.dnd.menu", fallback: "Do Not Disturb")
-        case .silence: L10n.text("panel.silence.menu", fallback: "Silence Phone")
+        case .silence: L10n.text("panel.silence.menu", fallback: "Silence Device")
         case .media: L10n.text("shortcuts.media", fallback: "Mac Media Player")
         case .macCall: L10n.text("callMedia.onCall", fallback: "I'm on a call")
         case .send: L10n.text("panel.sendFiles", fallback: "Send files")
-        case .browse: L10n.text("phonefiles.entry", fallback: "Phone files")
+        case .browse: L10n.text("phonefiles.entry", fallback: "Android files")
         case .photos: PhoneGlanceTab.photos.title
         case .tray: L10n.text("shortcuts.tray", fallback: "File Tray")
         case .transfers: L10n.text("history.entry", fallback: "File transfers")
@@ -141,7 +141,7 @@ struct PanelCommands {
                 case .files, .messages, .calls, .link, .notifications:
                     title = L10n.text("shortcuts.sharing", fallback: "Sharing & Communication")
                 case .screen, .camera, .lock, .find, .ping:
-                    title = L10n.text("shortcuts.phone", fallback: "Phone Controls")
+                    title = L10n.text("shortcuts.phone", fallback: "Device Controls")
                 default:
                     title = L10n.text("shortcuts.sound", fallback: "Sound & Media")
                 }
@@ -161,7 +161,7 @@ struct PanelCommands {
             let available = shortcut.isAvailable(in: model)
             let baseHelp = shortcutAction.flatMap { model.helpWithShortcut(help, for: $0, fallbackTitle: title ?? shortcut.title) } ?? help
             let hint = !available && !model.isConnected
-                ? L10n.text("shortcuts.offline", fallback: "Connect your phone to use this action")
+                ? L10n.text("shortcuts.offline", fallback: "Connect your device to use this action")
                 : baseHelp
             let menuKey = shortcutAction.flatMap { model.shortcutKey(for: $0)?.lowercased() } ?? ""
             let menuModifiers: NSEvent.ModifierFlags = menuKey.isEmpty ? [] : ShortcutSettings.menuModifiers(shift: model.shortcutShift)
@@ -181,8 +181,8 @@ struct PanelCommands {
             return command(L10n.text("quick.file.choose", fallback: "Send Files or Folders…"),
                            enabled: filesEnabled, action: actions.chooseFile)
         case .browse:
-            return command(L10n.text("shortcuts.browse", fallback: "Browse Phone Files"), enabled: filesEnabled,
-                           help: L10n.text("phonefiles.entry.help", fallback: "Browse photos, documents and folders on the phone")) {
+            return command(L10n.text("shortcuts.browse", fallback: "Browse Device Files"), enabled: filesEnabled,
+                           help: L10n.text("phonefiles.entry.help", fallback: "Browse photos, documents and folders on the device")) {
                 actions.openPhoneFiles(id)
             }
         case .photos:
@@ -196,10 +196,10 @@ struct PanelCommands {
             let count = model.messagesUnread ?? 0
             let title = count > 0 ? "\(shortcut.title) (\(count))" : shortcut.title
             return command(title,
-                           help: L10n.text("sms.entry.help", fallback: "Read and answer your phone’s texts"), action: actions.openMessages)
+                           help: L10n.text("sms.entry.help", fallback: "Read and answer your device’s texts"), action: actions.openMessages)
         case .calls:
             return command(enabled: model.callsAvailable || model.available.contains(.calls),
-                           help: L10n.text("quick.call.help", fallback: "Call a contact or a number through your phone"), action: actions.call)
+                           help: L10n.text("quick.call.help", fallback: "Call a contact or a number through your device"), action: actions.call)
         case .link:
             let tabTitle = model.browserName.map { String(format: L10n.text("quick.link.tab", fallback: "Send the Current %@ Tab"), $0) }
                 ?? L10n.text("quick.link.tab.none", fallback: "Send the Current Browser Tab")
@@ -230,7 +230,7 @@ struct PanelCommands {
                 return stop
             }
             return command(enabled: model.available.contains(.findDevice),
-                           help: L10n.text("quick.find.help", fallback: "Ring the phone until you stop it"), action: actions.find)
+                           help: L10n.text("quick.find.help", fallback: "Ring the device until you stop it"), action: actions.find)
         case .ping:
             return command(enabled: model.available.contains(.ping),
                            help: L10n.text("quick.ping.help", fallback: "Play a short alert on another device"), action: actions.ping)
@@ -241,12 +241,12 @@ struct PanelCommands {
             let ready = model.targetQuietAvailability == .ready
             if shortcut == .dnd {
                 let active = model.targetQuietState?.dndActive ?? false
-                return command(enabled: ready, active: active, help: L10n.text("quick.dnd.help", fallback: "Turn Do Not Disturb on or off on your phone"),
+                return command(enabled: ready, active: active, help: L10n.text("quick.dnd.help", fallback: "Turn Do Not Disturb on or off on your device"),
                                submenu: dndMenuItems(for: id, active: active, actions: actions))
             }
             let state = model.targetQuietState
             return command(enabled: ready, active: state?.isSilenced == true,
-                           help: L10n.text("quick.silence.help", fallback: "Silence the phone ringer or switch it to vibrate"),
+                           help: L10n.text("quick.silence.help", fallback: "Silence the device ringer or switch it to vibrate"),
                            submenu: silenceMenuItems(for: id, state: state, actions: actions))
         case .media:
             var items = model.mediaChoices.map { player in
@@ -255,12 +255,12 @@ struct PanelCommands {
             items.append(.separator)
             items.append(PopUpMenuItem(title: L10n.text("quick.media.refresh", fallback: "Refresh Player"),
                                        enabled: model.mediaPlayer != .off, symbol: "arrow.clockwise", action: actions.refreshMedia))
-            let help = model.mediaDetail.isEmpty ? L10n.text("quick.media.help", fallback: "Choose the Mac player the phone controls") : model.mediaDetail
+            let help = model.mediaDetail.isEmpty ? L10n.text("quick.media.help", fallback: "Choose the Mac player the device controls") : model.mediaDetail
             return command(enabled: model.available.contains(.media), help: help, submenu: items)
         case .macCall:
             let title = model.callMediaManual ? L10n.text("callMedia.offCall", fallback: "I'm off the call") : shortcut.title
             return command(title, active: model.callMediaManual,
-                           help: L10n.text("callMedia.manual.info", fallback: "Mutes or pauses media playing on your phone while you’re on a call on this Mac.")) {
+                           help: L10n.text("callMedia.manual.info", fallback: "Mutes or pauses media playing on your device while you’re on a call on this Mac.")) {
                 actions.setManualCall(!model.callMediaManual)
             }
         }

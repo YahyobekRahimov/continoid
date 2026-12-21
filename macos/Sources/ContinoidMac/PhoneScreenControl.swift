@@ -53,7 +53,7 @@ struct PhoneControlBar: View {
                 Button(L10n.text("phonecontrol.control", fallback: "Control"), action: begin)
                     .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
                     .disabled(!control.allowed || model.endedMessage != nil)
-                    .help(control.allowed ? L10n.text("phonecontrol.control.help", fallback: "Tap, swipe and type on the phone")
+                    .help(control.allowed ? L10n.text("phonecontrol.control.help", fallback: "Tap, swipe and type on the device")
                         : String(format: L10n.text("phonecontrol.note.permission", fallback: "Turn on Continoid control on %@"), model.phoneName))
             case .starting, .waiting:
                 Button(L10n.text("action.cancel", fallback: "Cancel"), action: end)
@@ -61,7 +61,7 @@ struct PhoneControlBar: View {
             case .active:
                 Button(L10n.text("phonecontrol.stop", fallback: "Stop control"), action: end)
                     .buttonStyle(PillButtonStyle(kind: .danger, height: 28))
-                    .help(L10n.text("phonecontrol.stop.help", fallback: "Stop controlling the phone; the picture stays"))
+                    .help(L10n.text("phonecontrol.stop.help", fallback: "Stop controlling the device; the picture stays"))
             }
             Spacer(minLength: 8)
             navButton("chevron.backward", L10n.text("phonecontrol.back", fallback: "Back"), .back, enabled: active && control.input.navigation)

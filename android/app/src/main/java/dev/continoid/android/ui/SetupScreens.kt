@@ -55,7 +55,7 @@ import dev.continoid.android.ui.theme.ContinoidType
 import dev.continoid.android.ui.theme.ScreenBackdrop
 
 /** A Mac setup's Pair step can pair with: found on this network, or already paired. */
-data class SetupNearbyMac(val key: String, val name: String, val paired: Boolean)
+data class SetupNearbyMac(val key: String, val name: String, val paired: Boolean, val wired: Boolean = false)
 
 /** Everything the setup screens show. [settings] is the same state the Settings pages read. */
 data class SetupUiState(
@@ -375,7 +375,7 @@ private fun LazyListScope.pairRows(state: SetupUiState, actions: SetupActions) {
                         row { shape ->
                             ListRow(
                                 shape, mac.name,
-                                stringResource(if (mac.paired) R.string.home_paired else R.string.ring_nearby),
+                                stringResource(if (mac.paired) R.string.home_paired else if (mac.wired) R.string.route_usb else R.string.ring_nearby),
                                 null, Tint.NEUTRAL,
                                 onClick = if (mac.paired) null else ({ actions.pair(mac) }),
                                 leading = { DeviceGlyph(if (mac.paired) RingStyle.SAME_WIFI else RingStyle.NEARBY, ContinoidIcons.LaptopMac, 40.dp, iconSize = 18.dp) },

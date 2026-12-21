@@ -338,7 +338,7 @@ final class SetupCenter: ObservableObject {
             var logging = settings.logging
             logging.connection = on
             settings.setLogging(logging)
-        case .updateChannel: UpdateChannel(rawValue: change.value).map { updater?.setChannel($0) }
+        case .updateChannel: UpdateChannel.fromKey(change.value).map { updater?.setChannel($0) }
         case .updatesAutomatic: updater?.setAutomaticallyChecks(on)
         case .updatesAutoAll: AutoUpdateCoordinator.shared.setEnabled(on)
         case .launchAtLogin: settings.setLaunchAtLogin(on)

@@ -3,7 +3,7 @@ import SwiftUI
 
 enum AndroidDownload {
     static var title: String { L10n.text("androidDownload.title", fallback: "Download Continoid for Android") }
-    static var subtitle: String { L10n.text("androidDownload.subtitle", fallback: "Scan with your Android phone’s camera.") }
+    static var subtitle: String { L10n.text("androidDownload.subtitle", fallback: "Scan with your Android device’s camera.") }
 
     private static let assetBase = SettingsLinks.releases.appendingPathComponent("download", isDirectory: true)
 
@@ -112,10 +112,10 @@ struct AndroidDownloadCode: View {
 
     private func instructions(for url: URL?) -> String {
         if url?.scheme == "http" {
-            return L10n.text("androidDownload.local", fallback: "Connect your phone to the same Wi-Fi as this Mac and scan with its camera. Keep this screen open until the download finishes.")
+            return L10n.text("androidDownload.local", fallback: "Connect your device to the same Wi-Fi as this Mac and scan with its camera. Keep this screen open until the download finishes.")
         }
         if url == SettingsLinks.releases {
-            return L10n.text("androidDownload.releases", fallback: "Scan with your phone’s camera, then choose the Android APK on the releases page.")
+            return L10n.text("androidDownload.releases", fallback: "Scan with your device’s camera, then choose the Android APK on the releases page.")
         }
         return AndroidDownload.subtitle
     }

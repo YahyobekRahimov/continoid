@@ -10,7 +10,7 @@ it, a separate grant and key (`phone_control_draft1`, "The Mac controls the phon
 1. Turn on Settings > Control > Share screen with Macs on the phone and allow the Mac there. The Mac
    supports viewing phone screens automatically. Setup on the phone asks too, and the Remote control
    bundle includes it.
-2. Either the Mac asks (Show Phone Screen in the panel's File menu or the device menu sends
+2. Either the Mac asks (Show Android Screen in the panel's File menu or the device menu sends
    `screen.request`; the phone shows "MacBook Air wants to see your screen" with Share and Not now),
    or the person starts it on the phone (the Mac's device page, or the Share screen Quick Settings
    tile).
@@ -269,3 +269,13 @@ its `ended` arrived, so the Mac now ends control when the key goes.
   on an APK installed from a file (Android 13 and later), and Android 8 to 12 without typing.
 - Mouse, trackpad (scroll momentum, pinch) and keyboard in the real window on a Mac, rather than control files.
 - The bar's position over apps' own top bars, real Wi-Fi, a busy screen and long sessions.
+
+### USB and Wi-Fi handoff
+
+On a successful authenticated route change involving USB, both viewers retain their current window or surface and
+both sources keep the existing capture (including Android MediaProjection and any Mac virtual display) for up to
+15 seconds. A fresh `screen.start` or `display.start` on the new authenticated session carries the optional
+`resumeFrom` field containing the original stream ID, a new stream ID and fresh sequence numbers. Only a viewer
+that was still viewing that stream or waiting for the original request accepts the resume. Control releases all
+held input and uses a new connection binding when requested again. Stop, locking the source, revocation and expiry
+still end capture. Normal network disconnects retain their existing behaviour.

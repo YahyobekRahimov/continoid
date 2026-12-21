@@ -19,6 +19,7 @@ interface DisplayLink {
 
     /** The session's 16-byte connection nonce (ScreenControl.connectionNonce). */
     val connection: ByteArray
+    val canHandoff: Boolean get() = false
 }
 
 /** What the hub needs from the sessions (the pairing coordinator in the app, a fake in tests). */
@@ -103,6 +104,7 @@ class DisplayViewerHub(
         val link: DisplayLink,
         now: Long,
     ) {
+        val continuityId = start.resumeFrom ?: start.streamId
         val guard = ScreenSequenceGuard().also { it.accept(start.sequence) }
         var viewerSequence = 0L
         val assembler = DisplayFrameAssembler()
@@ -111,6 +113,7 @@ class DisplayViewerHub(
         var lastKeyRequestAt = Long.MIN_VALUE / 2
         var lastFrame = 0L
         var lastActivityAt = now
+        var handoffUntil: Long? = null
         fun nextSequence(): Long = ++viewerSequence
     }
 
@@ -302,10 +305,18 @@ class DisplayViewerHub(
             val asked = view.deviceId == deviceId && requestId == start.requestId &&
                 view.phase in setOf(DisplayViewState.Phase.ASKING, DisplayViewState.Phase.WAITING) &&
                 requests.current(deviceId, start.requestId) != null
-            if (!asked) {
+            val previous = stream
+            val resuming = previous != null && previous.deviceId == deviceId && start.resumeFrom == previous.continuityId &&
+                start.requestId == previous.start.requestId && (previous.handoffUntil?.let { clock() < it } ?: previous.link.canHandoff)
+            if (!resuming && !asked) {
                 // Nobody is looking (the viewer left, or this is not the request it made): the Mac must not stream.
                 refuseLocked(link, start.streamId, DisplayStopReason.LEFT_SCREEN)
                 return
+            }
+            if (resuming) {
+                controller.end()
+                stopFlusherLocked()
+                ended.remember(previous.start.streamId)
             }
             requests.finish(deviceId, start.requestId)
             requestId = null
@@ -342,7 +353,7 @@ class DisplayViewerHub(
     /** display.stats, display.geometry, display.control or display.stop from [deviceId]. */
     fun onStreamMessage(deviceId: String, kind: String, plaintext: ByteArray) {
         synchronized(lock) {
-            val current = stream?.takeIf { it.deviceId == deviceId } ?: return
+            val current = stream?.takeIf { it.deviceId == deviceId && it.handoffUntil == null } ?: return
             val message: DisplaySourceMessage = when (kind) {
                 DisplayKinds.STATS -> decodeDisplayStats(plaintext)
                 DisplayKinds.GEOMETRY -> decodeDisplayGeometry(plaintext)
@@ -377,7 +388,7 @@ class DisplayViewerHub(
     /** One display.frame plaintext from [deviceId], on the session's reader thread. Never blocks on decoding. */
     fun onFrame(deviceId: String, plaintext: ByteArray) {
         synchronized(lock) {
-            val current = stream?.takeIf { it.deviceId == deviceId } ?: return
+            val current = stream?.takeIf { it.deviceId == deviceId && it.handoffUntil == null } ?: return
             val (header, payload) = decodeDisplayFrame(plaintext) ?: return
             if (header.streamId != current.start.streamId || !current.guard.accept(header.sequence)) return
             current.lastActivityAt = clock()
@@ -409,6 +420,22 @@ class DisplayViewerHub(
                 }
             }
         }
+    }
+
+    /** The active viewer stays on screen during a brief USB/Wi-Fi handoff. Release input on the
+     * previous control binding and only accept a new start that names the stream it replaces. */
+    fun routeChanging(deviceId: String) {
+        synchronized(lock) { stream?.takeIf { it.deviceId == deviceId }?.let(::suspendLocked) }
+    }
+
+    private fun suspendLocked(current: Stream) {
+        if (current.handoffUntil != null) return
+        current.handoffUntil = clock() + dev.continoid.android.usb.USB_HANDOFF_TIMEOUT_MILLIS
+        controller.end()
+        stopFlusherLocked()
+        decoder.clear()
+        mutableState.value = mutableState.value.copy(controlAllowed = false, control = DisplayViewState.ControlPhase.OFF,
+            input = InputCapabilities(), gestureEpoch = mutableState.value.gestureEpoch + 1)
     }
 
     /** The Mac's session ended. */
@@ -460,7 +487,10 @@ class DisplayViewerHub(
                 mutableState.value = view.copy(phase = DisplayViewState.Phase.ENDED, outcome = DisplayOutcome.NoAnswer)
             }
             stream?.let { current ->
-                if (now - current.lastActivityAt >= DisplayLimits.STREAM_TIMEOUT_MILLIS) {
+                val handoff = current.handoffUntil
+                if (handoff != null && now >= handoff) {
+                    endLocked(current, DisplayStopReason.FAILED, tell = false, outcome = DisplayOutcome.Disconnected)
+                } else if (handoff == null && now - current.lastActivityAt >= DisplayLimits.STREAM_TIMEOUT_MILLIS) {
                     host.log("DISPLAY no frame or stats for 6 s stream=${current.start.streamId.take(8)}")
                     endLocked(current, DisplayStopReason.TIMEOUT, tell = true, outcome = DisplayOutcome.Stopped(DisplayStopReason.TIMEOUT, byMac = false))
                 }
@@ -562,6 +592,10 @@ class DisplayViewerHub(
     private fun linkFailed(failed: Stream) {
         synchronized(lock) {
             if (stream !== failed) return
+            if (failed.handoffUntil != null || failed.link.canHandoff) {
+                suspendLocked(failed)
+                return
+            }
             endLocked(failed, DisplayStopReason.FAILED, tell = false, outcome = DisplayOutcome.Disconnected)
         }
     }
@@ -583,6 +617,7 @@ class DisplayViewerHub(
     private fun decoded(frame: AssembledFrame, outcome: DisplayDecodeLogic.Outcome) {
         synchronized(lock) {
             val current = stream ?: return
+            if (current.handoffUntil != null || frame.streamId != null && frame.streamId != current.start.streamId) return
             when (outcome) {
                 is DisplayDecodeLogic.Outcome.Decoded -> {
                     decoded++

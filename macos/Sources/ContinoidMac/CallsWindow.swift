@@ -118,7 +118,7 @@ enum CallsWindowController {
     /// Opens the window, on `phoneID` when given; it fades in and its content settles into place.
     static func show(pairing: PairingCoordinator, phoneID: String? = nil) {
         // Privacy > Unlock to reveal: calls and contacts are a phone-window reveal (RevealAuth.swift).
-        RevealAuth.shared.require(L10n.text("revealAuth.reason.calls", fallback: "Show your phone\u{2019}s calls")) { [weak pairing] in
+        RevealAuth.shared.require(L10n.text("revealAuth.reason.calls", fallback: "Show your device’s calls")) { [weak pairing] in
             guard let pairing else { return }
             present(pairing: pairing, phoneID: phoneID)
         }
@@ -931,7 +931,7 @@ private struct CallsRowView: View {
     @ViewBuilder private var detail: some View {
         switch row {
         case .number:
-            Text(L10n.text("calls.row.typed", fallback: "Through the phone")).font(BrandFont.body(11)).foregroundStyle(c.on2)
+            Text(L10n.text("calls.row.typed", fallback: "Through the device")).font(BrandFont.body(11)).foregroundStyle(c.on2)
         case let .contact(contact):
             let first = contact.numbers.first
             HStack(spacing: 4) {
@@ -1077,7 +1077,7 @@ private struct CallsStateCard: View {
         switch model.availability {
         case let .phoneOff(name): String(format: L10n.text("calls.state.phoneOff", fallback: "Allow this Mac on %@"), name)
         case let .phoneTooOld(name): String(format: L10n.text("calls.state.tooOld", fallback: "Update Continoid on %@"), name)
-        case .noPhone: L10n.text("calls.state.noPhone", fallback: "Connect your phone to call from this Mac")
+        case .noPhone: L10n.text("calls.state.noPhone", fallback: "Connect your device to call from this Mac")
         case let .loading(name): String(format: L10n.text("calls.state.loading", fallback: "Connecting to %@\u{2026}"), name)
         case .ready: ""
         }
@@ -1085,7 +1085,7 @@ private struct CallsStateCard: View {
 
     private var detail: String? {
         switch model.availability {
-        case .phoneOff: L10n.text("calls.state.phoneOff.detail", fallback: "On the phone, open Continoid Settings > Phone > Calls window, then allow this Mac.")
+        case .phoneOff: L10n.text("calls.state.phoneOff.detail", fallback: "On the device, open Continoid Settings > Device > Calls window, then allow this Mac.")
         case .phoneTooOld: L10n.text("calls.state.tooOld.detail", fallback: "The Calls window needs the newest Continoid on both devices.")
         case .noPhone, .loading, .ready: nil
         }
@@ -1161,6 +1161,6 @@ struct CallsPanelButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
-        .help(L10n.text("calls.entry.help", fallback: "Call through your phone from this Mac"))
+        .help(L10n.text("calls.entry.help", fallback: "Call through your device from this Mac"))
     }
 }

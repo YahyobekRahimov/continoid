@@ -373,6 +373,8 @@ final class PairingCoordinator: ObservableObject {
     /// Continoid devices on the tailnet that answered on Continoid's port (TailnetDiscovery.swift), for "Pair a new device".
     @Published private(set) var tailnetPeers: [DiscoveredPeer] = []
     private var tailnetRefresh: Task<Void, Never>?
+    private var tailnetPairingTask: Task<Void, Never>?
+    private var unresolvedTailnetTarget: String?
     @Published private(set) var tailscaleSetup = TailscaleSetupDisplay()
     private let tailscaleRefreshGate = TailscaleRefreshGate()
     private var waitingForTailscaleReturn = false
@@ -516,6 +518,7 @@ final class PairingCoordinator: ObservableObject {
     /// before its code shows.
     private var parkedPairing: ParkedPairing?
     private var listener: NWListener?
+    private var usbHost: AoaHost?
     /// TestInstance only: "drop-lan" closed every LAN session and refuses new ones (the phone left home).
     fileprivate var testLanBlocked = false
     fileprivate var testControlTimer: Timer?
@@ -1088,10 +1091,14 @@ final class PairingCoordinator: ObservableObject {
     /// A pairing (or reconnect) the user started. Never disturbs other connected phones. `deviceIDHint` and
     /// `addresses`: what discovery showed for the device the user tapped (crossed pairing checks both).
     func pair(host: String, port: Int, peerName: String, deviceIDHint: String? = nil, addresses: [String] = []) {
+        stopTailnetPairing()
         // Without the stored identity a pairing would bind the phone to a key we cannot keep.
-        guard identity != nil else { return }
+        guard identity != nil else {
+            failPairing(.couldNotConnect, peerName: peerName, detail: pairingStoreIssue.map(pairingStoreIssueText))
+            return
+        }
         diagnostics.record(category: "pairing", event: "connection_started")
-        guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(port)) else {
+        guard let rawPort = UInt16(exactly: port), let endpointPort = NWEndpoint.Port(rawValue: rawPort) else {
             failPairing(.couldNotConnect, peerName: peerName, detail: "Invalid peer port")
             return
         }
@@ -1180,6 +1187,10 @@ final class PairingCoordinator: ObservableObject {
     /// Try again on a failure card: the dialler dials the same address again; the end that was dialled dials the
     /// other device where discovery sees it now. Not found: back to the nearby list.
     func retryPairing() {
+        if let target = unresolvedTailnetTarget {
+            pairTailnet(target)
+            return
+        }
         guard let peer = lastPairingPeer else {
             cancel()
             return
@@ -1287,6 +1298,7 @@ final class PairingCoordinator: ObservableObject {
 
     /// Cancels the pairing in progress (`cancelled`), or closes its failure or success card. Connected phones stay connected.
     func cancel() {
+        stopTailnetPairing()
         endAllowWait()
         endPairingSession(reason: .cancelled)
         pairingFlow = .idle
@@ -1335,6 +1347,7 @@ final class PairingCoordinator: ObservableObject {
     }
 
     func forget(deviceID: String) {
+        phoneScreen.disconnected(deviceID)
         macScreen.forget(deviceID)
         // Forgetting a phone takes its kept partials (files_resume_draft1) and interrupted sends with it.
         for transferID in transferDevices.filter({ $0.value == deviceID }).map(\.key) where incomingFiles[transferID] != nil {
@@ -1401,7 +1414,7 @@ final class PairingCoordinator: ObservableObject {
     /// One phone's session ended: only its calls, transfers and clipboard fetches go, and its
     /// reconnect starts.
     /// `detail`: the session's route, direction, age and silence (`disconnectDetail`), for diagnostics.
-    private func deviceDisconnected(_ id: String, reason: String, detail: String? = nil) {
+    private func deviceDisconnected(_ id: String, reason: String, detail: String? = nil, handoff: Bool = false) {
         callMedia.drop(id)
         notificationPresentations.remove(deviceID: id)
         ConnectTiming.mark("app.disconnected", peer: id, detail: reason)
@@ -1411,8 +1424,13 @@ final class PairingCoordinator: ObservableObject {
         macActions.disconnected(deviceID: id)
         camera.disconnected(id)
         updatesPhoneDisconnected(id)
-        phoneScreen.disconnected(id)
-        macScreen.disconnected(id)
+        if handoff {
+            phoneScreen.routeChanging(id)
+            macScreen.routeChanging(id)
+        } else {
+            phoneScreen.disconnected(id)
+            macScreen.disconnected(id)
+        }
         speedTest.phoneDisconnected(id)
         textMessages.disconnected(id)
         phoneCalls.disconnected(id)
@@ -1444,6 +1462,7 @@ final class PairingCoordinator: ObservableObject {
         diagnostics.record(category: "transport", event: "disconnected", outcome: reason, device: id, detail: detail)
         guard trustedDeviceIDs.contains(id) else { return }
         reconnect.disconnected(id)
+        if handoff { reconnect.dialEverywhere(id, reason: "usb_detached") }
         discoveryWindowStart = clock.now
         armDiscoveryRestartTimer()
     }
@@ -3415,6 +3434,11 @@ final class PairingCoordinator: ObservableObject {
     }
 
     private func startListener() {
+        if !TestInstance.enabled, usbHost == nil {
+            let host = AoaHost(deviceID: deviceID) { [weak self] connection in self?.accept(connection, wired: true) }
+            usbHost = host
+            host.start()
+        }
         diagnostics.record(category: "transport", event: "listener_started")
         do {
             let listener = try NWListener(using: .tcp, on: NWEndpoint.Port(rawValue: TestInstance.listeningPort) ?? 42_458)
@@ -3435,15 +3459,16 @@ final class PairingCoordinator: ObservableObject {
 
     /// Every incoming connection is its own pending session: a pairing in its verification step
     /// and reconnects from other trusted phones run side by side.
-    private func accept(_ connection: NWConnection) {
-        if testLanBlocked {
+    private func accept(_ connection: NWConnection, wired: Bool = false) {
+        if testLanBlocked && !wired {
             connection.cancel()
             return
         }
         let current = Session(connection: connection, peerName: "Android device")
         current.initiatedLocally = false
+        current.wired = wired
         // Where the phone connected from: once it authenticates, the next reconnect can dial it there.
-        current.remoteHost = endpointHost(connection.endpoint)
+        current.remoteHost = wired ? nil : endpointHost(connection.endpoint)
         ContinoidLog.transport.notice("inbound connection address=\(current.remoteHost.map(addressTag) ?? "unknown", privacy: .public)")
         // Connections that have not authenticated yet are capped, in all and per address.
         // Tunnels have their own caps in the core (per source address and in all), so they never fill these.
@@ -3498,7 +3523,7 @@ final class PairingCoordinator: ObservableObject {
             if let id = self.registry.remove(current) {
                 self.deviceDisconnected(id, reason: reason, detail: disconnectDetail(
                     tunnel: current.tunnel != nil, initiatedLocally: current.initiatedLocally,
-                    createdAt: current.createdAt, lastReceivedAt: current.lastReceivedAt))
+                    createdAt: current.createdAt, lastReceivedAt: current.lastReceivedAt), handoff: current.wired)
             } else if self.pairingSession === current {
                 if let parked = self.parkedPairing, parked.session == ObjectIdentifier(current), current.token == nil {
                     self.resumeParkedPairing(parked)
@@ -3628,6 +3653,14 @@ final class PairingCoordinator: ObservableObject {
                     refuseOffer(current, reason: reason, showRequest: crossed == .none)
                     return
                 case let .answer(chargesLimiter):
+                    // A committed offer promises a code to the dialler. Only answer if we can reserve its prompt.
+                    if revealed == nil,
+                       !PairingRules.yieldsOwnPairing(ownPending: ownPending, committedOffer: true, target: crossedTarget,
+                                                     remoteDeviceID: remoteDeviceID, sourceAddress: current.remoteHost),
+                       pairingSession != nil || allowWait != nil || tailnetPairingTask != nil {
+                        refuseOffer(current, reason: .busy)
+                        return
+                    }
                     if chargesLimiter, !inboundPairingLimiter.tryAcquire() {
                         refuseOffer(current, reason: .rateLimited)
                         return
@@ -3652,6 +3685,13 @@ final class PairingCoordinator: ObservableObject {
                 )
                 guard let publicKey = revealed else {
                     // Protocol 2 first pairing: answer first; the key and the code come with pairing.reveal.
+                    pairingSession = current
+                    unresolvedTailnetTarget = nil
+                    lastPairingPeer = PairingPeer(dialled: false, host: nil, port: nil, peerName: current.peerName,
+                                                  deviceID: current.remoteDeviceID)
+                    if pairingRequest?.deviceID.lowercased() == remoteDeviceID.lowercased() { clearPairingRequest() }
+                    pairingFlow = .connecting(current.peerName)
+                    publish()
                     current.remoteCommitment = message.commitment
                     current.send(answer)
                     return
@@ -3707,6 +3747,7 @@ final class PairingCoordinator: ObservableObject {
                 if pairingSession === current { endAllowWait() }
                 current.remoteProtocol = message.protocolVersion ?? 1
                 if current.committed && current.remoteProtocol < SessionSecurity.protocolVersion {
+                    current.failure = .oldVersion
                     throw PairingError.invalidMessage
                 }
                 let sasKeys = current.committed ? (initiator: current.localEphemeralKey, responder: publicKey) : nil
@@ -3884,6 +3925,7 @@ final class PairingCoordinator: ObservableObject {
                 refreshCallMediaPeer(current)
                 publishRemoteCall()
                 macScreen.peerChanged(phoneID)
+                if screenControl { macScreen.routeReady(phoneID) }
                 phoneScreen.phoneControlChanged(phoneID, available: phoneControl && draftKeys[screenFeatureKey] == true)
                 publish()
                 // The phone turned Files off: files it has not been offered yet stay here, retryable.
@@ -4588,6 +4630,10 @@ final class PairingCoordinator: ObservableObject {
                 // "stale": the old session had gone silent, so the new one won whichever side dialled it; else the tiers.
                 diagnostics.record(category: "transport", event: "duplicate_replaced", device: id,
                                    detail: stale(replaced) ? "stale" : "\(tier(of: replaced).token)_to_\(tier(of: current).token)")
+                if current.wired || replaced.wired {
+                    phoneScreen.routeChanging(id)
+                    macScreen.routeChanging(id)
+                }
                 replaced.dropReason = "replaced"
                 replaced.connectionTimeout?.cancel()
                 replaced.heartbeat?.cancel()
@@ -4615,7 +4661,7 @@ final class PairingCoordinator: ObservableObject {
         diagnostics.record(category: "transport", event: "connected", outcome: source.rawValue, device: id, detail: "after_\(attempts)_attempts")
         var record = healthRecords[id] ?? DeviceHealthRecord()
         record.connectedSince = Date()
-        record.route = current.tunnel.map { connectionRoute(forTunnel: $0.route) } ?? connectionRoute(forHost: current.remoteHost)
+        record.route = current.wired ? .usb : current.tunnel.map { connectionRoute(forTunnel: $0.route) } ?? connectionRoute(forHost: current.remoteHost)
         record.tunnelRoute = current.tunnel?.route
         record.tunnelRelay = current.tunnel?.relay ?? current.tunnel?.vpn
         record.outbound = current.initiatedLocally
@@ -5057,7 +5103,7 @@ final class PairingCoordinator: ObservableObject {
             if showRequest { showPairingRequest(request) }
         case .needsProtocol2:
             // Armed and free: the user is pairing from the phone right now, so say why it cannot work here.
-            if arming.isArmed && pairingSession == nil && allowWait == nil {
+            if arming.isArmed && pairingSession == nil && allowWait == nil && tailnetPairingTask == nil {
                 lastPairingPeer = PairingPeer(dialled: false, host: nil, port: nil, peerName: current.peerName, deviceID: current.remoteDeviceID)
                 failPairing(.oldVersion, peerName: current.peerName)
             } else if !arming.isArmed {
@@ -5168,17 +5214,34 @@ final class PairingCoordinator: ObservableObject {
     func pairTailnet(_ target: String) {
         let typed = target.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return }
-        Task { [weak self] in
+        cancel()
+        lastPairingPeer = nil
+        crossedTarget = nil
+        unresolvedTailnetTarget = typed
+        pairingFlow = .connecting(String(typed.prefix(64)))
+        publish()
+        tailnetPairingTask = Task { [weak self] in
             guard let self else { return }
             let installation = TailscaleInstallation.detect()
-            guard let target = await TailnetPairing.resolve(typed, peers: {
+            let resolved = await TailnetPairing.resolve(typed, peers: {
                 await Task.detached(priority: .userInitiated) { TailnetProbe.snapshot(installation: installation).peers }.value
-            }) else {
+            })
+            guard !Task.isCancelled else { return }
+            self.tailnetPairingTask = nil
+            guard let target = resolved else {
                 ContinoidLog.pairing.notice("tailnet pair refused: not a tailnet address")
+                self.failPairing(.couldNotConnect, peerName: String(typed.prefix(64)), detail:
+                    L10n.text("pairing.failure.tailnetAddress", fallback: "Could not resolve a Tailscale address. Check the name or enter its Tailscale IP"))
                 return
             }
             self.pair(host: target.host, port: target.port, peerName: String(target.name.prefix(64)))
         }
+    }
+
+    private func stopTailnetPairing() {
+        tailnetPairingTask?.cancel()
+        tailnetPairingTask = nil
+        unresolvedTailnetTarget = nil
     }
 
     private func startReconnecting() {
@@ -5513,7 +5576,7 @@ final class PairingCoordinator: ObservableObject {
 
     /// The session's tier for the duplicate rule, the same on both ends.
     private func tier(of current: Session) -> SessionTier {
-        sessionTier(tunnel: current.tunnel != nil, remoteHost: tierHost(current.connection))
+        current.wired ? .usb : sessionTier(tunnel: current.tunnel != nil, remoteHost: tierHost(current.connection))
     }
 
     /// LAN first rule 2: a transfer with this device runs, in any form.
@@ -5974,11 +6037,11 @@ final class PairingCoordinator: ObservableObject {
     /// companion link (it shows a notification to tap, then Android's own dialog).
     func requestCompanionLink() {
         guard let current = session, let link = registry.state(for: current.remoteDeviceID), link.remoteSmsCodes else {
-            codeLinkStatus = L10n.text("codes.link.unsupported", fallback: "Update Continoid on the phone to link it.")
+            codeLinkStatus = L10n.text("codes.link.unsupported", fallback: "Update Continoid on the device to link it.")
             return
         }
         if sendQuickPayload(kind: "codes.link_request", payload: ["version": 1], to: current) {
-            let line = L10n.text("codes.link.requested", fallback: "On the phone, tap the Continoid notification, then Allow.")
+            let line = L10n.text("codes.link.requested", fallback: "On the device, tap the Continoid notification, then Allow.")
             codeLinkStatus = line
             // The phone's notification times out after five minutes; so does this hint.
             DispatchQueue.main.asyncAfter(deadline: .now() + 5 * 60) { [weak self] in
@@ -6260,7 +6323,7 @@ final class PairingCoordinator: ObservableObject {
         let phoneName = intentName(target)
         // Privacy > Unlock to reveal: a screen is phone content, so ask before the phone starts sharing.
         var requestID: String?
-        RevealAuth.shared.require(L10n.text("revealAuth.reason.screen", fallback: "Show your phone\u{2019}s screen")) { [weak self] in
+        RevealAuth.shared.require(L10n.text("revealAuth.reason.screen", fallback: "Show your device’s screen")) { [weak self] in
             guard let self, self.screenAvailable(for: target) else { return }
             requestID = self.phoneScreen.request(from: target, phoneName: phoneName)
         }
@@ -6469,7 +6532,7 @@ final class PairingCoordinator: ObservableObject {
                   Date().timeIntervalSince(lastCodesAdvertiseAt) >= 10,
                   let raw = payload["serviceUuid"] as? String, let uuid = UUID(uuidString: raw) else { return }
             lastCodesAdvertiseAt = Date()
-            let waiting = L10n.text("codes.link.advertising", fallback: "Waiting for the phone. Tap Allow there.")
+            let waiting = L10n.text("codes.link.advertising", fallback: "Waiting for the device. Tap Allow there.")
             codeLinkStatus = waiting
             DispatchQueue.main.asyncAfter(deadline: .now() + CompanionLinkAdvertiser.duration + 30) { [weak self] in
                 if self?.codeLinkStatus == waiting { self?.codeLinkStatus = nil }
@@ -7527,6 +7590,8 @@ final class Session {
     var heartbeatSupported = false
     /// Connect anywhere: the QUIC tunnel this session runs on (nil for today's TCP).
     var tunnel: ConnectTunnel?
+    /// This connection arrived over the local Android Open Accessory bridge.
+    var wired = false
     /// A LAN first upgrade dial (LanFirst.swift) to a device that is already connected over a tunnel or VPN.
     var lanUpgrade = false
     /// connect.setup: this side's contribution while an exchange is open.
@@ -8513,16 +8578,16 @@ struct LenientInteger: Codable, Equatable {
 /// Why a send did not go, in plain words.
 func smsFailureText(_ reason: SmsSendReason?) -> String {
     switch reason {
-    case .disabled: L10n.text("sms.reason.disabled", fallback: "Text messages is off on the phone.")
-    case .permission: L10n.text("sms.reason.permission", fallback: "Allow SMS for Continoid on the phone.")
+    case .disabled: L10n.text("sms.reason.disabled", fallback: "Text messages is off on the device.")
+    case .permission: L10n.text("sms.reason.permission", fallback: "Allow SMS for Continoid on the device.")
     case .invalid: L10n.text("sms.reason.invalid", fallback: "That number can\u{2019}t get texts from Continoid.")
-    case .group: L10n.text("sms.reason.group", fallback: "Reply to group messages on your phone.")
-    case .noSim: L10n.text("sms.reason.noSim", fallback: "The phone has no SIM ready to send.")
+    case .group: L10n.text("sms.reason.group", fallback: "Reply to group messages on your device.")
+    case .noSim: L10n.text("sms.reason.noSim", fallback: "The device has no SIM ready to send.")
     case .rateLimited: L10n.text("sms.reason.rateLimited", fallback: "Too many texts at once. Wait a moment and try again.")
-    case .notFound: L10n.text("sms.reason.notFound", fallback: "The phone couldn\u{2019}t find that conversation.")
-    case .radioOff: L10n.text("sms.reason.radioOff", fallback: "The phone\u{2019}s mobile network is off.")
-    case .noService: L10n.text("sms.reason.noService", fallback: "The phone has no mobile signal.")
-    case .failed, nil: L10n.text("sms.reason.failed", fallback: "The phone couldn\u{2019}t send it.")
+    case .notFound: L10n.text("sms.reason.notFound", fallback: "The device couldn’t find that conversation.")
+    case .radioOff: L10n.text("sms.reason.radioOff", fallback: "The device’s mobile network is off.")
+    case .noService: L10n.text("sms.reason.noService", fallback: "The device has no mobile signal.")
+    case .failed, nil: L10n.text("sms.reason.failed", fallback: "The device couldn’t send it.")
     }
 }
 
@@ -8928,7 +8993,7 @@ extension PairingCoordinator {
     fileprivate func screenPeer(_ current: Session) -> MacScreenPeer? {
         guard let key = current.pairingKey, let identity = trustRegistry.identityKey(for: current.remoteDeviceID) else { return nil }
         return MacScreenPeer(name: current.peerName, identityKey: identity, transport: current.screenTransport,
-                             connection: ScreenControl.connectionNonce(sessionKey: key, sessionID: current.id))
+                             connection: ScreenControl.connectionNonce(sessionKey: key, sessionID: current.id), wired: current.wired)
     }
 
     /// This Mac's screen on the phone works both ways: the phone shows the key and it has a grant here.

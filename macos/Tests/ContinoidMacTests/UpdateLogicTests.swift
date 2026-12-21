@@ -44,9 +44,9 @@ final class UpdateLogicTests: XCTestCase {
     func testChannelsMapToSparkleChannelsAndFeeds() {
         XCTAssertEqual(UpdateChannel.stable.sparkleChannels, [])
         XCTAssertEqual(UpdateChannel.beta.sparkleChannels, ["beta"])
-        XCTAssertEqual(UpdateChannel.nightly.sparkleChannels, ["beta", "nightly"])
+        XCTAssertEqual(UpdateChannel.allCases, [.stable, .beta])
         XCTAssertEqual(UpdateChannel.stable.feedChannels, [.stable])
-        XCTAssertEqual(UpdateChannel.nightly.feedChannels, [.stable, .beta, .nightly])
+        XCTAssertEqual(UpdateChannel.beta.feedChannels, [.stable, .beta])
         XCTAssertEqual(UpdateChannel.beta.feedURL(base: base).absoluteString, base.absoluteString + "/beta.json")
     }
 
@@ -56,7 +56,9 @@ final class UpdateLogicTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         XCTAssertEqual(UpdateChannel.stored(in: defaults), .stable)
         defaults.set("nightly", forKey: UpdateChannel.defaultsKey)
-        XCTAssertEqual(UpdateChannel.stored(in: defaults), .nightly)
+        XCTAssertEqual(UpdateChannel.stored(in: defaults), .beta)
+        XCTAssertEqual(defaults.string(forKey: UpdateChannel.defaultsKey), "beta")
+        XCTAssertEqual(try JSONDecoder().decode(UpdateChannel.self, from: Data("\"nightly\"".utf8)), .beta)
         defaults.set("canary", forKey: UpdateChannel.defaultsKey)
         XCTAssertEqual(UpdateChannel.stored(in: defaults), .stable)
     }
@@ -104,13 +106,13 @@ final class UpdateLogicTests: XCTestCase {
     func testVersionNamesMatchTheirChannel() {
         XCTAssertTrue(UpdateFeeds.versionName("0.6.0-rev.1", matches: .stable))
         XCTAssertTrue(UpdateFeeds.versionName("0.6.0-rev.2-beta.1", matches: .beta))
-        XCTAssertTrue(UpdateFeeds.versionName("0.6.0-rev.2-nightly.20261025", matches: .nightly))
+        XCTAssertFalse(UpdateFeeds.versionName("0.6.0-rev.2-nightly.20261025", matches: .beta))
         XCTAssertFalse(UpdateFeeds.versionName("0.6.0-rev.2-beta.1", matches: .stable))
         XCTAssertFalse(UpdateFeeds.versionName("0.6.0-rc.2", matches: .stable))
         // From 1.0 the edition has its own semver; the names from before it stay valid.
         XCTAssertTrue(UpdateFeeds.versionName("1.0.0", matches: .stable))
         XCTAssertTrue(UpdateFeeds.versionName("1.0.0-beta.2", matches: .beta))
-        XCTAssertTrue(UpdateFeeds.versionName("1.1.0-nightly.20261116", matches: .nightly))
+        XCTAssertFalse(UpdateFeeds.versionName("1.1.0-nightly.20261116", matches: .beta))
         XCTAssertFalse(UpdateFeeds.versionName("1.0.0", matches: .beta))
         XCTAssertFalse(UpdateFeeds.versionName("1.0.0-rc.1", matches: .stable))
         XCTAssertFalse(UpdateFeeds.versionName("1.0.0-dev", matches: .stable))
@@ -164,7 +166,7 @@ final class UpdateLogicTests: XCTestCase {
     /// Fixtures written by scripts/continoid/release_tools.py so the generator and parser stay in step.
     func testParsesTheCommittedGeneratorFixtures() throws {
         let expected: [(UpdateChannel, String, Int64)] = [
-            (.stable, "1.1.0", 263_241_200), (.beta, "1.1.0-beta.1", 263_201_200), (.nightly, "1.1.0-nightly.20261116", 263_200_900),
+            (.stable, "1.1.0", 263_241_200), (.beta, "1.1.0-beta.1", 263_201_200),
         ]
         for (channel, version, build) in expected {
             let feed = try UpdateFeeds.parse(fixture("\(channel.rawValue).json"), expectedChannel: channel, appID: appID, assetURLPrefix: prefix)
@@ -172,6 +174,7 @@ final class UpdateLogicTests: XCTestCase {
             XCTAssertEqual(feed.android?.version, version)
             XCTAssertEqual(feed.macos?.build, build)
         }
+        XCTAssertThrowsError(try UpdateFeeds.parse(fixture("nightly.json"), expectedChannel: .beta, appID: appID, assetURLPrefix: prefix))
         // The feed as it was published for 0.11.0-rev.1 Beta 3 (no "version" in the entries) still parses.
         let legacy = try UpdateFeeds.parse(fixture("legacy-0.11-beta.json"), expectedChannel: .beta, appID: appID, assetURLPrefix: prefix)
         XCTAssertNil(legacy.macos?.version)
@@ -189,7 +192,6 @@ final class UpdateLogicTests: XCTestCase {
         switch channel {
         case .stable: return !version.contains("-beta.") && !version.contains("-nightly.")
         case .beta: return version.contains("-beta.")
-        case .nightly: return version.contains("-nightly.")
         }
     }
 

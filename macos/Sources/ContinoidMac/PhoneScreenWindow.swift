@@ -45,7 +45,7 @@ final class PhoneScreenWindowModel: ObservableObject {
 enum PhoneScreenStillFrames {
     static var title: String { L10n.text("screen.window.stillFrames", fallback: "Slower mode") }
     static var help: String {
-        L10n.text("screen.window.stillFrames.help", fallback: "Nobody approved video on the phone, so it sends screenshots, about 3 a second.")
+        L10n.text("screen.window.stillFrames.help", fallback: "Nobody approved video on the device, so it sends screenshots, about 3 a second.")
     }
 }
 
@@ -87,7 +87,7 @@ struct PhoneScreenHeader: View {
             Button(L10n.text("action.stop", fallback: "Stop"), action: stop)
                 .buttonStyle(PillButtonStyle(kind: .danger, height: 26))
                 .disabled(ended)
-                .help(L10n.text("screen.window.stop.help", fallback: "Stop showing the phone\u{2019}s screen"))
+                .help(L10n.text("screen.window.stop.help", fallback: "Stop showing the device’s screen"))
         }
         .padding(.horizontal, 12)
         .frame(height: Self.height)
@@ -389,6 +389,22 @@ final class PhoneScreenWindows: PhoneScreenPresenter {
         }
         controllers[deviceID] = controller
         controller.show()
+        return controller.sink
+    }
+
+    func resume(deviceID: String, phoneName: String, width: Int, height: Int, controllable: Bool, stillFrames: Bool,
+                onClose: @escaping () -> Void) -> ScreenDisplaySink? {
+        guard let controller = controllers[deviceID], controller.model.controllable == controllable,
+              controller.model.stillFrames == stillFrames else {
+            return open(deviceID: deviceID, phoneName: phoneName, width: width, height: height, controllable: controllable,
+                        stillFrames: stillFrames, onClose: onClose)
+        }
+        controller.onClose = { [weak self] in
+            self?.controllers.removeValue(forKey: deviceID)
+            onClose()
+        }
+        controller.model.stats = nil
+        controller.resize(width: width, height: height)
         return controller.sink
     }
 

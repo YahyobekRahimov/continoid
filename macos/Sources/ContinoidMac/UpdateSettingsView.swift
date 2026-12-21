@@ -319,7 +319,7 @@ struct UpdatesCard<Content: View>: View {
     }
 }
 
-/// Stable, Beta, Nightly as a native macOS segmented control (pure SwiftUI fallback for screenshots).
+/// Stable and Beta as a native macOS segmented control (pure SwiftUI fallback for screenshots).
 private struct ChannelPicker: View {
     let selected: UpdateChannel
     let onSelect: (UpdateChannel) -> Void

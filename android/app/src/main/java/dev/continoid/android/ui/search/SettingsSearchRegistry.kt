@@ -173,7 +173,7 @@ object SettingsSearchRegistry {
     private val DEVELOPER_WORDS = listOf("debug", "speed test", "perf")
     private val TURN_OFF_WORDS = listOf("quit", "stop", "disable", "выключить")
     private val PHONE_CONTROL_WORDS = listOf(
-        "control phone", "Continoid control", "accessibility", "tap from Mac", "type from Mac", "unattended", "remote control phone",
+        "control phone", "Continoid control", "accessibility", "tap from Mac", "type from Mac", "unattended", "remote control phone", "control tablet", "tablet screen", "планшет",
         "управление телефоном", "специальные возможности", "печатать с Mac",
     )
     private val SCREEN_CONTROL_WORDS = listOf("Mac screen", "screen sharing", "view Mac", "remote desktop", "экран Mac", "удалённый рабочий стол")
@@ -186,7 +186,7 @@ object SettingsSearchRegistry {
 
     val entries: List<SettingsSearchEntry> = listOf(
         // Settings home
-        SettingsSearchEntry("home.thisPhone", SettingsCard.THIS_PHONE.place, null, R.string.settings_this_phone, null, NAME_WORDS + listOf("device name")),
+        SettingsSearchEntry("home.thisPhone", SettingsCard.THIS_PHONE.place, null, R.string.settings_this_phone, null, NAME_WORDS + listOf("device name", "tablet", "планшет")),
 
         // Devices and permissions
         SettingsSearchEntry("devices.lookAgain", SettingsCard.PAIRED.place, null, R.string.look_again, R.string.look_again_detail, listOf("refresh", "discover", "найти устройства")),
@@ -256,7 +256,7 @@ object SettingsSearchRegistry {
         SettingsSearchEntry("files.foldersMode", SettingsCard.FILES.place, null, R.string.settings_folders_mode, null, FILE_WORDS + listOf("save", "where", "сохранять"), syncKey = SyncKey.FOLDER_DESTINATION, revealedBy = R.string.feature_files),
         SettingsSearchEntry("files.defaultFolder", SettingsCard.FILES.more, null, R.string.settings_default_folder, null, listOf("download", "save", "папка"), revealedBy = R.string.feature_files),
         SettingsSearchEntry("files.conflict", SettingsCard.FILES.more, null, R.string.settings_folder_conflict, null, listOf("merge", "replace", "conflict", "заменить"), syncKey = SyncKey.FOLDER_CONFLICT, revealedBy = R.string.feature_files),
-        SettingsSearchEntry("files.browse", SettingsCard.FILES.more, null, R.string.settings_allow_browse, R.string.settings_allow_browse_detail, listOf("browse", "phone files", "просмотр"), revealedBy = R.string.feature_files),
+        SettingsSearchEntry("files.browse", SettingsCard.FILES.more, null, R.string.settings_allow_browse, R.string.settings_allow_browse_detail, listOf("browse", "phone files", "tablet files", "device files", "просмотр"), revealedBy = R.string.feature_files),
         SettingsSearchEntry("files.replace", SettingsCard.FILES.more, null, R.string.settings_allow_replace, R.string.settings_allow_replace_detail, listOf("overwrite", "replace"), revealedBy = R.string.feature_files),
         SettingsSearchEntry("files.hidden", SettingsCard.FILES.more, null, R.string.settings_folder_hidden, R.string.settings_folder_hidden_detail, listOf("dotfiles", "hidden", "скрытые"), syncKey = SyncKey.FOLDER_INCLUDE_HIDDEN, revealedBy = R.string.feature_files),
         SettingsSearchEntry("files.system", SettingsCard.FILES.more, null, R.string.settings_folder_system, R.string.settings_folder_system_detail, listOf("ds_store", "thumbs.db", "системные"), syncKey = SyncKey.FOLDER_INCLUDE_SYSTEM, revealedBy = R.string.feature_files),
@@ -302,7 +302,7 @@ object SettingsSearchRegistry {
 
         // Updates
         SettingsSearchEntry("updates.status", SettingsCard.UPDATES.place, null, R.string.settings_search_check_updates, null, UPDATE_WORDS),
-        SettingsSearchEntry("updates.channel", SettingsCard.UPDATES.place, null, R.string.updates_channel, R.string.updates_channel_note, UPDATE_WORDS + listOf("stable", "nightly", "стабильный")),
+        SettingsSearchEntry("updates.channel", SettingsCard.UPDATES.place, null, R.string.updates_channel, R.string.updates_channel_note, UPDATE_WORDS + listOf("stable", "beta", "стабильный")),
         SettingsSearchEntry("updates.auto", SettingsCard.UPDATES.place, null, R.string.update_auto_title, R.string.update_auto_detail, UPDATE_WORDS + listOf("automatic", "автоматически"), syncKey = SyncKey.AUTO_UPDATE_ALL),
         SettingsSearchEntry("updates.devices", SettingsCard.UPDATES.place, null, R.string.update_all_devices_title, null, UPDATE_WORDS + listOf("update all", "mac")),
         SettingsSearchEntry("updates.remoteStart", SettingsCard.UPDATES.place, null, R.string.update_all_remote_start_title, R.string.update_all_remote_start_detail, UPDATE_WORDS),
@@ -321,7 +321,6 @@ object SettingsSearchRegistry {
         // About
         SettingsSearchEntry("about.version", SettingsCard.ABOUT.place, null, R.string.settings_version, null, UPDATE_WORDS),
         SettingsSearchEntry("about.licences", SettingsCard.ABOUT.place, null, R.string.settings_licences, R.string.settings_licences_detail, listOf("license", "open source", "лицензии")),
-        SettingsSearchEntry("about.obtainium", SettingsCard.ABOUT.place, null, R.string.obtainium_title, null, UPDATE_WORDS + listOf("obtainium")),
 
         // Privacy › Permissions (one row per permission). Sub-pages come after the main pages, so on equal scores
         // the main page's row is offered first.

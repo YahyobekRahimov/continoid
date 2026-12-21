@@ -23,7 +23,7 @@ struct CallsWindowCard: View {
 
     var body: some View {
         FeatureCard(card: .callsWindow,
-                    info: L10n.text("calls.window.footnote", fallback: "Your phone places each call, so call audio stays on the phone or its earbuds. Android doesn\u{2019}t let apps send it to a Mac. Allow this Mac in Continoid on the phone."),
+                    info: L10n.text("calls.window.footnote", fallback: "Your device places each call, so call audio stays on the device or its earbuds. Android doesn’t let apps send it to a Mac. Allow this Mac in Continoid on the device."),
                     showMore: true) {
             SettingsRow(title: L10n.text("calls.window.open", fallback: "Open the Calls window"),
                         info: L10n.text("calls.window.open.detail", fallback: "Also in the menu bar panel")) {
@@ -31,7 +31,7 @@ struct CallsWindowCard: View {
                     .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
             }
             SettingsRow(title: L10n.text("calls.window.sim", fallback: "Call from"),
-                        info: L10n.text("calls.window.sim.detail", fallback: "On a phone with two SIMs")) {
+                        info: L10n.text("calls.window.sim.detail", fallback: "On a device with two SIMs")) {
                 ChoiceButton(value: callsSimTitle(model.callsWindow.sim)) {
                     CallsSimPreference.allCases.map { choice in
                         PopUpMenuItem(title: callsSimTitle(choice), checked: choice == model.callsWindow.sim) { actions.setCallsSim(choice) }
@@ -44,8 +44,8 @@ struct CallsWindowCard: View {
                            isOn: model.callsWindow.includeMacContacts, set: actions.setCallsMacContacts)
             SettingsToggle(title: L10n.text("calls.window.whatsapp", fallback: "Show WhatsApp calls"),
                            info: model.callsWindow.whatsAppOnMac
-                            ? L10n.text("calls.window.whatsapp.mac", fallback: "Voice and video through the phone\u{2019}s WhatsApp, or open a chat in WhatsApp on this Mac")
-                            : L10n.text("calls.window.whatsapp.detail", fallback: "Voice and video through the phone\u{2019}s WhatsApp"),
+                            ? L10n.text("calls.window.whatsapp.mac", fallback: "Voice and video through the device’s WhatsApp, or open a chat in WhatsApp on this Mac")
+                            : L10n.text("calls.window.whatsapp.detail", fallback: "Voice and video through the device’s WhatsApp"),
                            isOn: model.callsWindow.showWhatsApp, set: actions.setCallsShowWhatsApp)
             SettingsRow(title: L10n.text("calls.window.recents", fallback: "Recent calls"), subtitle: nil) {
                 ChoiceButton(value: String(format: L10n.text("calls.window.recents.count", fallback: "Last %d"), model.callsWindow.recentCount)) {

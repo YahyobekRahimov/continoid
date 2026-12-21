@@ -10,7 +10,7 @@ Subcommands
   verify    Validate every feed and appcast item in <dist>/channels against the files in <dist>/release,
             plus the SBOMs and the provenance file when present.
   rebase    Re-merge an assembled release into feeds downloaded just now (publish.sh runs it under the
-            channels lock, so a beta and a nightly published together never drop each other's item).
+            channels lock, so a beta and a stable release published together never drop each other's item).
   verify-code-model  Check the public model release against the bundled macOS manifest.
   verify-macos-archive  Require the correct native architecture and Sparkle feed in a macOS ZIP.
 
@@ -47,11 +47,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PROPERTIES_PATH = REPO_ROOT / "continoid-edition.properties"
 
 SCHEMA = 1
-CHANNELS = ("stable", "beta", "nightly")
+CHANNELS = versions.CHANNELS
 ANDROID_MIN_SDK = 26
 MACOS_MINIMUM_SYSTEM_VERSION = "13.0"
-# Appcast items kept per channel. Nightly matches the number of nightly releases kept on GitHub.
-APPCAST_RETENTION = {"stable": 5, "beta": 5, "nightly": 10}
+# Appcast items kept per channel.
+APPCAST_RETENTION = {"stable": 5, "beta": 5}
 MAX_NOTES_LENGTH = 4000
 MAC_RELEASES = {
     "macos": ("macOS", "appcast.xml"),  # existing Apple silicon clients retain their feed and filenames
@@ -63,7 +63,7 @@ DC_NS = "http://purl.org/dc/elements/1.1/"
 ET.register_namespace("sparkle", SPARKLE_NS)
 ET.register_namespace("dc", DC_NS)
 
-# Version names (versions.py): new releases use 1.0.0, 1.0.0-beta.2, 1.0.0-nightly.YYYYMMDD; feeds and the
+# Version names (versions.py): new releases use 1.0.0 and 1.0.0-beta.2; feeds and the
 # appcast also hold items from before 1.0 (0.11.0-rev.1-beta.3), which stay valid.
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -160,14 +160,6 @@ def resolve_version(channel: str, next_version: str, requested: str | None, mome
         raise ReleaseError(f"Unknown channel {channel!r}; use one of {', '.join(CHANNELS)}")
     if not versions.NEXT_VERSION.match(next_version):
         raise ReleaseError(f"EDITION_NEXT_VERSION {next_version!r} must look like 1.0.0")
-    if channel == "nightly":
-        if requested:
-            raise ReleaseError("Nightly versions are generated; do not pass --version")
-        moment = moment.astimezone(dt.timezone.utc)
-        date = moment.strftime("%Y%m%d")
-        # Every build gets its own tag (UTC minute, like the build number). The version name keeps the
-        # date only: the apps accept "-nightly.YYYYMMDD" and order builds by build number.
-        return f"{next_version}-nightly.{date}", f"nightly-{date}.{moment.strftime('%H%M')}"
     version = requested or (next_version if channel == "stable" else None)
     if not version:
         raise ReleaseError(f"Pass --version for {channel}, for example {next_version}-beta.1")
@@ -294,6 +286,7 @@ def validate_feed(feed: dict, channel: str, app_id: str, asset_prefix: str) -> N
         require(bool(SHA256_PATTERN.match(str(asset.get("sha256", "")))), f"{label} SHA-256 is invalid")
         require(isinstance(asset.get("size"), int) and 0 < asset["size"] <= 150 * 1024 * 1024, f"{label} size is invalid")
 
+    require(channel in CHANNELS, "unsupported release channel")
     require(feed.get("schema") == SCHEMA, "unsupported schema")
     require(feed.get("app") == app_id, "wrong app id")
     require(feed.get("channel") == channel, "wrong channel")
@@ -361,14 +354,12 @@ def parse_appcast(xml_bytes: bytes | None) -> list[dict]:
 
 
 def merge_appcast_items(existing: list[dict], new_item: dict) -> list[dict]:
-    """Replace the item of the same build in the same channel (and, for beta and stable, the same
-    version name), then keep the newest N per channel. Nightly builds of one day share a version
-    name, so they are told apart by build, like the nightly releases kept on GitHub."""
+    """Replace the same build or version in its channel, keeping the newest per active channel."""
     def same(item):
-        if item["channel"] != new_item["channel"]:
-            return False
-        return item["version"] == new_item["version"] or (new_item["channel"] != "nightly" and item["shortVersion"] == new_item["shortVersion"])
-    kept = [item for item in existing if not same(item)]
+        return item["channel"] == new_item["channel"] and (
+            item["version"] == new_item["version"] or item["shortVersion"] == new_item["shortVersion"]
+        )
+    kept = [item for item in existing if item["channel"] != "nightly" and not same(item)]
     kept.append(new_item)
     kept.sort(key=lambda item: int(item["version"]), reverse=True)
     counts: dict[str, int] = {}
@@ -385,7 +376,7 @@ def render_appcast(items: list[dict], title: str, feed_url: str) -> bytes:
     channel = ET.SubElement(rss, "channel")
     ET.SubElement(channel, "title").text = title
     ET.SubElement(channel, "link").text = feed_url
-    ET.SubElement(channel, "description").text = f"{title} updates. Beta and Nightly items carry sparkle:channel."
+    ET.SubElement(channel, "description").text = f"{title} updates. Beta items carry sparkle:channel."
     ET.SubElement(channel, "language").text = "en"
     for item in items:
         node = ET.SubElement(channel, "item")
@@ -431,7 +422,7 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
     build = int(args.build)
     tag = args.tag
     dist = Path(args.dist)
-    if not versions.CURRENT[channel].match(version):
+    if channel not in CHANNELS or not versions.CURRENT[channel].match(version):
         raise ReleaseError(f"{version!r} is not a valid {channel} version")
     mac_assets = {"macos": (args.dmg, args.zip), "macosIntel": (args.intel_dmg, args.intel_zip)}
     if not args.apk and not any(zip_path for _, zip_path in mac_assets.values()):
@@ -570,7 +561,7 @@ def assemble(args: argparse.Namespace, props: dict[str, str]) -> Path:
     (channels_dir / f"{channel}.json").write_text(json.dumps(feed, indent=2) + "\n", encoding="utf-8")
 
     for name, previous_appcast in previous_appcasts.items():
-        items = parse_appcast(previous_appcast)
+        items = [item for item in parse_appcast(previous_appcast) if item["channel"] != "nightly"]
         if name in new_items:
             items = merge_appcast_items(items, new_items[name])
         if items or previous_appcast is not None:
@@ -642,9 +633,9 @@ def verify(dist: Path, props: dict[str, str], public_key: str) -> list[str]:
     asset_prefix = props["UPDATE_ASSET_URL_PREFIX"]
     report = []
     found = False
-    # This release's update archives, by full URL (the tag is part of it). Nightly file names repeat within a
-    # day, so the merged appcast can hold an earlier nightly's item with the same file name: only items whose
-    # URL is this release's are checked against the local files.
+    # Check appcast signatures only for this release's update archives, identified by full URL.
+    if (channels_dir / "nightly.json").exists():
+        raise ReleaseError("The Nightly update channel is retired")
     release_urls: set[str] = set()
     for channel in CHANNELS:
         path = channels_dir / f"{channel}.json"
@@ -729,6 +720,8 @@ def rebase(dist: Path, previous_dir: Path, props: dict[str, str]) -> list[str]:
     item added to the fresh items. Refuses (Superseded) when the channel already has a newer build."""
     env = dict(line.split("=", 1) for line in (dist / "release.env").read_text(encoding="utf-8").splitlines() if "=" in line)
     channel, build, tag = env["CHANNEL"], int(env["BUILD_NUMBER"]), env["TAG"]
+    if channel not in CHANNELS:
+        raise ReleaseError(f"Unknown channel {channel!r}")
     channels_dir, release_dir = dist / "channels", dist / "release"
     feed_path = channels_dir / f"{channel}.json"
     feed = json.loads(feed_path.read_text(encoding="utf-8"))
@@ -761,10 +754,16 @@ def rebase(dist: Path, previous_dir: Path, props: dict[str, str]) -> list[str]:
             items = merge_appcast_items(parse_appcast(fresh_appcast), ours[0])
             appcast.write_bytes(render_appcast(items, props["EDITION_DISPLAY_NAME"], props["UPDATE_FEED_BASE_URL"].rstrip("/") + "/" + name))
             report.append(f"{name}: {len(items)} item(s) after adding build {build}")
-        elif appcast.is_file():
-            # Nothing to add: leave the published appcast alone.
-            appcast.unlink()
-            report.append(f"{name} unchanged (no {platform} build in this release)")
+        else:
+            # Even releases without this platform retire Nightly entries from the live appcast.
+            items = parse_appcast(fresh_appcast)
+            active = [item for item in items if item["channel"] != "nightly"]
+            if len(active) != len(items):
+                appcast.write_bytes(render_appcast(active, props["EDITION_DISPLAY_NAME"], props["UPDATE_FEED_BASE_URL"].rstrip("/") + "/" + name))
+                report.append(f"{name}: retired Nightly entries removed")
+            elif appcast.is_file():
+                appcast.unlink()
+                report.append(f"{name} unchanged (no {platform} build in this release)")
     return report
 
 

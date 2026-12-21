@@ -143,6 +143,30 @@ class DisplayViewerHubTest {
         assertTrue(sent.isEmpty())
     }
 
+    @Test fun usbHandoffKeepsViewerAndRejectsResumeAfterItCloses() {
+        streaming()
+        hub.routeChanging(mac)
+        now += 7_000
+        hub.tick()
+        assertTrue(hub.state.value.streaming)
+        assertFalse(hub.state.value.controlAllowed)
+        val newId = UUID.randomUUID().toString()
+        val resumed = JSONObject(String(start(id = newId))).put("resumeFrom", streamId).toString().toByteArray()
+        hub.onStart(mac, resumed, link)
+        assertTrue(hub.state.value.streaming)
+        assertEquals(newId, sent.last { it.first == DisplayKinds.STARTED }.second.getString("streamId"))
+        hub.routeChanging(mac)
+        val finalId = UUID.randomUUID().toString()
+        hub.onStart(mac, JSONObject(String(start(id = finalId))).put("resumeFrom", streamId).toString().toByteArray(), link)
+        assertEquals(finalId, sent.last { it.first == DisplayKinds.STARTED }.second.getString("streamId"))
+        hub.routeChanging(mac)
+        hub.close(DisplayStopReason.LEFT_SCREEN)
+        val late = JSONObject(String(start(id = UUID.randomUUID().toString()))).put("resumeFrom", streamId).toString().toByteArray()
+        hub.onStart(mac, late, link)
+        assertFalse(hub.state.value.streaming)
+        assertEquals("left_screen", sent.last().second.getString("reason"))
+    }
+
     @Test fun aValidStartStreamsAndIsAnsweredOnce() {
         streaming()
         val view = hub.state.value

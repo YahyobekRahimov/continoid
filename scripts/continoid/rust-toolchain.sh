@@ -3,7 +3,7 @@
 # missing into ~/.cargo with rustup. Every Android and Mac build needs it: without it the apps would
 # ship with "Connect away from home: not available".
 # Usage: scripts/continoid/rust-toolchain.sh android|mac
-#   android: stable Rust, targets aarch64-linux-android and x86_64-linux-android, cargo-ndk, and the
+#   android: stable Rust, targets aarch64-linux-android, armv7-linux-androideabi and x86_64-linux-android, cargo-ndk, and the
 #            NDK version the app pins (android/app/build.gradle.kts) when sdkmanager is there.
 #   mac:     stable Rust for this Mac.
 set -eu
@@ -20,7 +20,7 @@ fi
 rustup toolchain list | grep -q '^stable' || rustup toolchain install stable --profile minimal
 case "$MODE" in
   android)
-    rustup target add aarch64-linux-android x86_64-linux-android
+    rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
     command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --locked
     NDK_VERSION=$(sed -n 's/^ *ndkVersion = "\(.*\)"/\1/p' "$ROOT/android/app/build.gradle.kts" | head -n 1)
     SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}

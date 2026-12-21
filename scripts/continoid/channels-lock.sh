@@ -1,5 +1,5 @@
 # The channels lock, sourced by publish.sh (needs REPO, TARGET, HOLDER and gh auth).
-# The feeds hold every channel (the appcast has stable, beta and nightly items), so every publish runs under this
+# The feeds hold every channel (the appcast has stable and beta items), so every publish runs under this
 # lock: the git ref refs/continoid-ci/channels-lock, which GitHub creates atomically. It points at a tag
 # object made for each attempt, whose tagger date gives its age; a lock older than
 # CONTINOID_LOCK_STALE_SECONDS (default 1800) is taken over.

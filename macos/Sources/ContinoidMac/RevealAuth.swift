@@ -64,7 +64,7 @@ func revealAuthRequired(_ policy: RevealAuthPolicy, needsAuth: Bool, lastSuccess
 
 /// The row's own title, which the search registry finds it by.
 enum RevealAuthText {
-    static var row: String { L10n.text("revealAuth.ask", fallback: "Ask before showing phone content") }
+    static var row: String { L10n.text("revealAuth.ask", fallback: "Ask before showing device content") }
     static var title: String { L10n.text("revealAuth.title", fallback: "Unlock to reveal") }
 }
 
@@ -77,7 +77,7 @@ struct RevealAuthCard: View {
         FeatureCard(card: .revealAuth, info: L10n.text("revealAuth.note",
             fallback: "Continoid asks macOS for Touch ID, Apple Watch or your Mac password. This Mac keeps the choice; other Macs are not changed. A Mac without a password or Touch ID opens without asking.")) {
             SettingsRow(title: RevealAuthText.row, info: L10n.text("revealAuth.detail",
-                fallback: "Texts, calls, photos, files and phone screens, which keep working while the phone is locked.")) {
+                fallback: "Texts, calls, photos, files and device screens, which keep working while the device is locked.")) {
                 Picker("", selection: Binding(get: { model.revealAuth }, set: actions.setRevealAuth)) {
                     ForEach(RevealAuthPolicy.allCases) { Text($0.title).tag($0) }
                 }

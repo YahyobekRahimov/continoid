@@ -157,7 +157,7 @@ final class AutoUpdateCoordinator: ObservableObject {
 
     // MARK: The setting
 
-    /// On by default for Beta and Nightly, off for Stable; the person's choice wins. It needs Sparkle's
+    /// On by default for Beta, off for Stable; the person's choice wins. It needs Sparkle's
     /// automatic checks and an updater that can run.
     var enabled: Bool {
         guard let updater, updater.isAvailable, updater.automaticallyChecks else { return false }

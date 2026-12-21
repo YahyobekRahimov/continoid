@@ -18,7 +18,7 @@ struct ResetPane: View {
 
     private var card: some View {
         FeatureCard(card: .reset, headerAnchor: SettingsCardID.reset.title,
-                    info: L10n.setup("reset.note", fallback: "Only this Mac changes. Your phones keep their own data. Each choice asks before it deletes anything.")) {
+                    info: L10n.setup("reset.note", fallback: "Only this Mac changes. Your devices keep their own data. Each choice asks before it deletes anything.")) {
             if let message = model.setup.resetMessage {
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.circle.fill")

@@ -28,9 +28,13 @@ struct TailnetPairTarget: Equatable, Sendable {
 }
 
 enum TailnetPairing {
-    /// A chosen address never waits for discovery of unrelated devices. Names need only status,
-    /// not a TCP scan of the entire tailnet. Literal addresses outside the tailnet remain refused.
-    static func resolve(_ text: String, peers: @Sendable () async -> [TailnetPeerInfo]) async -> TailnetPairTarget? {
+    /// A chosen address bypasses discovery. If the local Tailscale CLI cannot list a name, use
+    /// the system resolver (including MagicDNS), accepting only addresses in Tailscale's ranges.
+    static func resolve(_ text: String,
+                        dns: @Sendable (String) async -> [String] = { name in
+                            await Task.detached(priority: .userInitiated) { Host(name: name).addresses }.value
+                        },
+                        peers: @Sendable () async -> [TailnetPeerInfo]) async -> TailnetPairTarget? {
         let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return nil }
         var host = typed
@@ -51,9 +55,20 @@ enum TailnetPairing {
         guard (1...65_535).contains(port), !host.isEmpty else { return nil }
         if TailnetStatus.isTailnet(host) { return TailnetPairTarget(host: host, port: port, name: typed) }
         guard IPv4Address(host) == nil, IPv6Address(host) == nil,
-              !host.contains(":"), !host.contains("["), !host.contains("]"),
-              let peer = TailnetStatus.find(await peers(), name: host), let address = peer.address else { return nil }
-        return TailnetPairTarget(host: address, port: port, name: peer.name)
+              !host.contains(":"), !host.contains("["), !host.contains("]") else { return nil }
+        let matches = TailnetStatus.matching(await peers(), name: host)
+        if matches.count > 1 { return nil }
+        if let peer = matches.first, let address = peer.address {
+            return TailnetPairTarget(host: address, port: port, name: peer.name)
+        }
+        // Only valid DNS names reach the resolver. Host names with spaces can still match CLI status above.
+        guard host.utf8.count <= 254, host.utf8.allSatisfy({
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 46
+        }), !Task.isCancelled else { return nil }
+        let addresses = await dns(host)
+        let tailnet = addresses.filter(TailnetStatus.isTailnet)
+        guard let address = tailnet.first(where: { !$0.contains(":") }) ?? tailnet.first else { return nil }
+        return TailnetPairTarget(host: address, port: port, name: host)
     }
 }
 
@@ -91,11 +106,15 @@ enum TailnetStatus {
     /// The peer a typed name means: its host name, MagicDNS name, or that name's first label.
     /// A name more than one peer answers to means none, so a node that took another's name is not dialled by mistake.
     static func find(_ peers: [TailnetPeerInfo], name: String) -> TailnetPeerInfo? {
+        let matches = matching(peers, name: name)
+        return matches.count == 1 ? matches.first : nil
+    }
+
+    static func matching(_ peers: [TailnetPeerInfo], name: String) -> [TailnetPeerInfo] {
         let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
-        let matches = peers.filter { peer in
+        return peers.filter { peer in
             peer.name.lowercased() == wanted || peer.dns.lowercased() == wanted || peer.dns.split(separator: ".").first.map { $0.lowercased() == wanted } == true
         }
-        return matches.count == 1 ? matches.first : nil
     }
 
     /// Tailnet peers that answered on Continoid's port, as entries for the nearby list. Addresses already known for a

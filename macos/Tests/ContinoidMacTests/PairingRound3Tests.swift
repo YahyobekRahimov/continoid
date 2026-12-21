@@ -115,8 +115,8 @@ final class PairingRound3Tests: XCTestCase {
     }
 
     /// Security review: a spoofed-ID offer arrives while the user's own pairing waits for Allow pairing on the tapped
-    /// device, with Allow pairing on here too (setup's pair step holds it). It is answered like any armed offer, but it
-    /// does not set the user's pairing aside (so the code step refuses it as busy and the own pairing goes on); only
+    /// device, with Allow pairing on here too (setup's pair step holds it). It passes the arming check but cannot
+    /// reserve the prompt, so it is refused as busy before the answer and the own pairing goes on; only
     /// the tapped device at one of its addresses does. The spoofed one leaves an `unverified_source` diagnostic.
     func testASpoofedOfferDuringTheAllowWaitLeavesTheUsersPairingInPlace() {
         let work = "09cdc5a3-0000-4000-8000-000000000000"
@@ -126,7 +126,7 @@ final class PairingRound3Tests: XCTestCase {
             PairingRules.yieldsOwnPairing(ownPending: pending, committedOffer: committed, target: target,
                                           remoteDeviceID: remote, sourceAddress: source)
         }
-        // Armed here, so the offer itself is answered...
+        // Armed here, so the arming check allows the offer...
         XCTAssertEqual(PairingRules.inboundOffer(trusted: false, committed: true, remoteProtocol: 2, armed: true), .answer(chargesLimiter: true))
         // ...but the tapped ID from another address does not park the user's pairing.
         XCTAssertFalse(yields(work, from: "192.168.29.50"))
@@ -303,6 +303,7 @@ final class PairingRound3Tests: XCTestCase {
         XCTAssertEqual(received(.cancelled), .cancelledRemote)
         XCTAssertEqual(received(.busy), .busy)
         XCTAssertEqual(received(.rateLimited), .rateLimited)
+        XCTAssertEqual(received(.needsProtocol2), .oldVersion)
         XCTAssertNil(received(.notArmed))
         XCTAssertEqual(received(.timeout, local: true), .timeoutRemote)
         XCTAssertEqual(received(.timeout, remote: true), .timeoutLocal)

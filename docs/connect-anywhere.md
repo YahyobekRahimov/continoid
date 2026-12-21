@@ -1363,7 +1363,7 @@ service mandatory", "End-to-end encrypted off-LAN relay with direct connections 
 "Resume verified transfers after network interruption or application restart", "Resumable
 content-addressed transfers with end-to-end integrity verification", "QR-assisted pairing", "One-time
 remote permissions, including grants limited to a single session or time window" and "A private
-per-device audit log" ([README](../README.md#roadmap)). The architecture document already says
+per-device audit log" ([README](../README.md#what-it-does)). The architecture document already says
 "QUIC can be introduced later without changing plugin message contracts". This design keeps to that.
 
 How it stays upstream-friendly:

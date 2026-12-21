@@ -28,8 +28,7 @@ object SetupTyped {
         Rule("links", Answers.PICK, listOf("link", "url", "browser", "ссылк", "браузер")),
         Rule("find", Answers.PICK, listOf("find my", "lost", "ring", "найти", "потерял")),
         Rule("battery", Answers.PICK, listOf("battery", "батаре", "заряд")),
-        Rule("updates", Answers.NEWEST, listOf("nightly", "newest", "every day", "ночн", "каждый день"), negatable = false),
-        Rule("updates", Answers.EARLY, listOf("beta", "early", "бета", "раньше"), negatable = false),
+        Rule("updates", Answers.EARLY, listOf("beta", "early", "бета", "раньше", "nightly", "newest", "every day", "ночн", "каждый день"), negatable = false),
         Rule("updates", Answers.STEADY, listOf("stable", "steady", "стабил"), negatable = false),
         // Update all devices automatically: "no automatic updates" and "без автообновлений" are a No.
         Rule("updates_auto", Answers.YES, listOf(

@@ -241,8 +241,7 @@ def cut(args: argparse.Namespace, root: Path = REPO_ROOT, published=published_re
     if tag in tags:
         raise CutError(f"{tag} already exists")
     entry = changelog_entry(version, body, today)
-    # A beta of the head of main tags its own changelog commit: Continoid CI verifies that commit once and,
-    # because it is tagged, builds no nightly for it. A promotion (or a beta of an older commit) tags that
+    # A beta of the head of main tags its own changelog commit. A promotion (or a beta of an older commit) tags that
     # commit as it is and adds the changelog commit on top afterwards.
     tags_changelog_commit = args.command == "beta" and commit == head
     plan = {"tag": tag, "commit": commit, "version": version, "message": message, "changelog": entry, "next": next_after,

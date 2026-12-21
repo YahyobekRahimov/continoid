@@ -4,7 +4,7 @@ import dev.continoid.android.screen.ScreenFrameHeader
 import java.io.ByteArrayOutputStream
 
 /** One whole access unit, ready to decode. */
-class AssembledFrame(val frame: Long, val key: Boolean, val parameterSets: Boolean, val captureMicros: Long, val data: ByteArray)
+class AssembledFrame(val frame: Long, val key: Boolean, val parameterSets: Boolean, val captureMicros: Long, val data: ByteArray, val streamId: String? = null)
 
 /**
  * Puts the parts of each display.frame back together, as the Mac's ScreenFrameAssembler does for screen.frame. Keeps
@@ -54,7 +54,7 @@ class DisplayFrameAssembler {
             newestFrame = done.frame
             // A lost earlier frame still means the decoder needs a key frame, unless this one is one.
             if (lostOne && !done.key) return Event.Lost(done.frame)
-            return Event.Complete(AssembledFrame(done.frame, done.key, done.parameterSets, done.captureMicros, done.data.toByteArray()))
+            return Event.Complete(AssembledFrame(done.frame, done.key, done.parameterSets, done.captureMicros, done.data.toByteArray(), header.streamId))
         }
         return if (lostOne) Event.Lost(header.frame) else Event.Pending
     }

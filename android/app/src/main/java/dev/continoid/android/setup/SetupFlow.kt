@@ -433,7 +433,7 @@ object SetupSummary {
     private val typedOnlyLabels: Map<String, Pair<Int, Map<String, Int>>> = mapOf(
         "focus" to (R.string.setup_q_focus_summary to mapOf(Answers.BOTH to R.string.setup_a_focus_both, Answers.NO to R.string.setup_a_no)),
         "updates" to (R.string.setup_q_updates_summary to mapOf(
-            Answers.STEADY to R.string.setup_a_updates_steady, Answers.EARLY to R.string.setup_a_updates_early, Answers.NEWEST to R.string.setup_a_updates_newest,
+            Answers.STEADY to R.string.setup_a_updates_steady, Answers.EARLY to R.string.setup_a_updates_early, Answers.NEWEST to R.string.setup_a_updates_early,
         )),
         "updates_auto" to (R.string.setup_q_updates_auto_summary to mapOf(Answers.YES to R.string.setup_a_yes, Answers.NO to R.string.setup_a_no)),
     )

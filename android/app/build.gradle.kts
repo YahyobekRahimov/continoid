@@ -43,7 +43,8 @@ android {
         versionCode = editionVersionCode
         versionName = editionVersionName
         // Performance test: the official BLAKE3 C code through JNI (NEON on arm64).
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // Include armeabi-v7a for 32-bit userspace devices (including arm32_binder64 phones).
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         val updateFeed = editionValue("UPDATE_FEED_BASE_URL").takeIf { editionValue("APP_UPDATES_ENABLED") == "true" }.orEmpty()
         buildConfigField("String", "UPDATE_FEED_BASE_URL", "\"${updateFeed}\"")
         buildConfigField("String", "UPDATE_ASSET_URL_PREFIX", "\"${editionValue("UPDATE_ASSET_URL_PREFIX")}\"")
@@ -180,10 +181,11 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     }
 }
 
-// Connect anywhere: the Rust core (rust/core) as libcontinoid_connect.so for arm64-v8a and x86_64,
-// built with cargo-ndk (`cargo install cargo-ndk`; targets aarch64-linux-android and
-// x86_64-linux-android). Without it, pass -Pcontinoid.connectCore=skip: the app still builds and
-// Settings says Connect away from home is not available in this build.
+// Connect anywhere: the Rust core (rust/core) as libcontinoid_connect.so for arm64-v8a,
+// armeabi-v7a and x86_64, built with cargo-ndk (`cargo install cargo-ndk`; targets
+// aarch64-linux-android, armv7-linux-androideabi and x86_64-linux-android). Without it, pass
+// -Pcontinoid.connectCore=skip: the app still builds and Settings says Connect away from home is
+// not available in this build.
 val connectCoreSkip = (findProperty("continoid.connectCore") as String?) == "skip"
 val connectRustDir: File = rootProject.projectDir.parentFile.resolve("rust")
 val connectJniDir = layout.buildDirectory.dir("connectJniLibs")
@@ -217,7 +219,7 @@ val buildConnectCore by tasks.registering(Exec::class) {
             check(setup.start().waitFor() == 0) { "scripts/continoid/rust-toolchain.sh android failed" }
         }
     }
-    commandLine(cargo, "ndk", "-t", "arm64-v8a", "-t", "x86_64", "-o", connectJniDir.get().asFile.path, "build", "--release", "--locked", "-p", "continoid-connect", "--lib")
+    commandLine(cargo, "ndk", "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64", "-o", connectJniDir.get().asFile.path, "build", "--release", "--locked", "-p", "continoid-connect", "--lib")
     inputs.files(fileTree(connectRustDir) { include("Cargo.toml", "Cargo.lock", "core/**", "proto/**"); exclude("**/target/**") })
     outputs.dir(connectJniDir)
 }

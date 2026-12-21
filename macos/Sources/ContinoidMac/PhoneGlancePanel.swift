@@ -243,7 +243,7 @@ private struct PhoneGlanceContent: View {
             }
         case .waiting: ProgressView().controlSize(.small)
         case .timedOut, .unavailable:
-            Text(L10n.text("phoneNotifications.unavailable", fallback: "Connect the phone and allow notification access."))
+            Text(L10n.text("phoneNotifications.unavailable", fallback: "Connect the device and allow notification access."))
                 .foregroundStyle(c.on2)
         }
     }

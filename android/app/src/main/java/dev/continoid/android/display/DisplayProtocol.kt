@@ -190,6 +190,7 @@ data class DisplayStart(
     val control: Boolean,
     val displayName: String?,
     val extended: Boolean = false,
+    val resumeFrom: String? = null,
 )
 
 /** A display.start from the Mac; null when any field breaks the rules (the phone refuses it with `invalid`). */
@@ -211,7 +212,8 @@ fun decodeDisplayStart(plaintext: ByteArray): DisplayStart? {
         else -> return null
     }
     val extended = if (json.has("extended")) json.opt("extended") as? Boolean ?: return null else false
-    return DisplayStart(streamId, sequence, requestId, fps.toInt(), bitrate, stream, transport, geometry, capabilities, control, displayName, extended)
+    val resumeFrom = if (json.has("resumeFrom")) canonicalUuid(json.opt("resumeFrom")) ?: return null else null
+    return DisplayStart(streamId, sequence, requestId, fps.toInt(), bitrate, stream, transport, geometry, capabilities, control, displayName, extended, resumeFrom)
 }
 
 /** The stream a start that failed validation names, so the phone can answer `invalid`. */

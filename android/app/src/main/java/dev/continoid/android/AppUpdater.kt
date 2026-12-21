@@ -112,6 +112,9 @@ class AppUpdater(
     val installedVersionCode: Long = BuildConfig.VERSION_CODE.toLong()
 
     init {
+        if (preferences.getString(KEY_CHANNEL, null) == "nightly") {
+            preferences.edit().putString(KEY_CHANNEL, UpdateChannel.BETA.key).apply()
+        }
         // A version handed to the installer last time that is not what runs now did not apply.
         val pending = preferences.getLong(KEY_PENDING_BUILD, 0L).takeIf { it > 0 }?.let {
             dev.continoid.android.updates.PendingInstall(it, preferences.getString(KEY_PENDING_VERSION, null).orEmpty(), preferences.getLong(KEY_PENDING_AT, 0L))

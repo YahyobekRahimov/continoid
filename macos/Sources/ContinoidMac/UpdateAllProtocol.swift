@@ -134,7 +134,7 @@ struct PeerUpdateStatus: Codable, Equatable {
               let edition = boundedString(object["edition"], maxBytes: 32),
               let app = boundedString(object["app"], maxBytes: 64),
               let build = jsonInteger(object["build"]), (1...UpdateLimits.maximumInteger).contains(build),
-              let channel = (object["channel"] as? String).flatMap(UpdateChannel.init(rawValue:)),
+              let channel = (object["channel"] as? String).flatMap(UpdateChannel.fromKey),
               let state = (object["state"] as? String).flatMap(PeerUpdateState.init(rawValue:)),
               let remoteStart = jsonBool(object["remoteStart"]),
               let checkedAt = jsonInteger(object["checkedAt"]), (0...UpdateLimits.maximumInteger).contains(checkedAt) else { return nil }
@@ -340,4 +340,13 @@ struct UpdateAttemptStore {
     }
 }
 
-extension UpdateChannel: Codable {}
+extension UpdateChannel: Codable {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let key = try container.decode(String.self)
+        guard let channel = Self.fromKey(key) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown update channel")
+        }
+        self = channel
+    }
+}

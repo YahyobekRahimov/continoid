@@ -42,7 +42,7 @@ final class AutoUpdateTests: XCTestCase {
     func testDefaultFollowsTheChannelUntilThePersonChooses() {
         XCTAssertFalse(AutoUpdateRules.enabled(stored: nil, channel: .stable))
         XCTAssertTrue(AutoUpdateRules.enabled(stored: nil, channel: .beta))
-        XCTAssertTrue(AutoUpdateRules.enabled(stored: nil, channel: .nightly))
+        XCTAssertTrue(AutoUpdateRules.enabled(stored: nil, channel: UpdateChannel.fromKey("nightly")!))
         XCTAssertFalse(AutoUpdateRules.enabled(stored: false, channel: .beta), "an explicit Off survives a Beta channel")
         XCTAssertTrue(AutoUpdateRules.enabled(stored: true, channel: .stable), "an explicit On survives a Stable channel")
     }
@@ -286,7 +286,7 @@ final class AutoUpdateTests: XCTestCase {
         XCTAssertFalse(AutoStartRule.refusesBusy(UpdateStartRequest(requestID: "x"), localBusy: .transfer))
     }
 
-    func testStatusCarriesTheSettingAndBusy() {
+    func testStatusCarriesTheSettingAndBusy() throws {
         var inputs = LocalUpdateInputs(available: true, app: "0.10.0-rev.1-beta.10", build: 263_011_402, channel: .beta, flow: .idle,
                                        deferral: nil, offeredBuild: nil, failureReason: nil, lastCheck: t0, remoteStartAllowed: true,
                                        notApplied: nil, auto: true, busy: .call)
@@ -294,6 +294,10 @@ final class AutoUpdateTests: XCTestCase {
         XCTAssertEqual(inputs.status.busy, .call)
         XCTAssertEqual(inputs.status.payload["auto"] as? Bool, true)
         XCTAssertEqual(inputs.status.payload["busy"] as? String, "call")
+        var retiredChannel = inputs.status.payload
+        retiredChannel["channel"] = "nightly"
+        let legacyStatus = try JSONSerialization.data(withJSONObject: retiredChannel)
+        XCTAssertEqual(PeerUpdateStatus.decode(legacyStatus)?.channel, .beta)
         inputs.available = false
         XCTAssertFalse(inputs.status.auto, "a build that cannot update itself never says it updates automatically")
         inputs.auto = false
@@ -515,7 +519,7 @@ final class AutoUpdateTests: XCTestCase {
         XCTAssertEqual(match("Auto-update everything"), ["updates_auto=yes"])
         XCTAssertEqual(match("beta, but no automatic updates"), ["updates=early", "updates_auto=no"])
         XCTAssertEqual(match("don't update automatically"), ["updates_auto=no"])
-        XCTAssertEqual(match("nightly builds that install automatically"), ["updates=newest", "updates_auto=yes"])
+        XCTAssertEqual(match("nightly builds that install automatically"), ["updates=early", "updates_auto=yes"])
         XCTAssertEqual(match("Хочу автообновление"), ["updates_auto=yes"])
         XCTAssertEqual(match("без автообновлений"), ["updates_auto=no"])
         XCTAssertEqual(match("стабильные, обновлять автоматически"), ["updates=steady", "updates_auto=yes"])

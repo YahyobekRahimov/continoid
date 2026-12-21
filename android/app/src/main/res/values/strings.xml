@@ -63,7 +63,7 @@
     <string name="stream_clipboard_auto">Automatic</string>
     <string name="stream_clipboard_received_auto">Automatic, ready to paste</string>
     <string name="stream_clipboard_failed_title">Clipboard not saved</string>
-    <string name="stream_clipboard_failed_detail">Could not write it on this phone</string>
+    <string name="stream_clipboard_failed_detail">Could not write it on this device</string>
     <string name="stream_file_unnamed">File</string>
     <string name="stream_file_sent_detail">Sent to %1$s</string>
     <string name="stream_file_received_detail">From %1$s, in Download/Continoid</string>
@@ -98,18 +98,18 @@
     <string name="settings_show_previews_detail">Clipboard text, app names and callers. Off keeps only what happened.</string>
     <string name="stream_shown_on">Shown on %1$s</string>
     <string name="stream_call_started_title">Call started from %1$s</string>
-    <string name="stream_call_started_detail">Placed on this phone</string>
+    <string name="stream_call_started_detail">Placed on this device</string>
     <string name="stream_ping_sent_title">Pinged %1$s</string>
     <string name="stream_ping_received_title">Ping from %1$s</string>
     <string name="stream_ping_detail">Ping</string>
     <string name="stream_find_mac_title">Rang %1$s</string>
-    <string name="stream_find_phone_title">%1$s rang this phone</string>
+    <string name="stream_find_phone_title">%1$s rang this device</string>
     <string name="stream_find_detail">Find device</string>
     <string name="stream_paired_title">Paired with %1$s</string>
     <string name="stream_paired_detail">Trusted device</string>
 
     <string name="live_link_title">Link from %1$s</string>
-    <string name="live_ringing_title">%1$s is ringing this phone</string>
+    <string name="live_ringing_title">%1$s is ringing this device</string>
     <string name="live_ringing_detail">Find device</string>
 
     <string name="media_title">%1$s on the other device</string>
@@ -141,13 +141,13 @@
     <string name="ring_disconnected_by_you">Disconnected</string>
     <string name="device_tab_activity">Activity</string>
     <string name="device_tab_permissions">Permissions</string>
-    <string name="device_permissions_intro">What this phone shares with %1$s.</string>
+    <string name="device_permissions_intro">What this device shares with %1$s.</string>
     <string name="device_battery">Battery %1$d%%</string>
     <string name="device_battery_charging">Battery %1$d%%, charging</string>
     <string name="device_activity_empty_title">Nothing with this device yet</string>
-    <string name="device_activity_empty_body">What moves between this phone and %1$s shows here for 7 days.</string>
+    <string name="device_activity_empty_body">What moves between this device and %1$s shows here for 7 days.</string>
     <string name="forget_title">Forget %1$s?</string>
-    <string name="forget_body">This phone stops trusting it. To use it again, pair and compare the code once more.</string>
+    <string name="forget_body">This device stops trusting it. To use it again, pair and compare the code once more.</string>
 
     <string name="feature_clipboard">Clipboard</string>
     <string name="feature_clipboard_detail">Copy here, paste there</string>
@@ -164,13 +164,13 @@
     <string name="feature_media">Media controls</string>
     <string name="feature_media_detail">Control music on %1$s from here</string>
     <string name="feature_find_ping">Find and Ping</string>
-    <string name="feature_find_ping_detail">Ring this phone from %1$s, and back</string>
+    <string name="feature_find_ping_detail">Ring this device from %1$s, and back</string>
     <string name="feature_find">Find device</string>
     <string name="feature_ping">Ping</string>
     <string name="feature_links">Links</string>
     <string name="feature_links_detail">Open links in either direction</string>
     <string name="feature_battery">Battery</string>
-    <string name="feature_battery_detail">Show this phone\'s battery on %1$s</string>
+    <string name="feature_battery_detail">Show this device\'s battery on %1$s</string>
     <string name="permission_off_everywhere">Off for every device, in Settings</string>
     <string name="permission_off_remote">Turned off on %1$s</string>
     <string name="permission_needs_notification_access">Needs notification access, tap to allow</string>
@@ -186,13 +186,13 @@
     <string name="settings_status_connecting">Connecting to %1$s</string>
     <string name="settings_status_not_connected">Not connected</string>
     <string name="settings_forwarding_title">Notification forwarding</string>
-    <string name="settings_notifications_detail">Show this phone\'s notifications on your other devices</string>
+    <string name="settings_notifications_detail">Show this device\'s notifications on your other devices</string>
     <string name="settings_calls_detail">Let a paired device start, answer and end calls</string>
     <string name="settings_media_detail">Control music on your other devices from here</string>
-    <string name="settings_find_detail">Ring this phone from another device</string>
+    <string name="settings_find_detail">Ring this device from another device</string>
     <string name="settings_ping_detail">Ring another device to check the link</string>
-    <string name="settings_battery_detail">Show this phone\'s battery on your other devices</string>
-    <string name="settings_turn_off_detail">Stop sharing and close Continoid on this phone</string>
+    <string name="settings_battery_detail">Show this device\'s battery on your other devices</string>
+    <string name="settings_turn_off_detail">Stop sharing and close Continoid on this device</string>
     <string name="settings_connection_notification">Connection notification</string>
     <string name="settings_connection_notification_detail">Hide the connection card in Android notification settings</string>
     <string name="settings_version">Version</string>
@@ -223,13 +223,13 @@
     <string name="settings_app_notifications_off">Recommended for controls in the background</string>
     <string name="auto_clipboard_title">Automatic clipboard</string>
     <string name="auto_clipboard_detail">Copy on one device, paste on the other.</string>
-    <string name="auto_clipboard_explain">From other devices: always. From this phone: when Continoid is open. Use the optional notification controls or Quick Settings tile to send from the background.</string>
+    <string name="auto_clipboard_explain">From other devices: always. From this device: when Continoid is open. Use the optional notification controls or Quick Settings tile to send from the background.</string>
     <string name="clipboard_notification_title">Send copied item notification</string>
     <string name="clipboard_notification_detail">Show clipboard controls in the connection notification while connected</string>
     <string name="bg_clipboard_title">Background clipboard (advanced)</string>
-    <string name="bg_clipboard_detail">Send what you copy on this phone even when Continoid is closed. Needs a one-time setup from a computer.</string>
-    <string name="bg_clipboard_step1">On OnePlus, Oppo, Realme and Xiaomi phones: Developer options, turn on Disable permission monitoring, then restart the phone.</string>
-    <string name="bg_clipboard_step2">Turn on USB debugging and connect this phone to a computer.</string>
+    <string name="bg_clipboard_detail">Send what you copy on this device even when Continoid is closed. Needs a one-time setup from a computer.</string>
+    <string name="bg_clipboard_step1">On OnePlus, Oppo, Realme and Xiaomi devices: Developer options, turn on Disable permission monitoring, then restart the device.</string>
+    <string name="bg_clipboard_step2">Turn on USB debugging and connect this device to a computer.</string>
     <string name="bg_clipboard_step3">Run this command:</string>
     <string name="bg_clipboard_step4">Open Continoid again and allow log access when Android asks.</string>
     <string name="bg_clipboard_status_ready">Ready</string>
@@ -245,12 +245,12 @@
     <string name="settings_tile_add">Add</string>
     <string name="settings_reduce_motion">Reduce motion</string>
     <string name="settings_reduce_motion_detail">Fade between screens; nothing moves or bounces</string>
-    <string name="settings_this_phone">This phone</string>
+    <string name="settings_this_phone">This device</string>
     <string name="settings_device_name">Device name</string>
     <string name="rename_body">Your other devices show this name.</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_activity">Activity</string>
-    <string name="settings_activity_detail">Kept only on this phone, for 7 days. Never in diagnostics.</string>
+    <string name="settings_activity_detail">Kept only on this device, for 7 days. Never in diagnostics.</string>
     <string name="logging_note">Logs stay on this device; you choose what goes into exported diagnostics. Names and text only reach the local log.</string>
     <string name="logging_connection">Connection events</string>
     <string name="logging_connection_detail">Discovery, pairing, connects and reconnects</string>
@@ -271,24 +271,23 @@
     <string name="logging_remote">Remote control sessions</string>
     <string name="logging_remote_detail">When a session starts and ends, never what you typed</string>
     <string name="logging_clear">Clear logs</string>
-    <string name="logging_clear_detail">Deletes the diagnostics log on this phone</string>
+    <string name="logging_clear_detail">Deletes the diagnostics log on this device</string>
     <string name="logging_clear_title">Clear logs?</string>
-    <string name="logging_clear_body">This deletes the diagnostics log on this phone. Your other devices keep their own.</string>
+    <string name="logging_clear_body">This deletes the diagnostics log on this device. Your other devices keep their own.</string>
     <string name="settings_diagnostics">Diagnostics</string>
     <string name="settings_diagnostics_detail">Share a log without clipboard text, notification content, file names or addresses</string>
     <string name="settings_turn_off">Turn off Continoid</string>
     <string name="clear_activity_title">Clear activity?</string>
-    <string name="clear_activity_body">This removes the stream from this phone. Your other devices keep their own history.</string>
+    <string name="clear_activity_body">This removes the stream from this device. Your other devices keep their own history.</string>
 
     <string name="updates_not_checked">Not checked yet</string>
     <string name="updates_checking">Checking for updates…</string>
     <string name="updates_channel">Release channel</string>
     <string name="channel_stable">Stable</string>
     <string name="channel_beta">Beta</string>
-    <string name="channel_nightly">Nightly</string>
+    <string name="version_nightly">Nightly</string>
     <string name="channel_stable_detail">Tested releases. Best for most people.</string>
     <string name="channel_beta_detail">New features before they reach Stable.</string>
-    <string name="channel_nightly_detail">Built from every change. Expect rough edges.</string>
     <string name="updates_channel_note">Switching to a steadier channel waits for its next release; nothing is downgraded.</string>
     <string name="updates_auto_title">Checks every day</string>
     <string name="updates_auto_detail">Installs when you tap Install or Update all</string>
@@ -328,7 +327,7 @@
     <string name="notification_apps_empty">No apps available.</string>
 
     <string name="pair_title">Pair a device</string>
-    <string name="pair_body">Open Continoid on your other device, on the same Wi-Fi as this phone. Choose it below, then check that both screens show the same code.</string>
+    <string name="pair_body">Open Continoid on your other device. Use the same Wi-Fi network or connect a Mac by USB. Choose it below, then check that both screens show the same code.</string>
     <string name="pair_searching">Looking for devices on this Wi-Fi…</string>
     <string name="pair_paired_suffix">Paired, tap to reconnect</string>
     <string name="pair_new_suffix">New device, tap to pair</string>
@@ -405,8 +404,8 @@
     <string name="perf_channel">Performance test</string>
     <string name="perf_notification_text">Measuring the cost of file checks</string>
     <string name="perf_intro">Writes a test file in 1 MiB blocks under five checking modes and measures the time, processor use and battery each one costs. The file lives in the app\'s private cache and is deleted afterwards.</string>
-    <string name="perf_unplug_hint">Unplug the phone before you start. Battery numbers mean nothing while it charges.</string>
-    <string name="perf_plugged_warning">The phone is plugged in. Unplug it first, or the battery numbers will be wrong.</string>
+    <string name="perf_unplug_hint">Unplug the device before you start. Battery numbers mean nothing while it charges.</string>
+    <string name="perf_plugged_warning">The device is plugged in. Unplug it first, or the battery numbers will be wrong.</string>
     <string name="perf_run_quick">Run quick (256 MB)</string>
     <string name="perf_run_full">Run full (1 GB)</string>
     <string name="perf_cancel">Stop</string>
@@ -445,7 +444,7 @@
     <string name="action_allow_named">Allow %1$s</string>
     <string name="action_not_now">Not now</string>
     <string name="look_again">Look for devices again</string>
-    <string name="look_again_detail">Announces this phone again and retries every paired device now</string>
+    <string name="look_again_detail">Announces this device again and retries every paired device now</string>
     <string name="rediscover_looking">Looking for devices…</string>
     <string name="rediscover_found">Found %1$s</string>
     <string name="rediscover_missing">Still can’t reach %1$s</string>
@@ -455,15 +454,15 @@
         <item quantity="one">%1$d device</item>
         <item quantity="other">%1$d devices</item>
     </plurals>
-    <string name="settings_background_title">Stay connected while the phone sleeps</string>
+    <string name="settings_background_title">Stay connected while the device sleeps</string>
     <string name="settings_background_on">Allowed: Continoid can keep your devices connected overnight</string>
-    <string name="settings_background_off">Battery optimisation can pause Continoid while the phone is idle</string>
+    <string name="settings_background_off">Battery optimisation can pause Continoid while the device is idle</string>
     <string name="settings_background_open">Open battery settings</string>
-    <string name="settings_background_note">Some phones add their own limits. On OnePlus, also open App info, then Battery usage, and allow background activity.</string>
+    <string name="settings_background_note">Some devices add their own limits. On OnePlus, also open App info, then Battery usage, and allow background activity.</string>
     <string name="settings_wifi_awake_title">Keep Wi-Fi awake</string>
     <string name="settings_wifi_awake_detail">Fewer drops while connected, at some battery cost. Android 13 and older.</string>
-    <string name="battery_prompt_title">Stay connected while the phone sleeps?</string>
-    <string name="battery_prompt_body">When the phone is idle, Android can pause Continoid, and your other devices lose the connection overnight. Let Continoid run in the background to keep it. It stays quiet while nothing is happening.</string>
+    <string name="battery_prompt_title">Stay connected while the device sleeps?</string>
+    <string name="battery_prompt_body">When the device is idle, Android can pause Continoid, and your other devices lose the connection overnight. Let Continoid run in the background to keep it. It stays quiet while nothing is happening.</string>
 
     <!-- Remote control (draft remote_input_draft1): touchpad, keyboard and slides. -->
     <string name="settings_remote_control">Remote control</string>
@@ -496,8 +495,8 @@
     <string name="settings_summary_general_reduced">Runs in the background, reduce motion on</string>
     <string name="settings_summary_general_battery">Battery optimisation can pause Continoid</string>
     <string name="settings_summary_version">Version %1$s</string>
-    <string name="settings_remote_detail">Use this phone as a touchpad, keyboard and presentation remote for a Mac that allows it</string>
-    <string name="remote_settings_note">The Mac must allow this phone in Continoid Settings › Control › Remote control. While you are in control the Mac shows it, and can stop you at any time.</string>
+    <string name="settings_remote_detail">Use this device as a touchpad, keyboard and presentation remote for a Mac that allows it</string>
+    <string name="remote_settings_note">The Mac must allow this device in Continoid Settings › Control › Remote control. While you are in control the Mac shows it, and can stop you at any time.</string>
     <string name="remote_speed_title">Pointer speed</string>
     <string name="remote_speed_1">Slow</string>
     <string name="remote_speed_2">Relaxed</string>
@@ -507,7 +506,7 @@
     <string name="remote_volume_keys_title">Volume keys change slides</string>
     <string name="remote_volume_keys_detail">In the slides remote, volume down goes to the next slide and volume up to the previous one</string>
     <string name="feature_remote_input">Remote control</string>
-    <string name="feature_remote_input_detail">Use this phone as a touchpad and slides remote for %1$s</string>
+    <string name="feature_remote_input_detail">Use this device as a touchpad and slides remote for %1$s</string>
     <string name="remote_entry_title">Remote control</string>
     <string name="remote_entry_detail">Touchpad, keyboard and slides</string>
     <string name="remote_default_name">Mac</string>
@@ -553,9 +552,9 @@
     <string name="remote_start">Start</string>
     <string name="remote_start_again">Start again</string>
     <string name="remote_overlay_ready">Control %1$s</string>
-    <string name="remote_overlay_ready_detail">%1$s shows that this phone is in control, and can stop it at any time.</string>
+    <string name="remote_overlay_ready_detail">%1$s shows that this device is in control, and can stop it at any time.</string>
     <string name="remote_overlay_connecting">Connecting to %1$s…</string>
-    <string name="remote_overlay_connecting_detail">%1$s will show that this phone is in control.</string>
+    <string name="remote_overlay_connecting_detail">%1$s will show that this device is in control.</string>
     <string name="remote_overlay_stopped">Remote control stopped</string>
     <string name="remote_overlay_stopped_on_mac">Stopped on %1$s</string>
     <string name="remote_overlay_not_allowed">Not allowed yet</string>
@@ -564,8 +563,8 @@
     <string name="remote_reason_user">You stopped controlling %1$s.</string>
     <string name="remote_reason_left">Paused when you left this screen. %1$s is no longer controlled.</string>
     <string name="remote_reason_local_stop">Someone stopped it on %1$s.</string>
-    <string name="remote_reason_timeout">%1$s stopped after 6 seconds without hearing from this phone.</string>
-    <string name="remote_reason_disabled">On %1$s, open Continoid Settings › Control › Remote control and allow this phone. Remote control must also be on here.</string>
+    <string name="remote_reason_timeout">%1$s stopped after 6 seconds without hearing from this device.</string>
+    <string name="remote_reason_disabled">On %1$s, open Continoid Settings › Control › Remote control and allow this device. Remote control must also be on here.</string>
     <string name="remote_reason_permission">On %1$s, allow Continoid in System Settings › Privacy &amp; Security › Accessibility, then start again.</string>
     <string name="remote_reason_busy">Another device is controlling %1$s right now.</string>
     <string name="remote_reason_unsupported">%1$s cannot be controlled by this version. Update Continoid on both devices.</string>
@@ -680,7 +679,7 @@
     <string name="notification_lost_access">Continoid lost access to %1$s</string>
     <string name="notification_lost_access_detail">Grant it again in Settings, Sharing, Files, Places.</string>
     <string name="notification_channel_folder_questions">Folder questions</string>
-    <string name="notification_channel_folder_questions_detail">Where to save folders sent to this phone, and what to do when a folder already exists</string>
+    <string name="notification_channel_folder_questions_detail">Where to save folders sent to this device, and what to do when a folder already exists</string>
     <string name="notification_channel_received_folders">Received folders</string>
     <string name="notification_folder_destination_title">Save folder %1$s from %2$s</string>
     <string name="notification_folder_destination_text">Tap to choose where it goes. Cancels in 3 minutes.</string>
@@ -694,7 +693,7 @@
     <string name="sheet_save_to_title">Save “%1$s”</string>
     <string name="sheet_save_to_subtitle">From %1$s · %2$s · %3$s</string>
     <string name="sheet_reason_default_unavailable">Your default folder %1$s is no longer available.</string>
-    <string name="sheet_reason_no_destination">%1$s did not choose a folder. Choose where it goes on this phone.</string>
+    <string name="sheet_reason_no_destination">%1$s did not choose a folder. Choose where it goes on this device.</string>
     <string name="sheet_recent">Recent</string>
     <string name="sheet_places">Places</string>
     <string name="sheet_other_folder">Other folder…</string>
@@ -719,9 +718,9 @@
     <string name="conflict_new_folder_detail">A separate folder next to the existing one</string>
 
     <!-- Folders: Settings, Files -->
-    <string name="settings_folders_mode">Folders sent to this phone</string>
+    <string name="settings_folders_mode">Folders sent to this device</string>
     <string name="folder_mode_sender">Choose on the Mac while sending</string>
-    <string name="folder_mode_receiver">Ask on this phone each time</string>
+    <string name="folder_mode_receiver">Ask on this device each time</string>
     <string name="folder_mode_fixed">Always save to: %1$s</string>
     <string name="settings_default_folder">Default folder</string>
     <string name="settings_folder_conflict">When a folder already exists</string>
@@ -730,7 +729,7 @@
     <string name="conflict_policy_replace">Replace files</string>
     <string name="conflict_policy_new_folder">Save as new folder</string>
     <string name="settings_allow_replace">Allow other devices to change files here</string>
-    <string name="settings_allow_replace_detail">Lets the Mac upload into your places. While off, uploads are refused and a Replace chosen on the Mac asks on this phone first</string>
+    <string name="settings_allow_replace_detail">Lets the Mac upload into your places. While off, uploads are refused and a Replace chosen on the Mac asks on this device first</string>
     <string name="settings_places">Places</string>
     <plurals name="settings_places_detail">
         <item quantity="one">Download/Continoid and %1$d folder you added</item>
@@ -753,7 +752,7 @@
     <string name="places_rename">Rename</string>
     <string name="places_name">Name</string>
     <string name="places_may_be_slow">May be slow</string>
-    <string name="places_removed_default">%1$s was the default folder. Folders now ask on this phone until you choose another.</string>
+    <string name="places_removed_default">%1$s was the default folder. Folders now ask on this device until you choose another.</string>
     <string name="places_added">%1$s added</string>
 
     <!-- Codes from messages and the Code reader test (edition) -->
@@ -761,7 +760,7 @@
     <string name="codes_access_allowed">Code access: allowed</string>
     <string name="codes_access_hidden">Code access: hidden by Android</string>
     <string name="codes_access_not_linked">Code access: not linked</string>
-    <string name="codes_link">Link this phone to the Mac</string>
+    <string name="codes_link">Link this device to the Mac</string>
     <string name="codes_link_detail">One Android dialog, once. Nothing connects over Bluetooth.</string>
     <string name="codes_link_asking">Asking the Mac…</string>
     <string name="codes_link_searching">Choose the Mac in Android\'s dialog, then tap Allow</string>
@@ -772,18 +771,18 @@
     <string name="codes_link_failed_bluetooth_off">Turn on Bluetooth on the Mac, then try again</string>
     <string name="codes_link_failed_bluetooth_denied">Allow Bluetooth for Continoid on the Mac in System Settings, Privacy and Security, Bluetooth</string>
     <string name="codes_link_failed_mac_unsupported">The Mac cannot advertise over Bluetooth. Use the ADB command below.</string>
-    <string name="codes_link_failed_phone">This phone cannot make companion links. Use the ADB command below.</string>
-    <string name="codes_link_failed_cancelled">Not linked. If Android found no Mac, turn on Bluetooth and Location on the phone and try again.</string>
+    <string name="codes_link_failed_phone">This device cannot make companion links. Use the ADB command below.</string>
+    <string name="codes_link_failed_cancelled">Not linked. If Android found no Mac, turn on Bluetooth and Location on the device and try again.</string>
     <string name="codes_link_failed">Linking did not work. Try again, or use the ADB command below.</string>
-    <string name="codes_note">Codes are read on the Mac: turn on Codes from messages in Continoid on the Mac. Since Android 15, Android hides the text of code messages from apps like Continoid unless this phone is linked to the Mac. Removing the link in Android settings may also turn off Continoid\'s notification access.</string>
+    <string name="codes_note">Codes are read on the Mac: turn on Codes from messages in Continoid on the Mac. Since Android 15, Android hides the text of code messages from apps like Continoid unless this device is linked to the Mac. Removing the link in Android settings may also turn off Continoid\'s notification access.</string>
     <string name="codes_adb_title">If linking does not work</string>
-    <string name="codes_adb_step1">Turn on USB debugging and connect this phone to a computer with ADB.</string>
+    <string name="codes_adb_step1">Turn on USB debugging and connect this device to a computer with ADB.</string>
     <string name="codes_adb_step2">Run this command once:</string>
     <string name="codes_adb_step3">Open Continoid again. Code access should say allowed after the next code message.</string>
     <string name="codes_adb_copied">Command copied</string>
     <string name="codes_channel">Linking for codes</string>
-    <string name="codes_channel_detail">Asks you to link this phone when you start it from the Mac</string>
-    <string name="codes_link_notification_title">Link this phone to %1$s</string>
+    <string name="codes_channel_detail">Asks you to link this device when you start it from the Mac</string>
+    <string name="codes_link_notification_title">Link this device to %1$s</string>
     <string name="codes_link_notification_text">Tap to let Android show Continoid the codes in your text messages. Android asks once.</string>
     <string name="pair_tailnet_title">Pair by tailnet name or address</string>
     <string name="pair_tailnet_detail">With Tailscale on, for a device on your tailnet. Tap Allow pairing there first.</string>
@@ -791,17 +790,17 @@
     <string name="pair_tailnet_pair">Pair</string>
     <string name="pair_tailnet_not_found">That name or address is not on your tailnet. Check that Tailscale is on.</string>
     <string name="codes_email">Also read codes in email</string>
-    <string name="codes_email_detail">Gmail, Outlook, Proton Mail and Spark. Continoid sends the preview your phone already shows to your Mac, where codes are read.</string>
+    <string name="codes_email_detail">Gmail, Outlook, Proton Mail and Spark. Continoid sends the preview your device already shows to your Mac, where codes are read.</string>
     <string name="codetest_title">Code reader test</string>
     <string name="codetest_open_detail">How well Continoid finds codes in your text messages</string>
-    <string name="codetest_intro">This test checks how well Continoid finds codes in your recent text messages. It runs on this phone and keeps only totals. Android will ask for SMS access. You can remove it when the test ends.</string>
+    <string name="codetest_intro">This test checks how well Continoid finds codes in your recent text messages. It runs on this device and keeps only totals. Android will ask for SMS access. You can remove it when the test ends.</string>
     <string name="codetest_count">Messages to read</string>
     <string name="codetest_count_value">The last %1$d</string>
     <string name="codetest_start">Start</string>
     <string name="codetest_stop">Stop</string>
     <string name="codetest_reading">Reading messages: %1$d</string>
     <string name="codetest_review_title">Which is the code? %1$d of %2$d</string>
-    <string name="codetest_review_hint">Your answer stays on this phone. Screenshots are blocked on this screen.</string>
+    <string name="codetest_review_hint">Your answer stays on this device. Screenshots are blocked on this screen.</string>
     <string name="codetest_no_code">No code</string>
     <string name="codetest_other">Other</string>
     <string name="codetest_other_hint">Type the code</string>
@@ -828,7 +827,7 @@
     <!-- Mac actions (draft mac_actions_draft1), connection health, Open on Mac, controls, widget, tile. -->
     <string name="feature_mac_actions">Mac actions</string>
     <string name="feature_mac_actions_detail">Lock, sleep, volume and apps that %1$s allows</string>
-    <string name="settings_mac_actions_detail">Lock, sleep, volume, apps and Shortcuts that a Mac allows this phone</string>
+    <string name="settings_mac_actions_detail">Lock, sleep, volume, apps and Shortcuts that a Mac allows this device</string>
     <string name="action_mac_lock">Lock</string>
     <string name="action_mac_sleep">Sleep</string>
     <string name="action_mac_screensaver">Screen saver</string>
@@ -859,7 +858,7 @@
     <string name="health_route_other">Another network</string>
     <string name="health_route_unknown">Not connected</string>
     <string name="health_connected">Connected</string>
-    <string name="health_connected_since_here">Since %1$s, this phone connected</string>
+    <string name="health_connected_since_here">Since %1$s, this device connected</string>
     <string name="health_connected_since_there">Since %1$s, %2$s connected</string>
     <string name="health_not_connected">Not connected now</string>
     <string name="health_latency">Round trip</string>
@@ -874,8 +873,8 @@
     <string name="health_discovery_unseen">Not seen on this network</string>
     <string name="health_battery">Battery optimisation</string>
     <string name="health_battery_off">Off for Continoid, so the link can stay up</string>
-    <string name="health_battery_on">On: Android may pause the link while the phone sleeps</string>
-    <string name="health_note">Kept only on this phone, with no addresses, names or content. Export diagnostics in Privacy includes it.</string>
+    <string name="health_battery_on">On: Android may pause the link while the device sleeps</string>
+    <string name="health_note">Kept only on this device, with no addresses, names or content. Export diagnostics in Privacy includes it.</string>
     <string name="health_reason_heartbeat">No reply for 30 seconds</string>
     <string name="health_reason_user">Disconnected by you</string>
     <string name="health_reason_peer">Closed by the other device</string>
@@ -911,14 +910,14 @@
     <string name="tile_lock_unavailable">Not allowed</string>
     <!-- Focus sync (focus_sync_draft1) -->
     <string name="focus_section">Focus</string>
-    <string name="call_control_keypad_on_phone">Keypad on phone</string>
+    <string name="call_control_keypad_on_phone">Keypad on device</string>
     <string name="dialer_controls_title">Continoid dialer controls</string>
     <string name="dialer_controls_description">Allows paired Macs to switch the speaker on or off during a call by reading recognised button labels in the phone dialer. Some banking and payment apps may stop working while this accessibility service is enabled. If that happens, turn off this service in Android Accessibility settings.</string>
     <string name="dialer_controls_settings_detail">Allow Continoid dialer controls in Android Accessibility to use Speaker from your Mac during a call.</string>
     <string name="dialer_controls_enabled">Speaker control is allowed in Android Accessibility</string>
     <string name="accessibility_banking_warning">Some banking and payment apps may stop working while this accessibility permission is enabled. If that happens, revoke the permission for this Continoid service in Android Accessibility settings.</string>
-    <string name="control_accessibility_explanation">Allow Continoid control in Android Accessibility so you can lock and control this phone from an authorised Mac.</string>
-    <string name="dialer_control_open">Open call on phone</string>
+    <string name="control_accessibility_explanation">Allow Continoid control in Android Accessibility so you can lock and control this device from an authorised Mac.</string>
+    <string name="dialer_control_open">Open call on device</string>
     <string name="dialer_control_speaker">Speaker</string>
     <string name="dialer_control_audio">Audio output</string>
     <string name="dialer_control_handset">Handset</string>
@@ -941,7 +940,7 @@
     <string name="focus_access_on">Allowed. Continoid only turns off the Do Not Disturb it turned on.</string>
     <string name="focus_access_off">Needed to follow the Mac. Turn on Continoid in Do Not Disturb access.</string>
     <string name="phone_quiet_access_off">Needed to control Do Not Disturb or Silent mode from a Mac. Enable access in Android Settings.</string>
-    <string name="phone_quiet_title">Quiet phone from Mac</string>
+    <string name="phone_quiet_title">Quiet device from Mac</string>
     <string name="phone_quiet_detail">Paired Macs can turn Do Not Disturb or ringer silence on and off, with an optional timer</string>
     <string name="phone_quiet_status_title">Quiet status</string>
     <string name="phone_quiet_dnd_owned">Do Not Disturb on (from Mac)</string>
@@ -958,7 +957,7 @@
     <!-- Phone camera to Mac (camera_draft1) -->
     <string name="feature_camera">Take photos for another device</string>
     <string name="feature_camera_detail">%1$s can ask for a photo; you take it here</string>
-    <string name="settings_camera_detail">Another device can ask for a photo, and you take it on this phone</string>
+    <string name="settings_camera_detail">Another device can ask for a photo, and you take it on this device</string>
     <string name="camera_title">Photo for %1$s</string>
     <string name="camera_hint">The photo goes to the requesting device as soon as you take it</string>
     <string name="camera_shutter">Take photo</string>
@@ -975,8 +974,8 @@
     <string name="camera_allow">Allow camera</string>
     <string name="camera_open_settings">Open app settings</string>
     <string name="camera_channel">Photos for other devices</string>
-    <string name="camera_channel_detail">When another device asks this phone for a photo</string>
-    <string name="camera_unlock_title">Unlock your phone to take the photo</string>
+    <string name="camera_channel_detail">When another device asks this device for a photo</string>
+    <string name="camera_unlock_title">Unlock your device to take the photo</string>
     <string name="camera_unlock_text">%1$s asked for a photo</string>
     <string name="camera_ask_title">%1$s wants a photo</string>
     <string name="camera_ask_text">Tap to open the camera</string>
@@ -985,7 +984,7 @@
     <string name="connect_away_detail">Requires a configured Continoid service. Tailscale works with this off.</string>
     <string name="connect_how">Devices connect directly when they can, or through a Continoid relay that only sees encrypted data. Relays and the Continoid service never see names, files or messages. No Continoid account is needed. Turning this off stops routes through the Continoid service. Connections over the same Wi-Fi or Tailscale keep working.</string>
     <string name="connect_status">Status</string>
-    <string name="connect_status_online">On. Your devices can reach this phone from other networks.</string>
+    <string name="connect_status_online">On. Your devices can reach this device from other networks.</string>
     <plurals name="connect_status_online_devices">
         <item quantity="one">On. %d of your devices can be reached right now.</item>
         <item quantity="other">On. %d of your devices can be reached right now.</item>
@@ -1014,22 +1013,22 @@
     <string name="health_route_direct">Direct over the internet</string>
     <string name="health_route_relay">Through a relay, encrypted end to end</string>
     <!-- Update all (draft updates_draft1) -->
-    <string name="update_all_this_phone">This phone</string>
+    <string name="update_all_this_phone">This device</string>
     <string name="update_all_action">Update all</string>
     <plurals name="update_all_card_title">
         <item quantity="one">An update for %1$d device</item>
         <item quantity="other">Updates for %1$d devices</item>
     </plurals>
     <plurals name="update_all_summary_phone_and_macs">
-        <item quantity="one">Updates this phone and %1$d connected Mac</item>
-        <item quantity="other">Updates this phone and %1$d connected Macs</item>
+        <item quantity="one">Updates this device and %1$d connected Mac</item>
+        <item quantity="other">Updates this device and %1$d connected Macs</item>
     </plurals>
     <plurals name="update_all_summary_macs">
         <item quantity="one">Updates %1$d connected Mac</item>
         <item quantity="other">Updates %1$d connected Macs</item>
     </plurals>
-    <string name="update_all_summary_phone">Updates this phone</string>
-    <string name="update_all_order">%1$s, then this phone</string>
+    <string name="update_all_summary_phone">Updates this device</string>
+    <string name="update_all_order">%1$s, then this device</string>
     <string name="update_all_preview_title">Update all</string>
     <string name="update_all_preview_note">Each device checks its own channel and installs only a build it verifies itself. Macs restart Continoid without asking.</string>
     <string name="update_all_from_to">%1$s → %2$s</string>
@@ -1048,7 +1047,7 @@
     <string name="update_all_capsule_restarting">Restarting…</string>
     <string name="update_all_capsule_slow">%1$s is taking longer than usual · %2$dm</string>
     <string name="update_all_capsule_waiting_for">Waiting for you on %1$s</string>
-    <string name="update_all_capsule_waiting_here">Waiting for you to confirm on this phone</string>
+    <string name="update_all_capsule_waiting_here">Waiting for you to confirm on this device</string>
     <string name="update_all_capsule_progress">%1$d of %2$d updated</string>
     <string name="update_all_capsule_failed_one">%1$s: update didn\'t finish</string>
     <string name="update_all_capsule_not_applied_one">%1$s: update didn\'t apply</string>
@@ -1056,7 +1055,7 @@
         <item quantity="one">%1$d didn\'t finish</item>
         <item quantity="other">%1$d didn\'t finish</item>
     </plurals>
-    <string name="update_all_capsule_ready_later">This phone is ready. Install when you like.</string>
+    <string name="update_all_capsule_ready_later">This device is ready. Install when you like.</string>
     <string name="update_all_capsule_done">All updated</string>
     <string name="update_all_row_waiting">Waiting</string>
     <string name="update_all_row_starting">Starting</string>
@@ -1101,8 +1100,8 @@
     <string name="update_all_state_failed">Update didn\'t finish</string>
     <string name="update_all_state_not_applied">Last update didn\'t apply</string>
     <string name="update_all_state_manual">Update this one by hand</string>
-    <string name="update_all_remote_start_title">Let paired devices start updates on this phone</string>
-    <string name="update_all_remote_start_detail">Only starts Continoid\'s own signed update from this phone\'s channel.</string>
+    <string name="update_all_remote_start_title">Let paired devices start updates on this device</string>
+    <string name="update_all_remote_start_detail">Only starts Continoid\'s own signed update from this device\'s channel.</string>
     <string name="update_attention_channel">Updates that need you</string>
     <string name="update_attention_channel_detail">When Android needs a tap to finish a Continoid update</string>
     <string name="update_attention_confirm_title">Tap to finish updating Continoid</string>
@@ -1116,27 +1115,27 @@
     <string name="updates_not_applied_detail">%1$s was installed, but Continoid started again on %2$s. It won\'t try again on its own.</string>
     <!-- Text messages: Block on phone, from the Mac's Messages window -->
     <string name="sms_block_channel">Blocking numbers from the Mac</string>
-    <string name="sms_block_channel_detail">When a Mac asks to open Blocked numbers on this phone</string>
+    <string name="sms_block_channel_detail">When a Mac asks to open Blocked numbers on this device</string>
     <string name="sms_block_notification_title">Open Blocked numbers</string>
     <string name="sms_block_notification_text">Tap to open Android\'s Blocked numbers, then add %1$s there.</string>
     <string name="sms_block_notification_text_plain">Tap to open Android\'s Blocked numbers, then add the number there.</string>
     <string name="sms_block_toast">Add %1$s here to block it</string>
     <!-- Update all devices automatically -->
     <string name="update_auto_title">Update all devices automatically</string>
-    <string name="update_auto_detail">New versions install on your connected devices first, then on this phone. Waits while you\'re on a call or sending files.</string>
+    <string name="update_auto_detail">New versions install on your connected devices first, then on this device. Waits while you\'re on a call or sending files.</string>
     <string name="update_auto_every_30_minutes">Checks every 30 minutes</string>
     <string name="update_auto_every_6_hours">Checks every 6 hours</string>
     <string name="update_auto_waiting">Waiting: %1$s</string>
     <string name="update_auto_waiting_on">Waiting: %1$s on %2$s</string>
     <string name="update_auto_put_off">Put off until %1$s</string>
-    <string name="update_auto_idle_only">Waits until the screen is off and the phone is charging</string>
+    <string name="update_auto_idle_only">Waits until the screen is off and the device is charging</string>
     <string name="update_auto_yield">%1$s starts these updates</string>
     <string name="update_auto_last">Last automatic update: %1$s</string>
     <string name="update_auto_last_to">Last automatic update: %1$s · %2$s</string>
     <string name="update_auto_result">%1$d of %2$d updated</string>
     <string name="update_auto_result_failed">%1$d of %2$d updated, %3$d didn\'t finish</string>
-    <string name="update_auto_result_later">%1$d of %2$d updated, this phone put off with Later</string>
-    <string name="update_auto_result_failed_later">%1$d of %2$d updated, %3$d didn\'t finish, this phone put off with Later</string>
+    <string name="update_auto_result_later">%1$d of %2$d updated, this device put off with Later</string>
+    <string name="update_auto_result_failed_later">%1$d of %2$d updated, %3$d didn\'t finish, this device put off with Later</string>
     <plurals name="update_auto_card_detail">
         <item quantity="one">Automatic update · %1$d device</item>
         <item quantity="other">Automatic update · %1$d devices</item>
@@ -1145,18 +1144,18 @@
     <string name="update_busy_screen_share">screen sharing</string>
     <string name="update_busy_remote_control">remote control in use</string>
     <string name="update_busy_transfer">files transferring</string>
-    <string name="update_busy_phone_files">Phone files download</string>
+    <string name="update_busy_phone_files">Device files download</string>
     <string name="update_busy_setup">setup or pairing</string>
     <string name="update_busy_other">busy</string>
     <string name="update_auto_channel">Automatic updates</string>
     <string name="update_auto_channel_detail">When Continoid updates your devices by itself</string>
     <string name="update_auto_notice_title">Updating Continoid to %1$s</string>
     <string name="update_auto_notice_title_plain">Updating Continoid</string>
-    <string name="update_auto_notice_first">%1$s first, then this phone</string>
+    <string name="update_auto_notice_first">%1$s first, then this device</string>
     <string name="update_auto_notice_devices">Updating %1$s</string>
-    <string name="update_auto_notice_phone">This phone restarts after a one-minute countdown</string>
-    <string name="update_auto_notice_countdown">This phone restarts in a minute. Later puts it off for an hour.</string>
-    <string name="update_auto_notice_restarting">Restarting this phone…</string>
+    <string name="update_auto_notice_phone">This device restarts after a one-minute countdown</string>
+    <string name="update_auto_notice_countdown">This device restarts in a minute. Later puts it off for an hour.</string>
+    <string name="update_auto_notice_restarting">Restarting this device…</string>
     <string name="update_auto_started_by">Started automatically by %1$s</string>
     <string name="update_auto_skip_offline">not connected</string>
     <string name="update_auto_skip_by_hand">it updates by hand</string>
@@ -1164,26 +1163,26 @@
     <string name="update_auto_skip_remote_off">updates from other devices are off</string>
     <string name="update_auto_retry">Tries again at %1$s</string>
     <string name="stream_update_auto_not_applied_title">Automatic update didn\'t apply on %1$s</string>
-    <string name="stream_update_auto_not_applied_here">Automatic update didn\'t apply on this phone</string>
+    <string name="stream_update_auto_not_applied_here">Automatic update didn\'t apply on this device</string>
     <string name="stream_update_auto_done_title">Updated automatically to %1$s</string>
     <string name="stream_update_auto_skipped_title">Skipped %1$s: %2$s</string>
     <string name="stream_update_auto_skipped_plain">Skipped %1$s</string>
     <string name="stream_update_auto_started_by_title">Update started automatically by %1$s</string>
     <string name="stream_update_auto_failed_title">Automatic update didn\'t finish on %1$s: %2$s</string>
-    <string name="stream_update_auto_failed_here">Automatic update didn\'t finish on this phone: %1$s</string>
+    <string name="stream_update_auto_failed_here">Automatic update didn\'t finish on this device: %1$s</string>
     <string name="stream_update_auto_detail">Update all devices automatically</string>
     <!-- Transfer speed test (SpeedTest.kt, files_fast_draft1) -->
     <string name="settings_speed_test">Test transfer speed</string>
     <string name="settings_speed_test_detail">About 15 seconds with a connected Mac, over your real connection</string>
     <string name="speed_title">Transfer speed</string>
-    <string name="speed_intro">Sends about 7 seconds of test data each way between this phone and a Mac, encrypted like your files, over the connection you use for files. Nothing is saved on either device.</string>
+    <string name="speed_intro">Sends about 7 seconds of test data each way between this device and a Mac, encrypted like your files, over the connection you use for files. Nothing is saved on either device.</string>
     <string name="speed_no_mac">Connect a Mac with Continoid 0.10 or later to test.</string>
     <string name="speed_start">Test with %1$s</string>
     <string name="speed_stop">Stop</string>
-    <string name="speed_phone_to_mac">Phone to Mac</string>
-    <string name="speed_mac_to_phone">Mac to phone</string>
+    <string name="speed_phone_to_mac">Device to Mac</string>
+    <string name="speed_mac_to_phone">Mac to device</string>
     <string name="speed_round_trip">Round trip</string>
-    <string name="speed_this_phone">This phone</string>
+    <string name="speed_this_phone">This device</string>
     <string name="speed_mac">Mac</string>
     <string name="speed_copy">Copy results</string>
     <string name="speed_copied">Results copied</string>
@@ -1192,8 +1191,8 @@
     <string name="speed_unknown">Not readable</string>
     <string name="speed_phase_connecting">Asking the Mac…</string>
     <string name="speed_phase_round_trips">Measuring the round trip…</string>
-    <string name="speed_phase_sending">Phone to Mac: %1$s</string>
-    <string name="speed_phase_receiving">Mac to phone…</string>
+    <string name="speed_phase_sending">Device to Mac: %1$s</string>
+    <string name="speed_phase_receiving">Mac to device…</string>
     <string name="speed_failed_cancelled">Stopped.</string>
     <string name="speed_failed_busy">The Mac is already running a speed test.</string>
     <string name="speed_failed_disconnected">The Mac disconnected during the test.</string>
@@ -1213,25 +1212,25 @@
     <string name="speed_lock_screen_off">Wi-Fi power saving held off, but the screen was off, so Android may still save power</string>
     <string name="speed_lock_not_held">Wi-Fi power saving was not held off</string>
     <string name="speed_route_same_router">Route: both on the same router, so every byte crosses the air twice.</string>
-    <string name="speed_route_mac_wired">Route: Mac on Ethernet, phone on Wi-Fi.</string>
-    <string name="speed_route_hotspot">Route: Mac on this phone’s hotspot, one Wi-Fi hop.</string>
+    <string name="speed_route_mac_wired">Route: Mac on Ethernet, device on Wi-Fi.</string>
+    <string name="speed_route_hotspot">Route: Mac on this device’s hotspot, one Wi-Fi hop.</string>
     <string name="speed_route_unknown">Route: not Wi-Fi or Ethernet on both sides (for example a cable, a VPN or an emulator), so there is no estimate to compare with.</string>
     <string name="speed_estimate_link_rates">Estimate: %1$d to %2$d MB/s, from the Wi-Fi link rates (Wi-Fi usually carries half to three quarters of its link rate).</string>
     <string name="speed_estimate_typical">Estimate: %1$d to %2$d MB/s, typical for Wi-Fi 6 (the link rate was not readable).</string>
     <string name="speed_verdict_ok">The test reached the estimate.</string>
     <string name="speed_verdict_slow">The test was slower than the estimate.</string>
-    <string name="speed_advice_phone24">This phone is on 2.4 GHz. Join the router’s 5 GHz network or move closer.</string>
+    <string name="speed_advice_phone24">This device is on 2.4 GHz. Join the router’s 5 GHz network or move closer.</string>
     <string name="speed_advice_mac24">The Mac is on 2.4 GHz. Join the router’s 5 GHz network or move closer.</string>
     <string name="speed_advice_screen_off">Keep the screen on during big transfers: Android saves Wi-Fi power when it is off.</string>
     <string name="speed_advice_weak">The signal may be weak or the network busy. Move closer to the router.</string>
-    <string name="speed_advice_hotspot">For more, connect the Mac to this phone’s hotspot: one Wi-Fi hop instead of two.</string>
+    <string name="speed_advice_hotspot">For more, connect the Mac to this device’s hotspot: one Wi-Fi hop instead of two.</string>
 
     <!-- Developer and experimental menu (DeveloperMenu.kt) -->
     <string name="settings_developer">Developer and experimental</string>
     <string name="settings_summary_developer">Speed and performance tests, experiments</string>
     <string name="developer_on">Developer and experimental menu is on</string>
     <string name="developer_tools">Tests</string>
-    <string name="developer_perf_detail">How much checking received files costs this phone</string>
+    <string name="developer_perf_detail">How much checking received files costs this device</string>
     <string name="developer_transfers">How files travel now</string>
     <string name="developer_no_devices">No device connected</string>
     <string name="developer_path_fast">Fast transfers: 256 KiB binary frames</string>
@@ -1260,11 +1259,11 @@
     <string name="smart_routing_title">Smart notification routing</string>
     <string name="smart_routing_detail">Alert on the Mac you are using, then your preferred Mac. Calls can also alert an idle Mac. Other Macs keep a quiet copy.</string>
     <string name="smart_routing_preferred">Preferred Mac</string>
-    <string name="smart_routing_none">None · keep regular alerts on the phone when activity is unclear</string>
+    <string name="smart_routing_none">None · keep regular alerts on the device when activity is unclear</string>
     <string name="smart_routing_status">Regular notifications now</string>
     <string name="smart_routing_active_status">%1$s · currently active</string>
     <string name="smart_routing_preferred_status">%1$s · preferred fallback</string>
-    <string name="smart_routing_phone_status">Phone only · no active or available preferred Mac</string>
+    <string name="smart_routing_phone_status">Device only · no active or available preferred Mac</string>
     <string name="smart_routing_all_status">All allowed devices · smart routing is off</string>
     <string name="smart_routing_note">Only activity age and lock state are shared with trusted devices. No app names, window titles or keystrokes.</string>
     <string name="screen_destination_title">Share screen</string>
@@ -1287,4 +1286,6 @@
     <string name="local_pair_title">Pair with a Mac</string>
     <string name="local_pair_detail">Connect to the Mac at %1$s. Approve only if both devices show the same six-digit code.</string>
     <string name="local_pair_start">Pair</string>
+    <string name="route_usb">USB</string>
+    <string name="pair_usb_mac">Mac via USB</string>
 </resources>

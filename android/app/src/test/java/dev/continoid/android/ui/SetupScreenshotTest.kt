@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * v0.10 setup, permissions, reset, What's new, OEM checklist, Codes link picker and Obtainium, at
+ * v0.10 setup, permissions, reset, What's new, OEM checklist, Codes link picker and About settings, at
  * the design's 412 x 915 dp phone size, light and dark. PNGs are written only with -Pscreenshots=<dir>,
  * as android-<screen>-<light|dark>.png.
  */
@@ -396,11 +396,11 @@ class SetupScreenshotTest {
 
     @Test @Config(qualifiers = "+night") fun filesHiddenDark() = filesHidden()
 
-    private fun obtainium() = capture("obtainium") { SettingsScreen(state = settings, actions = SettingsActions(), section = SettingsSection.ABOUT) }
+    private fun about() = capture("settings-about") { SettingsScreen(state = settings, actions = SettingsActions(), section = SettingsSection.ABOUT) }
 
-    @Test fun obtainiumLight() = obtainium()
+    @Test fun aboutLight() = about()
 
-    @Test @Config(qualifiers = "+night") fun obtainiumDark() = obtainium()
+    @Test @Config(qualifiers = "+night") fun aboutDark() = about()
 
     private fun privacy() = capture("settings-privacy-setup") { SettingsScreen(state = settings, actions = SettingsActions(), section = SettingsSection.PRIVACY) }
 

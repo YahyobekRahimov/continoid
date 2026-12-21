@@ -192,7 +192,7 @@ private struct SetupWelcomeView: View {
                 .foregroundStyle(c.on)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 10)
-            Text(L10n.setup("setup.welcome.body", fallback: "Your phone and your Mac, working together on your own network: clipboard, files, notifications, calls and more."))
+            Text(L10n.setup("setup.welcome.body", fallback: "Your device and your Mac, working together on your own network: clipboard, files, notifications, calls and more."))
                 .font(BrandFont.body(14))
                 .foregroundStyle(c.on2)
                 .multilineTextAlignment(.center)
@@ -204,7 +204,7 @@ private struct SetupWelcomeView: View {
                     symbol: "bolt.fill", tint: .blue,
                     title: L10n.setup("setup.quick.title", fallback: "Get started quickly"),
                     badge: L10n.setup("setup.quick.badge", fallback: "Recommended"),
-                    detail: L10n.setup("setup.quick.detail", fallback: "Turns on the Essentials: pair your phone, clipboard when you click Send, and your phone\u{2019}s notifications. Everything else stays off."),
+                    detail: L10n.setup("setup.quick.detail", fallback: "Pair an Android device and set up clipboard sharing and device notifications. You can skip steps and finish them later."),
                     highlighted: true
                 ) { send(.chooseQuick) }
                 SetupChoiceCard(
@@ -429,12 +429,12 @@ private struct SetupQuickStepView: View {
         switch step {
         case .localNetwork: L10n.setup("setup.step.localNetwork", fallback: "Allow Local Network")
         case .notifications: L10n.setup("setup.step.notifications", fallback: "Allow notifications")
-        case .pairPhone: L10n.setup("setup.step.pair", fallback: "Pair a phone")
+        case .pairPhone: L10n.setup("setup.step.pair", fallback: "Pair an Android device")
         }
     }
 
     private var why: String {
-        step.permission?.why ?? L10n.setup("setup.pair.why", fallback: "Pairing lets this Mac and your phone trust each other, once.")
+        step.permission?.why ?? L10n.setup("setup.pair.why", fallback: "Pairing lets this Mac and your device trust each other, once.")
     }
 
     private var without: String {
@@ -538,7 +538,7 @@ private struct SetupPairFromPhoneLine: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(c.tgi)
                 .accessibilityHidden(true)
-            Text(L10n.setup("setup.pair.fromPhone", fallback: "You can also start pairing on the phone while this page is open."))
+            Text(L10n.setup("setup.pair.fromPhone", fallback: "You can also start pairing on the device while this page is open."))
                 .font(BrandFont.body(12))
                 .foregroundStyle(c.on2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -602,7 +602,7 @@ private struct SetupDoneView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 10)
             Text(readiness.needsPairing
-                 ? L10n.setup("setup.done.pending.pair", fallback: "Pair an Android phone to send your clipboard and use phone features.")
+                 ? L10n.setup("setup.done.pending.pair", fallback: "Pair an Android device to send your clipboard and use device features.")
                  : (model.menuBarIconHidden
                     ? L10n.setup("setup.done.settings", fallback: "Start opens Continoid Settings. The menu-bar icon is hidden.")
                     : L10n.setup("setup.done.panel", fallback: "Start opens Continoid from its icon in the Mac menu bar.")))
@@ -631,7 +631,7 @@ private struct SetupDoneView: View {
             }
             HStack(spacing: 12) {
                 if readiness.needsPairing {
-                    Button(L10n.setup("setup.step.pair", fallback: "Pair a phone")) { setup.send(.back) }
+                    Button(L10n.setup("setup.step.pair", fallback: "Pair an Android device")) { setup.send(.back) }
                         .buttonStyle(PillButtonStyle(kind: .tonal, height: 36))
                 }
                 Button(L10n.setup("setup.done.openSettings", fallback: "Open Settings"), action: setup.openSettings)

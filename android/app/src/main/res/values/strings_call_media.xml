@@ -18,7 +18,7 @@
     <string name="call_quiet_access">Media and app call access</string>
     <string name="call_quiet_access_on">Notification access is on. Media sessions and supported app call notifications are available.</string>
     <string name="call_quiet_access_off">Allow notification access to control media sessions and read supported app call state. Ordinary notification mirroring can stay off.</string>
-    <string name="call_quiet_status">Quieting on this phone</string>
+    <string name="call_quiet_status">Quieting on this device</string>
     <string name="call_quiet_ready">Ready when an allowed call starts. Later manual playback stays allowed.</string>
     <string name="call_quiet_pending">Waiting briefly for players to confirm they paused.</string>
     <string name="call_quiet_unavailable">Media control is unavailable. Check notification access and per-device permissions.</string>
@@ -27,6 +27,6 @@
     <string name="call_quiet_peers_waiting">Devices report observed results when call state is shared. Delivery alone does not confirm quiet playback.</string>
     <string name="call_quiet_peer_counts">Replies: %1$d · Paused: %2$d · Media mute: %3$d · Limited: %4$d</string>
     <string name="call_quiet_reset_title">Restore media sound before resetting</string>
-    <string name="call_quiet_reset_detail">Continoid could not safely restore a media mute it created. Use the phone volume controls to unmute media, then retry. Your data and recovery record are kept.</string>
+    <string name="call_quiet_reset_detail">Continoid could not safely restore a media mute it created. Use the device volume controls to unmute media, then retry. Your data and recovery record are kept.</string>
     <string name="call_quiet_reset_retry">Retry reset</string>
 </resources>

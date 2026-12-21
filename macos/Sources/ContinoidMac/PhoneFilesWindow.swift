@@ -14,7 +14,7 @@ enum PhoneFilesWindowController {
     /// Opens (or brings forward) the Phone files window on a phone; nil picks the last or selected phone.
     static func show(pairing: PairingCoordinator, phoneID: String?, section: PhoneFilesSection? = nil, preview: PhoneFileEntry? = nil) {
         // Privacy > Unlock to reveal: photos and files are a phone-window reveal (RevealAuth.swift).
-        RevealAuth.shared.require(L10n.text("revealAuth.reason.files", fallback: "Show your phone\u{2019}s photos and files")) { [weak pairing] in
+        RevealAuth.shared.require(L10n.text("revealAuth.reason.files", fallback: "Show your device’s photos and files")) { [weak pairing] in
             guard let pairing else { return }
             present(pairing: pairing, phoneID: phoneID, section: section, preview: preview)
         }
@@ -41,7 +41,7 @@ enum PhoneFilesWindowController {
         let hosting = NSHostingController(rootView: root)
         hosting.sizingOptions = []
         window.contentViewController = hosting
-        window.title = L10n.text("phonefiles.window", fallback: "Phone files")
+        window.title = L10n.text("phonefiles.window", fallback: "Android files")
         window.titlebarHeaderHeight = 56
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -132,9 +132,9 @@ struct PhoneFilesDeviceEntry: View {
 
     var body: some View {
         if model.rings.first(where: { $0.deviceID == deviceID })?.state == .connected {
-            Button(L10n.text("phonefiles.entry", fallback: "Phone files")) { actions.openPhoneFiles(deviceID) }
+            Button(L10n.text("phonefiles.entry", fallback: "Android files")) { actions.openPhoneFiles(deviceID) }
                 .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                .help(L10n.text("phonefiles.entry.help", fallback: "Browse photos, documents and folders on the phone"))
+                .help(L10n.text("phonefiles.entry.help", fallback: "Browse photos, documents and folders on the device"))
         }
     }
 }

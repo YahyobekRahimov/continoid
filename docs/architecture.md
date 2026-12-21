@@ -6,7 +6,7 @@
 boundaries below describe the target architecture. Current clients use native
 TCP sockets with newline JSON and application-layer AES-GCM feature payloads;
 the coordinator owns routing. Refer to the current-wire section of
-`docs/protocol.md` for implemented behavior, not the planned transport below.
+`docs/protocol.md` for implemented behavior, not the planned transport below. Since 1.0.5, Android Open Accessory carries the same authenticated session over USB through private local socket bridges. The connection manager prefers USB to network routes, defers switching during transfers, and supports bounded screen-sharing handoff. See [USB transport](protocol.md#usb-transport-android-open-accessory).
 
 Continoid is a monorepo with native clients and a platform-neutral protocol. The
 first transport is a persistent WebSocket over TLS; mDNS only supplies changing

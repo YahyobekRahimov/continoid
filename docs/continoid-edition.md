@@ -2,7 +2,7 @@
 
 Continoid is an AGPL-3.0-only Android and macOS app with its own signing keys and self-updates.
 Releases are published from `continoid/continoid`. New pairing requires
-protocol 2 on both peers. See [pairing compatibility](compatibility.md#pairing-with-other-continoid-versions).
+protocol 2 on both peers. See [pairing compatibility](compatibility.md#pairing-across-versions).
 
 ## Configure a Continoid release
 
@@ -20,7 +20,7 @@ The sections below include inherited design and release history.
 
 ## What differs from upstream
 
-The [edition roadmap](../README.md#roadmap) records implemented features and remaining work.
+The [feature overview](../README.md#what-it-does) records implemented features and remaining work.
 Settings search shipped in Beta 23 (2026-11-04); its live keyboard, scroll and jump checks on both apps were
 done on 2026-11-26 ([Settings search](#settings-search)).
 v0.10 is still stabilisation, before the v1.0 protocol freeze and wider device acceptance.
@@ -29,15 +29,15 @@ v0.10 is still stabilisation, before the v1.0 protocol freeze and wider device a
 | --- | --- | --- |
 | Android application id | `dev.continoid.android` | `com.continoid.app` |
 | macOS bundle id | `dev.continoid.mac` | `com.continoid.app` |
-| Name | Continoid | Continoid (launcher label "Continoid CONTINOID"; macOS `CFBundleName` "Continoid CONTINOID") |
+| Name | Continoid | Continoid (launcher label "Continoid"; macOS `CFBundleName` "Continoid") |
 | macOS app file | `Continoid.app` | `Continoid.app`, so both can sit in /Applications |
 | macOS pairing state | Keychain items `dev.continoid.mac.trust`, `dev.continoid.identity` | private file `~/Library/Application Support/com.continoid.app/trust-v3.json` (0600, no Keychain prompts after updates; older Keychain items are moved once, see [continoid-mac-signing.md](continoid-mac-signing.md)) |
 | macOS support folders | `~/Library/Application Support/Continoid`, `~/Library/Caches/Continoid` | `.../com.continoid.app` |
 | macOS legacy import | reads the old `ContinoidMac` defaults suite | never reads it (it belongs to upstream) |
-| URL handler name, Services item | `dev.continoid.mac.phone`, "Call with Continoid" | `com.continoid.app.phone`, "Call with Continoid CONTINOID" |
+| URL handler name, Services item | `dev.continoid.mac.phone`, "Call with Continoid" | `com.continoid.app.phone`, "Call with Continoid" |
 | Android clipboard task affinity | `dev.continoid.android.clipboard_action` | `${applicationId}.clipboard_action` |
-| Updates | none (manual downloads) | Stable, Beta and Nightly channels, in-app updates, **Update all** for every connected device, and **Update all devices automatically** (draft `updates_draft1`, see [Update all](#update-all)) |
-| Releases | GitHub Actions on `v*` tags | `scripts/continoid/release.sh` on our own machines; `release.yml` is manual-only |
+| Updates | none (manual downloads) | Stable and Beta channels, in-app updates, **Update all** for every connected device, and **Update all devices automatically** (draft `updates_draft1`, see [Update all](#update-all)) |
+| Releases | GitHub Actions on `v*` tags | GitHub Actions on `v*` tags or manual dispatch; local packaging with `scripts/continoid/release.sh` |
 | Android design | Material defaults | Direction B "Stream": device rings, activity stream, send bar (Continoid theme) |
 | Android activity stream | none | Local, private history of what moved between devices (see below) |
 | macOS design | SwiftUI defaults | Direction B "Stream": 360 pt menu-bar panel with device chips, live cards, activity stream, quick actions and send bar; Settings window with a sidebar (Continoid theme, bundled Space Grotesk and Inter) |
@@ -46,7 +46,8 @@ v0.10 is still stabilisation, before the v1.0 protocol freeze and wider device a
 | Phone screen on the Mac | planned for 0.9 | View-only prototype: the Mac shows the phone's screen in a window, H.264 from MediaProjection to VideoToolbox over the session, sharing off by default on the phone (draft `screen_draft1`, see below and [screen-sharing.md](screen-sharing.md)) |
 | Mac controls the phone | none | Unattended access, on by default on the phone: your Macs control it without asking, never agents or servers; each Mac can be Default, Off, Ask each time or Allow without asking, and Android's accessibility service (Continoid control) must be on. Taps, drags, scrolling, Back, Home, Recents and, on Android 13 and later, typing, from the phone screen window (draft `phone_control_draft1`, see below) |
 | Mac screen on the phone | none | Unattended access, on by default on the Mac: your phones see it without asking, never servers; each phone can be Default, Off, Ask each time or Allow without asking. The phone shows the chosen Mac display and, when that phone also has remote control, taps and types on it; H.264 from ScreenCaptureKit and VideoToolbox over the session (draft `screen_control_draft1`, see below and [screen-sharing.md](screen-sharing.md)) |
-| Files 2.0 | planned for 0.8 | Folders both ways; Mac "Phone files" window (photos and videos, recent documents, granted folders) with instant thumbnails, Quick Look, drag out and in; Android attach sheet; Mac send sheet, Tray, menu-bar drops and send optimisation; Finder metadata and transfer history (drafts `folders_draft1`, `places_draft1`, `files_browse_draft1`, `folders_receive_draft1`; see [files-browse.md](files-browse.md)) |
+| Files 2.0 | planned for 0.8 | Folders both ways; Mac "Android files" window (photos and videos, recent documents, granted folders) with instant thumbnails, Quick Look, drag out and in; Android attach sheet; Mac send sheet, Tray, menu-bar drops and send optimisation; Finder metadata and transfer history (drafts `folders_draft1`, `places_draft1`, `files_browse_draft1`, `folders_receive_draft1`; see [files-browse.md](files-browse.md)) |
+| USB | none | Android Open Accessory pairing and sessions, USB preference with network fallback, and brief screen-sharing handoff ([user guide](user-guide.md#connect-over-usb)) |
 | Connect away from home | none (LAN only) | Off by default. Settings > Devices offers Tailscale and Connect away from home (Continoid). The latter requires a configured service to reach paired devices directly or through an encrypted relay (draft `connect_draft1`, see [Connect anywhere](connect-anywhere.md)). Tailscale works independently. |
 | Settings sync | none | On by default, one switch to turn it off (and one per device): feature switches and shared preferences stay the same on paired devices; a phone with two Macs carries changes between them. Permissions, per-device grants, pairing and folders never sync; a device that differs shows "Different on <device>" with Apply to all, and every change from another device is in the activity stream (draft `settings_sync_draft1`, see [folders-and-settings-sync.md](folders-and-settings-sync.md) 8.4) |
 | Codes from text messages | none | Opt-in: the Mac shows "Code 482913 from HDFC Bank" with Copy code, read locally on the Mac; a companion link lets Android 15+ show Continoid the codes (draft `sms_codes_draft1`, see below). Also from email: Gmail, Outlook, Proton Mail and Spark notifications, read on the Mac only (draft `email_codes_draft1`, [codes-from-email.md](codes-from-email.md)) |
@@ -321,7 +322,7 @@ When a one-time code arrives by SMS, the Mac can show it as "Code 482913 from HD
   `adb shell cmd appops set --user 0 com.continoid.app RECEIVE_SENSITIVE_NOTIFICATIONS allow`,
   shown with Copy on the phone. Removing the link in Android settings may also turn off Continoid's
   notification access. The Mac asks for Bluetooth permission the first time it advertises.
-- **Code reader test (Phase 0, beta and nightly only):** Settings > About, tap the version 7 times,
+- **Code reader test (Phase 0, beta only):** Settings > About, tap the version 7 times,
   Performance test, Code reader test. It reads the last 500, 2,000 or 5,000 SMS on the phone into
   memory, runs the pattern baseline locally and asks you to review a random sample of 20 flagged and 20 unflagged messages. Screenshots are blocked during review. The report has totals
   only (right, wrong, missed, false alarms, latency, by script and sender kind, how many SMS
@@ -474,15 +475,13 @@ its terms are described below. Build with the macOS 26 SDK or later to include A
 
 Continoid has used its own semantic version since 1.0.
 
-- **Version name**: `1.0.0` for Stable, `1.0.0-beta.2` for Beta, `1.0.0-nightly.20261116` for Nightly.
-  Betas and nightlies carry the number of the stable release they lead to (`EDITION_NEXT_VERSION`).
+- **Version name**: `1.0.0` for Stable, `1.0.0-beta.2` for Beta.
+  Betas carry the number of the stable release they lead to (`EDITION_NEXT_VERSION`).
   After a stable release, new features take the next minor version (1.1.0) and fixes the next patch
   (1.0.1).
 - **Tags**: `v1.0.0-beta.2` and `v1.0.0`, made by `scripts/continoid/cut-release.py` (see [Releasing](#releasing)).
-  Nightly tags are one per build, `nightly-YYYYMMDD.HHMM` (the UTC minute of the build, the same minute as
-  the build number). Several nightlies a day share the version name `...-nightly.YYYYMMDD`; the build
-  number tells them apart and orders them.
-- **What people see**: a short label, "1.0 Beta 2", "1.0", "1.0.1", "1.1 Nightly 16 Nov", next to updates,
+  Nightly releases are retired. Older Nightly version names and tags remain readable for compatibility.
+- **What people see**: a short label, "1.0 Beta 2", "1.0", "1.0.1", next to updates,
   in Settings and in What's new. About shows the full version and the build, "1.0.0-beta.2 (263201200)".
   `VersionNames` in `UpdateLogic.kt` and `UpdateLogic.swift` make the labels; `scripts/continoid/versions.py` has the
   same rules for the release scripts.
@@ -532,7 +531,6 @@ fixed GitHub release with the tag `channels`, overwritten on each publish:
 ```
 https://github.com/continoid/continoid/releases/download/channels/stable.json
 https://github.com/continoid/continoid/releases/download/channels/beta.json
-https://github.com/continoid/continoid/releases/download/channels/nightly.json
 https://github.com/continoid/continoid/releases/download/channels/appcast.xml
 https://github.com/continoid/continoid/releases/download/channels/appcast-intel.xml
 ```
@@ -548,12 +546,13 @@ previous entry. A sample is in `scripts/continoid/testdata/feed-sample/beta.json
 
 How channels combine:
 
-- Stable reads `stable.json`. Beta reads Stable and Beta. Nightly reads all three. The app
+- Stable reads `stable.json`. Beta reads Stable and Beta. The app
   offers the newest build that is newer than the installed one. So a Beta user also gets a
   Stable release when it is newer than the last beta.
 - Switching to a more stable channel never downgrades. The app waits until that channel has
   a build newer than the installed one.
-- The default channel is Stable.
+- The default channel is Stable. Existing Nightly selections migrate to Beta.
+- Version 1.0.5 retires the Nightly feed and its appcast entries. Older clients can still update from Stable or Beta.
 
 ### Android
 
@@ -580,11 +579,11 @@ How channels combine:
 ### macOS
 
 - Sparkle 2 (Swift Package Manager), one appcast with Sparkle channels: Stable items have no
-  `<sparkle:channel>`, Beta items `beta`, Nightly items `nightly`. Beta allows `beta`;
-  Nightly allows `beta` and `nightly`. Sparkle always considers the default (Stable) items
+  `<sparkle:channel>`, Beta items carry `beta`. Beta allows `beta`.
+  Sparkle always considers the default (Stable) items
   too and never offers a build older than the installed `CFBundleVersion`.
 - Updates are the ZIP, signed with EdDSA (`sparkle:edSignature`). The appcast keeps the newest
-  5 Stable, 5 Beta and 10 Nightly items.
+  5 Stable and 5 Beta items.
 - Settings → Updates: channel, automatic checks (on by default, daily), **Update all devices
   automatically**, Check Now, version and last check. With that setting on, this Mac also checks
   quietly every 30 minutes on all channels, and on launch, wake and network
@@ -653,7 +652,7 @@ runs Update all by itself when this device's own check finds a newer build on it
 devices first, this device last. Each device still updates from its own channel with its own
 signature checks, and a device whose "Let paired devices start updates" is off is skipped as before.
 
-- **Default.** On for Beta and Nightly, off for Stable. Until the person flips the switch the default
+- **Default.** On for Beta, off for Stable. Until the person flips the switch the default
   follows the channel; their own choice then stays, whatever the channel. Existing installs keep the
   channel they picked. Setup: Steady turns it off, Early and Newest turn it on, and typing "update
   automatically" or "no automatic updates" sets it on its own. On the Mac it needs automatic checks.
@@ -723,10 +722,9 @@ Never commit any private key or keystore. `.gitignore` already blocks `*.jks`.
 
 Releases are built and published through `.github/workflows/release.yml` when pushing `v*` tags or dispatching the workflow manually. Local release packaging can also be tested with `scripts/continoid/release.sh` (see [releasing.md](releasing.md)).
 
-### Install channels: Homebrew cask and Obtainium
+### Homebrew cask
 
 - **Homebrew cask** `continoid` in [continoid/homebrew-tap](https://github.com/continoid/homebrew-tap) (`Casks/continoid.rb`, template in `packaging/homebrew/Casks/continoid.rb`). It pins each architecture's `version` and `sha256`, selects the matching DMG, and removes the quarantine attribute because builds are ad-hoc signed. `scripts/continoid/bump-cask.py` updates the two cask entries independently.
-- **Obtainium** links are built by `scripts/continoid/obtainium.py` (`python3 scripts/continoid/obtainium.py update docs/user-guide.md`) and matched by `android/app/src/main/java/dev/continoid/android/setup/Obtainium.kt`.
 
 `cut-release.py promote` moves `EDITION_NEXT_VERSION` on after a Stable release (to the next minor version by
 default).

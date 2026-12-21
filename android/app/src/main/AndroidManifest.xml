@@ -65,6 +65,7 @@
          redraws when the app starts, so that permission is removed from the merged manifest. -->
     <uses-permission tools:node="remove" android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />
     <!-- Codes from messages: a companion link to the Mac (Companion Device Manager) makes Android 15+
          show Continoid the text of code messages. Optional: phones without it use the ADB command. -->
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
@@ -132,6 +133,17 @@
             android:authorities="${applicationId}.clipboard"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <activity
+            android:name=".usb.UsbAccessoryActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED" />
+            </intent-filter>
+            <meta-data android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
+                android:resource="@xml/continoid_accessory" />
+        </activity>
         <activity
             android:name=".MainActivity"
             android:documentLaunchMode="never"

@@ -8,6 +8,7 @@ import Foundation
  */
 
 enum ConnectionRoute: String, Equatable {
+    case usb = "usb"
     /// A private LAN range (RFC 1918, link-local, IPv6 unique local) or a `.local` name.
     case sameNetwork = "same_network"
     /// A private overlay network: 100.64.0.0/10 (carrier-grade NAT, Tailscale) or Tailscale's IPv6 range.
@@ -202,7 +203,7 @@ func healthToken(_ value: String) -> String {
 func dropReasonText(_ reason: String) -> String {
     switch reason {
     case "heartbeat_timeout": L10n.text("health.drop.heartbeat", fallback: "Stopped answering")
-    case "reset_by_peer", "closed_by_peer", "broken_pipe", "aborted": L10n.text("health.drop.peer", fallback: "Closed by the phone")
+    case "reset_by_peer", "closed_by_peer", "broken_pipe", "aborted": L10n.text("health.drop.peer", fallback: "Closed by the device")
     case "network_unreachable", "host_unreachable", "timed_out", "not_connected": L10n.text("health.drop.network", fallback: "Network changed or unreachable")
     case "local_network_denied": L10n.text("health.drop.localNetwork", fallback: "Local Network access is off")
     case "replaced", "duplicate": L10n.text("health.drop.replaced", fallback: "Replaced by a newer connection")
@@ -220,6 +221,7 @@ func routeChipText(_ health: ConnectionHealthSnapshot?) -> String? {
 
 func routeText(_ route: ConnectionRoute) -> String {
     switch route {
+    case .usb: L10n.text("connect.route.usb", fallback: "USB")
     case .sameNetwork: L10n.text("health.route.same", fallback: "Same network")
     case .privateNetwork: L10n.text("health.route.private", fallback: "Private network")
     case .otherNetwork: L10n.text("health.route.other", fallback: "Another network")

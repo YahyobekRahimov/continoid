@@ -12,7 +12,7 @@ HOST=${1:?usage: build-macos-remote.sh <host> <output-dir>}
 OUTPUT=${2:?usage: build-macos-remote.sh <host> <output-dir>}
 : "${CONTINOID_VERSION_NAME:?set CONTINOID_VERSION_NAME}"
 : "${CONTINOID_BUILD_NUMBER:?set CONTINOID_BUILD_NUMBER}"
-# One folder per build, so two releases (a nightly and a hand-run one) never share it.
+# One folder per build, so two releases never share it.
 REMOTE=/tmp/continoid-release-$(date -u +%Y%m%d%H%M%S)-$$
 mkdir -p "$OUTPUT"
 P12=${CONTINOID_MAC_P12:-$HOME/.config/continoid/macos-codesign.p12}

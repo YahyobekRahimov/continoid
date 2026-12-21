@@ -14,7 +14,7 @@ struct RemoteControlCard: View {
 
     var body: some View {
         FeatureCard(card: .remoteControl, toggle: featureToggle(.remoteInput, model, actions),
-                    info: L10n.text("remote.footnote", fallback: "Allow each phone that may control this Mac. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.")) {
+                    info: L10n.text("remote.footnote", fallback: "Allow each device that may control this Mac. Typing, keys and slides use a short list of keys; shortcuts such as Quit or Lock are never sent.")) {
             SyncStatusLine(key: .featureRemoteInput, model: model, actions: actions)
             if let session = model.remoteSession {
                 SettingsRow(title: String(format: L10n.text("remote.pill.title", fallback: "%@ is controlling this Mac"), session.deviceName),
@@ -32,13 +32,13 @@ struct RemoteControlCard: View {
             }
             if !model.trustedDevices.isEmpty {
                 DeviceChoicesRow(feature: SettingsCardID.remoteControl.title, chips: DeviceChoices.remoteControl(model, actions),
-                               anchor: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
+                               anchor: L10n.text("remote.devices", fallback: "Devices allowed to control this Mac"),
                                subtitle: model.globalFeatures[.remoteInput] != true && model.trustedDevices.contains(where: { model.remoteGrant(for: $0.id) })
                                    ? L10n.text("remote.grant.globalOffShort", fallback: "Remote control is off on this Mac") : nil)
             }
         } more: {
             SettingsCard(title: L10n.text("remote.log", fallback: "Session log"),
-                         info: L10n.text("remote.log.detail", fallback: "Kept only on this Mac, for 30 days. It records which phone controlled this Mac, when, for how long and how many moves, clicks and keys, never what was typed.")) {
+                         info: L10n.text("remote.log.detail", fallback: "Kept only on this Mac, for 30 days. It records which device controlled this Mac, when, for how long and how many moves, clicks and keys, never what was typed.")) {
                 if model.remoteAudit.isEmpty {
                     SettingsRow(title: L10n.text("remote.log.empty", fallback: "No remote control yet"), divider: false) { EmptyView() }
                 } else {
@@ -75,7 +75,7 @@ private struct AccessibilityRow: View {
                     subtitleIsWarning: !trusted,
                     info: trusted
                         ? L10n.text("remote.accessibility.on", fallback: "macOS requires it for any app that moves the pointer or types; Continoid uses it only during a session you can see.")
-                        : L10n.text("remote.accessibility.off", fallback: "Needed to move the pointer and type. macOS asks when you first allow a phone. If you said no, turn on Continoid in Privacy & Security > Accessibility.")) {
+                        : L10n.text("remote.accessibility.off", fallback: "Needed to move the pointer and type. macOS asks when you first allow a device. If you said no, turn on Continoid in Privacy & Security > Accessibility.")) {
             if trusted {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
@@ -160,22 +160,22 @@ func auditReasonText(_ entry: RemoteControlAuditEntry) -> String {
     // A phone that watched this Mac's screen (MacScreenShare) has its own reasons.
     if entry.mode == MacScreenShare.auditMode { return displayAuditReasonText(entry.endReason) }
     return switch entry.reason {
-    case .user: L10n.text("remote.reason.user", fallback: "Stopped on the phone")
-    case .leftScreen: L10n.text("remote.reason.leftScreen", fallback: "Closed on the phone")
-    case .screenOff: L10n.text("remote.reason.screenOff", fallback: "Phone screen turned off")
+    case .user: L10n.text("remote.reason.user", fallback: "Stopped on the device")
+    case .leftScreen: L10n.text("remote.reason.leftScreen", fallback: "Closed on the device")
+    case .screenOff: L10n.text("remote.reason.screenOff", fallback: "Device screen turned off")
     case .localStop: L10n.text("remote.reason.localStop", fallback: "Stopped on this Mac")
     case .timeout: L10n.text("remote.reason.timeout", fallback: "Ended after 6 seconds without input")
     case .disabled: entry.accepted
         ? L10n.text("remote.reason.disabled", fallback: "Ended: permission turned off")
-        : L10n.text("remote.reason.refusedDisabled", fallback: "Refused: not allowed for this phone")
+        : L10n.text("remote.reason.refusedDisabled", fallback: "Refused: not allowed for this device")
     case .permissionRequired: entry.accepted
         ? L10n.text("remote.reason.permissionLost", fallback: "Ended: Accessibility access was removed")
         : L10n.text("remote.reason.refusedPermission", fallback: "Refused: Accessibility access needed")
-    case .busy: L10n.text("remote.reason.busy", fallback: "Refused: another phone was in control")
+    case .busy: L10n.text("remote.reason.busy", fallback: "Refused: another device was in control")
     case .invalid: L10n.text("remote.reason.invalid", fallback: "Refused: the request was not valid")
     case .unsupported: L10n.text("remote.reason.unsupported", fallback: "Refused: not supported")
     case .disconnected: L10n.text("remote.reason.disconnected", fallback: "Connection lost")
-    case .replaced: L10n.text("remote.reason.replaced", fallback: "Restarted from the phone")
+    case .replaced: L10n.text("remote.reason.replaced", fallback: "Restarted from the device")
     case nil: entry.endReason
     }
 }
@@ -214,7 +214,7 @@ enum MacScreenSettings {
     static let scope = "display-share"
     static var cardTitle: String { L10n.text("display.settings.card", fallback: "This Mac\u{2019}s screen") }
     static var footnote: String {
-        L10n.text("display.settings.note", fallback: "Seeing and controlling are separate: a phone controls this screen only if it may also use Remote control. While a phone watches, the pill at the top of the screen names it, with Stop.")
+        L10n.text("display.settings.note", fallback: "Seeing and controlling are separate: a device controls this screen only if it may also use Remote control. While a device watches, the pill at the top of the screen names it, with Stop.")
     }
     static var displayTitle: String { L10n.text("display.settings.display", fallback: "Screen to share") }
     static var recordingTitle: String { L10n.text("display.settings.recording", fallback: "Screen Recording access") }
@@ -340,7 +340,7 @@ private struct ScreenRecordingRow: View {
                     subtitle: allowed ? nil : L10n.text("display.grant.recordingOff", fallback: "Needs Screen Recording access"),
                     subtitleIsWarning: !allowed,
                     info: allowed
-                        ? L10n.text("display.settings.recording.on", fallback: "Continoid captures the screen only while a phone you allow is watching.")
+                        ? L10n.text("display.settings.recording.on", fallback: "Continoid captures the screen only while a device you allow is watching.")
                         : L10n.text("display.settings.recording.off", fallback: "Needed to share this screen. Turn on Continoid in Privacy & Security > Screen & System Audio Recording.")) {
             if allowed {
                 HStack(spacing: 4) {

@@ -21,11 +21,11 @@ enum PhoneQuietAvailability: Equatable {
     func instructions(for phoneName: String) -> String? {
         switch self {
         case .waiting:
-            return L10n.text("quick.quiet.waiting", fallback: "Waiting for the phone’s quiet controls…")
+            return L10n.text("quick.quiet.waiting", fallback: "Waiting for the device’s quiet controls…")
         case .unsupported:
             return String(format: L10n.text("quick.quiet.update", fallback: "Update Continoid on %@ to use DND and Silence."), phoneName)
         case .disabled:
-            return String(format: L10n.text("quick.quiet.enable", fallback: "On %@, search Continoid Settings for ‘Quiet phone from Mac’ and enable it for this Mac."), phoneName)
+            return String(format: L10n.text("quick.quiet.enable", fallback: "On %@, search Continoid Settings for ‘Quiet device from Mac’ and enable it for this Mac."), phoneName)
         case .ready:
             return nil
         }

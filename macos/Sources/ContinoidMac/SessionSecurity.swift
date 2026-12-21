@@ -81,7 +81,7 @@ enum PairingRules {
     /// Answering this offer sets the user's own pairing aside (parks it) instead of refusing the offer as busy at the
     /// code: only for the tapped device's committed offer from one of its addresses, while that pairing is pending.
     /// Allow pairing here does not widen this. Setup's pair step holds it while the user's own dial runs, so an offer
-    /// that only copies the tapped ID is answered like any other offer and then refused as busy; the own pairing stays.
+    /// that only copies the tapped ID cannot reserve the pairing prompt and is refused as busy.
     static func yieldsOwnPairing(ownPending: Bool, committedOffer: Bool, target: CrossedPairingTarget?,
                                  remoteDeviceID: String, sourceAddress: String?) -> Bool {
         guard ownPending, committedOffer, let target else { return false }
@@ -122,8 +122,8 @@ enum PairingRules {
         case .busy: .busy
         case .rateLimited: .rateLimited
         case .notArmed: nil
-        // This end only sends uncommitted offers to devices it trusts, so these two mean something else went wrong.
-        case .needsProtocol2, .notTrusted: .invalid
+        case .needsProtocol2: .oldVersion
+        case .notTrusted: .invalid
         }
     }
 }

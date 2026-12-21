@@ -11,6 +11,8 @@ interface ScreenLink {
 
     /** The session's 16-byte contract nonce (phone_control_draft1); all zero, which binds nothing, when unknown. */
     val connection: ByteArray get() = ByteArray(16)
+    /** A USB route (or an authenticated switch to it) can be replaced without ending capture. */
+    val canHandoff: Boolean get() = false
 }
 
 /** A control-capable stream's phone control (phone_control_draft1, PhoneControlHub). Every call is quick. */
@@ -29,7 +31,7 @@ interface ScreenEncoderControl {
     fun setBitrate(bitsPerSecond: Long)
 }
 
-enum class ScreenStreamPhase { STARTING, STREAMING, ENDED }
+enum class ScreenStreamPhase { STARTING, STREAMING, HANDOFF, ENDED }
 
 /**
  * One stream from this phone to one Mac: screen.start, waiting for screen.started, frames paced on the
@@ -41,10 +43,10 @@ class ScreenStream(
     val deviceId: String,
     val macName: String,
     val requestId: String?,
-    private val link: ScreenLink,
+    link: ScreenLink,
     private val clock: () -> Long,
     private val log: (String) -> Unit = {},
-    override val streamId: String = UUID.randomUUID().toString(),
+    streamId: String = UUID.randomUUID().toString(),
     /** Where screen.stop is written: stops come from the main thread too, and sockets may not be written there. */
     private val stopWriter: (Runnable) -> Unit = { it.run() },
     /** Where screen.geometry and screen.control are written, in order, so input handling never waits for a frame. */
@@ -52,7 +54,13 @@ class ScreenStream(
     /** Video, or accessibility screenshots about 3 a second when nobody approved video (unattended access). */
     val mode: ScreenMode = ScreenMode.VIDEO,
 ) : dev.continoid.android.control.ControlStreamLink {
+    @Volatile private var link: ScreenLink = link
+    @Volatile override var streamId: String = streamId
+        private set
     @Volatile var encoder: ScreenEncoderControl? = null
+    private val continuityId = streamId
+    private var handoffUntil = 0L
+    private var size: IntArray? = null
 
     /** Set before [start] for a control-capable stream (the Mac shows phone_control_draft1 and has a grant here). */
     @Volatile var control: StreamControl? = null
@@ -73,15 +81,15 @@ class ScreenStream(
 
     private val sendLock = Any()
     private val sequence = AtomicLong(0)
-    private val guard = ScreenSequenceGuard()
+    private var guard = ScreenSequenceGuard()
     private val pacer = ScreenPacer()
-    private val startedAt = clock()
-    private val bitrate = if (mode == ScreenMode.SCREENSHOTS) {
+    private var startedAt = clock()
+    private var bitrate = if (mode == ScreenMode.SCREENSHOTS) {
         ScreenBitrate(startedAt, StillFrameRates.START_BITRATE, StillFrameRates.MAX_BITRATE)
     } else {
         ScreenBitrate(startedAt)
     }
-    private val window = ScreenStatsWindow(startedAt)
+    private var window = ScreenStatsWindow(startedAt)
     private var frameNumber = 0L
     private var lastKeyRequestAt = Long.MIN_VALUE / 2
     @Volatile private var lastAckAt = startedAt
@@ -90,18 +98,26 @@ class ScreenStream(
 
     /** Sends screen.start, with the control object when the stream is control-capable. False when the session is gone. */
     fun start(width: Int, height: Int, displayWidth: Int = width, displayHeight: Int = height): Boolean {
+        synchronized(sendLock) { size = intArrayOf(width, height, displayWidth, displayHeight) }
+        return sendStart(width, height, displayWidth, displayHeight, resumeFrom = null)
+    }
+
+    private fun sendStart(width: Int, height: Int, displayWidth: Int, displayHeight: Int, resumeFrom: String?): Boolean {
         val fps = if (mode == ScreenMode.SCREENSHOTS) StillFrameRates.FPS else ScreenRates.FPS
         val info = ScreenStartInfo(width, height, fps, bitrate.bitrate, requestId, mode)
         val offer = control?.offer(width, height, displayWidth, displayHeight)
-        val sent = synchronized(sendLock) { link.sendJson(ScreenKinds.START, screenStartPayload(streamId, sequence.incrementAndGet(), info, offer)) }
+        val sent = synchronized(sendLock) {
+            if (phase != ScreenStreamPhase.STARTING) return false
+            link.sendJson(ScreenKinds.START, screenStartPayload(streamId, sequence.incrementAndGet(), info, offer, resumeFrom))
+        }
         log("SCREEN start stream=${streamId.take(8)} size=${width}x$height bitrate=${bitrate.bitrate} mode=${mode.name.lowercase()} control=${offer != null} sent=$sent")
-        if (!sent) end(ScreenStopReason.FAILED, tell = false)
+        if (!sent && !suspendIfRecoverable()) end(ScreenStopReason.FAILED, tell = false)
         return sent
     }
 
     /** A message from the Mac on some stream; ignored unless it is this stream's and in sequence. */
     fun receive(message: ScreenMacMessage) {
-        if (message.streamId != streamId || phase == ScreenStreamPhase.ENDED || !guard.accept(message.sequence)) return
+        if (message.streamId != streamId || phase == ScreenStreamPhase.ENDED || phase == ScreenStreamPhase.HANDOFF || !guard.accept(message.sequence)) return
         val now = clock()
         when (message) {
             is ScreenMacMessage.Started -> synchronized(this) {
@@ -136,10 +152,11 @@ class ScreenStream(
 
     /** screen.geometry or screen.control, numbered and written in order on the control writer. */
     override fun send(kind: String, payload: (sequence: Long) -> JSONObject): Boolean {
-        if (phase == ScreenStreamPhase.ENDED) return false
+        if (phase == ScreenStreamPhase.ENDED || phase == ScreenStreamPhase.HANDOFF) return false
+        val sendingStream = streamId
         controlWriter(Runnable {
             synchronized(sendLock) {
-                if (phase != ScreenStreamPhase.ENDED) link.sendJson(kind, payload(sequence.incrementAndGet()))
+                if (phase != ScreenStreamPhase.ENDED && phase != ScreenStreamPhase.HANDOFF && streamId == sendingStream) link.sendJson(kind, payload(sequence.incrementAndGet()))
             }
         })
         return true
@@ -147,7 +164,55 @@ class ScreenStream(
 
     /** The capture has a new size or the display rotated: control moves to a new geometry generation. */
     fun resized(width: Int, height: Int, displayWidth: Int, displayHeight: Int) {
-        if (phase != ScreenStreamPhase.ENDED) control?.resized(width, height, displayWidth, displayHeight)
+        synchronized(sendLock) { size = intArrayOf(width, height, displayWidth, displayHeight) }
+        if (phase != ScreenStreamPhase.ENDED && phase != ScreenStreamPhase.HANDOFF) control?.resized(width, height, displayWidth, displayHeight)
+    }
+
+    /** Keep the already-approved capture and release input during a bounded, same-peer route change. */
+    fun suspendForRouteChange(): Boolean {
+        val previous = synchronized(sendLock) {
+            synchronized(this) {
+                if (phase == ScreenStreamPhase.HANDOFF) return true
+                if (phase == ScreenStreamPhase.ENDED || size == null) return false
+                handoffUntil = clock() + dev.continoid.android.usb.USB_HANDOFF_TIMEOUT_MILLIS
+                phase = ScreenStreamPhase.HANDOFF
+                pacer.clear()
+                control.also { control = null }
+            }
+        }
+        previous?.ended()
+        return true
+    }
+
+    private fun suspendIfRecoverable(): Boolean = phase == ScreenStreamPhase.HANDOFF ||
+        (link.canHandoff && suspendForRouteChange())
+
+    /** The newly authenticated session is for the same trusted device. A fresh stream and control
+     * nonce prevent old input packets or frames from being replayed across the route change. */
+    fun resume(newLink: ScreenLink, makeControl: (ScreenStream) -> StreamControl?): Boolean {
+        val resumed = synchronized(sendLock) {
+            synchronized(this) {
+                if (phase != ScreenStreamPhase.HANDOFF || clock() >= handoffUntil) return false
+                val dimensions = size ?: return false
+                link = newLink
+                streamId = UUID.randomUUID().toString()
+                sequence.set(0)
+                guard = ScreenSequenceGuard()
+                frameNumber = 0
+                startedAt = clock()
+                lastAckAt = startedAt
+                lastKeyRequestAt = Long.MIN_VALUE / 2
+                window = ScreenStatsWindow(startedAt)
+                bitrate = if (mode == ScreenMode.SCREENSHOTS) ScreenBitrate(startedAt, StillFrameRates.START_BITRATE, StillFrameRates.MAX_BITRATE)
+                    else ScreenBitrate(startedAt)
+                pacer.clear()
+                control = makeControl(this)
+                phase = ScreenStreamPhase.STARTING
+                dimensions
+            }
+        }
+        encoder?.setBitrate(bitrate.bitrate)
+        return sendStart(resumed[0], resumed[1], resumed[2], resumed[3], resumeFrom = continuityId)
     }
 
     /**
@@ -156,6 +221,7 @@ class ScreenStream(
      */
     fun onEncodedFrame(accessUnit: ByteArray, key: Boolean, parameterSets: Boolean, captureMillis: Long, captureMicros: Long) {
         if (phase != ScreenStreamPhase.STREAMING || accessUnit.isEmpty()) return
+        val sendingStream = streamId
         val now = clock()
         if (accessUnit.size > ScreenLimits.PART_MAX_BYTES * ScreenLimits.MAX_PARTS) {
             window.dropped()
@@ -179,7 +245,7 @@ class ScreenStream(
             }
         }
         val ok = synchronized(sendLock) {
-            if (phase != ScreenStreamPhase.STREAMING) return
+            if (phase != ScreenStreamPhase.STREAMING || streamId != sendingStream) return
             val frame = ++frameNumber
             val count = (accessUnit.size + ScreenLimits.PART_MAX_BYTES - 1) / ScreenLimits.PART_MAX_BYTES
             val first = sequence.get() + 1
@@ -190,7 +256,7 @@ class ScreenStream(
             if (written) pacer.written(frame, clock()) else pacer.unsent(frame)
             written
         }
-        if (ok) window.sent(accessUnit.size) else end(ScreenStopReason.FAILED, tell = false)
+        if (ok) window.sent(accessUnit.size) else if (streamId == sendingStream && !suspendIfRecoverable()) end(ScreenStopReason.FAILED, tell = false)
     }
 
     /** Once a second: timeouts, the bit rate's growth, and screen.stats. */
@@ -198,6 +264,10 @@ class ScreenStream(
         val now = clock()
         when (phase) {
             ScreenStreamPhase.ENDED -> return
+            ScreenStreamPhase.HANDOFF -> {
+                if (now >= handoffUntil) end(ScreenStopReason.TIMEOUT, tell = false)
+                return
+            }
             ScreenStreamPhase.STARTING -> if (now - startedAt >= ScreenLimits.STARTED_TIMEOUT_MILLIS) {
                 log("SCREEN no screen.started stream=${streamId.take(8)}")
                 end(ScreenStopReason.TIMEOUT, tell = true)

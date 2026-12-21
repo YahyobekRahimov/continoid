@@ -18,7 +18,7 @@
     <string name="call_quiet_access">Доступ к медиа и звонкам приложений</string>
     <string name="call_quiet_access_on">Доступ к уведомлениям включён. Доступны медиасеансы и поддерживаемые уведомления о звонках.</string>
     <string name="call_quiet_access_off">Разрешите доступ к уведомлениям для управления медиасеансами и чтения состояния звонков приложений. Обычную пересылку уведомлений можно не включать.</string>
-    <string name="call_quiet_status">Медиа на этом телефоне</string>
+    <string name="call_quiet_status">Медиа на этом устройстве</string>
     <string name="call_quiet_ready">Готово к началу разрешённого звонка. Позже можно включить воспроизведение вручную.</string>
     <string name="call_quiet_pending">Ожидание подтверждения паузы от плееров.</string>
     <string name="call_quiet_unavailable">Управление медиа недоступно. Проверьте доступ к уведомлениям и разрешения устройств.</string>
@@ -27,6 +27,6 @@
     <string name="call_quiet_peers_waiting">При передаче состояния звонка устройства сообщают фактический результат. Доставка сообщения не подтверждает остановку медиа.</string>
     <string name="call_quiet_peer_counts">Ответов: %1$d · На паузе: %2$d · Звук отключён: %3$d · Ограничено: %4$d</string>
     <string name="call_quiet_reset_title">Верните звук медиа перед сбросом</string>
-    <string name="call_quiet_reset_detail">Continoid не смог безопасно вернуть отключённый им звук медиа. Включите звук кнопками громкости телефона и повторите сброс. Данные и запись восстановления сохранены.</string>
+    <string name="call_quiet_reset_detail">Continoid не смог безопасно вернуть отключённый им звук медиа. Включите звук кнопками громкости устройства и повторите сброс. Данные и запись восстановления сохранены.</string>
     <string name="call_quiet_reset_retry">Повторить сброс</string>
 </resources>

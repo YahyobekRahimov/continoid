@@ -189,6 +189,7 @@ struct DisplayStartInfo: Equatable {
     var control: Bool
     var displayName: String?
     var extended = false
+    var resumeFrom: String? = nil
 }
 
 enum DisplayPayloads {
@@ -205,6 +206,7 @@ enum DisplayPayloads {
         ]
         if let name = info.displayName.map(boundedDisplayName), !name.isEmpty { payload["displayName"] = name }
         if info.extended { payload["extended"] = true }
+        if let resumeFrom = info.resumeFrom { payload["resumeFrom"] = resumeFrom }
         return payload
     }
 

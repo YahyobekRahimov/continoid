@@ -8,12 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.continoid.android.R
-import dev.continoid.android.UpdateChannel
 import dev.continoid.android.setup.OemChecklist
 import dev.continoid.android.setup.OemStep
 import dev.continoid.android.ui.theme.ContinoidTheme
 
-/** The v0.10 rows in Settings: Privacy (Permissions, Reset), General (OEM checklist, Run setup again), About (Obtainium). */
+/** The v0.10 rows in Settings: Privacy (Permissions, Reset), General (OEM checklist, Run setup again). */
 data class SetupSettingsState(
     /** This phone's maker stops background apps: its steps (General). */
     val oem: OemChecklist? = null,
@@ -24,7 +23,6 @@ class SetupSettingsActions(
     val openReset: () -> Unit = {},
     val runSetup: () -> Unit = {},
     val openOemStep: (OemStep) -> Unit = {},
-    val addToObtainium: () -> Unit = {},
 )
 
 /** Privacy: Permissions, then Reset Continoid on this device. */
@@ -76,21 +74,6 @@ internal fun GroupScope.generalSetupRows(actions: SetupSettingsActions) {
             shape, stringResource(R.string.setup_run_again), stringResource(R.string.setup_run_again_detail),
             ContinoidIcons.Refresh, Tint.BLUE, onClick = actions.runSetup,
         ) { SetupChevron() }
-    }
-}
-
-/** About: Add to Obtainium, for the app's current update channel. */
-@Composable
-fun ObtainiumRow(channel: UpdateChannel, actions: SetupSettingsActions) {
-    RowGroup(Modifier.padding(top = 24.dp)) { obtainiumRow(channel, actions) }
-}
-
-internal fun GroupScope.obtainiumRow(channel: UpdateChannel, actions: SetupSettingsActions) {
-    row { shape ->
-        ListRow(
-            shape, stringResource(R.string.obtainium_title), stringResource(R.string.obtainium_detail, channelTitle(channel)),
-            ContinoidIcons.Download, Tint.GREEN, onClick = actions.addToObtainium,
-        ) { Icon(ContinoidIcons.OpenInNew, null, tint = ContinoidTheme.colors.onSurfaceVariant) }
     }
 }
 

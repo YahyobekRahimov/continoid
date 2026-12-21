@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The row's own title, which the search registry finds it by.
 enum NotificationQuietText {
-    static var row: String { L10n.text("quiet.title", fallback: "Mute phone notifications") }
+    static var row: String { L10n.text("quiet.title", fallback: "Mute device notifications") }
 }
 
 /*
@@ -153,12 +153,12 @@ final class NotificationQuiet: ObservableObject {
 
     /// "Quiet until 14:30", "Quiet until you turn them on", or nil when not quiet.
     func summary(_ now: Date = Date()) -> String? {
-        if isIndefinite { return L10n.text("quiet.summary.indefinite", fallback: "Phone notifications are not shown on this Mac until you turn them back on.") }
+        if isIndefinite { return L10n.text("quiet.summary.indefinite", fallback: "Device notifications are not shown on this Mac until you turn them back on.") }
         guard let until, until > now else { return nil }
         let formatter = DateFormatter()
         formatter.timeStyle = .short
         formatter.dateStyle = Calendar.current.isDateInToday(until) ? .none : .medium
-        return String(format: L10n.text("quiet.summary.until", fallback: "Phone notifications are not shown on this Mac until %@. Calls still ring."),
+        return String(format: L10n.text("quiet.summary.until", fallback: "Device notifications are not shown on this Mac until %@. Calls still ring."),
                       formatter.string(from: until))
     }
 }

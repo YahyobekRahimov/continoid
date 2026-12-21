@@ -602,8 +602,7 @@ private fun chosenLine(id: String, key: String): Pair<Int, Int>? {
     return when (id) {
         "focus" -> R.string.setup_q_focus_summary to R.string.setup_a_focus_both
         "updates" -> R.string.setup_q_updates_summary to when (key) {
-            Answers.NEWEST -> R.string.setup_a_updates_newest
-            Answers.EARLY -> R.string.setup_a_updates_early
+            Answers.NEWEST, Answers.EARLY -> R.string.setup_a_updates_early
             else -> R.string.setup_a_updates_steady
         }
         "updates_auto" -> R.string.setup_q_updates_auto_summary to if (key == Answers.NO) R.string.setup_a_no else R.string.setup_a_yes

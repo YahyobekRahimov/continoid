@@ -15,9 +15,9 @@ enum CodeModelUnavailableReason: Equatable {
     var detail: String {
         switch self {
         case .macOSVersion:
-            L10n.text("codes.model.needsMacOS", fallback: "Update to macOS 13.3 or later to read codes here. You can still use codes on your phone.")
+            L10n.text("codes.model.needsMacOS", fallback: "Update to macOS 13.3 or later to read codes here. You can still use codes on your device.")
         case .modelNotBundled:
-            L10n.text("codes.model.missingManifest", fallback: "This build has no code model download. Install a Continoid release with the model or use codes on your phone.")
+            L10n.text("codes.model.missingManifest", fallback: "This build has no code model download. Install a Continoid release with the model or use codes on your device.")
         }
     }
 }
@@ -227,7 +227,7 @@ struct CodesCard: View {
                 .disabled(!model.codesEnabled)
         } more: {
             SettingsToggle(title: L10n.text("codes.email", fallback: "Also read codes in email"),
-                           info: L10n.text("codes.email.detail", fallback: "Gmail, Outlook, Proton Mail and Spark on your phone. Read on this Mac."),
+                           info: L10n.text("codes.email.detail", fallback: "Gmail, Outlook, Proton Mail and Spark on your device. Read on this Mac."),
                            synced: model.syncs(.codesEmail), isOn: model.codesEmail, set: actions.setCodesEmail)
                 .disabled(!model.codesEnabled)
             SyncStatusLine(key: .codesEmail, model: model, actions: actions)
@@ -243,7 +243,7 @@ struct CodesCard: View {
                         subtitle: model.codeLinkStatus ?? model.codeAccess.text,
                         subtitleIsWarning: model.codeLinkStatus == nil && model.codeAccess.isWarning) {
                 if model.codeAccess.offersLink {
-                    Button(L10n.text("codes.link", fallback: "Link this phone to the Mac"), action: actions.linkPhone)
+                    Button(L10n.text("codes.link", fallback: "Link this device to the Mac"), action: actions.linkPhone)
                         .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
                 }
             }
@@ -426,7 +426,7 @@ struct CodeModelDownloadSheet: View {
                     Text(L10n.text("codes.sheet.title", fallback: "Read codes on this Mac"))
                         .font(BrandFont.heading(20))
                         .foregroundStyle(c.on)
-                    Text(L10n.text("codes.sheet.subtitle", fallback: "A small AI model finds the one-time code in each text message from your phone and shows it with a Copy button."))
+                    Text(L10n.text("codes.sheet.subtitle", fallback: "A small AI model finds the one-time code in each text message from your device and shows it with a Copy button."))
                         .font(BrandFont.body(13))
                         .foregroundStyle(c.on2)
                         .fixedSize(horizontal: false, vertical: true)

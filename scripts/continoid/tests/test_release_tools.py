@@ -1,6 +1,6 @@
 """Tests for scripts/continoid/release_tools.py. Run: python3 -m unittest discover -s scripts/continoid/tests
 
-Set CONTINOID_UPDATE_FIXTURE=1 to rewrite scripts/continoid/testdata/feed-sample/{stable,beta,nightly}.json (read by the
+Set CONTINOID_UPDATE_FIXTURE=1 to rewrite scripts/continoid/testdata/feed-sample/{stable,beta}.json (read by the
 Android and macOS tests). legacy-0.11-*.* there are the feeds as published for 0.11.0-rev.1 Beta 3; keep them.
 """
 
@@ -114,12 +114,8 @@ class VersionTests(unittest.TestCase):
         now = dt.datetime(2026, 11, 16, 13, 15, tzinfo=dt.timezone.utc)
         self.assertEqual(release_tools.resolve_version("stable", "1.1.0", None, now), ("1.1.0", "v1.1.0"))
         self.assertEqual(release_tools.resolve_version("beta", "1.1.0", "1.1.0-beta.1", now), ("1.1.0-beta.1", "v1.1.0-beta.1"))
-        # One tag per build (UTC minute); the version name keeps the date the apps accept.
-        self.assertEqual(release_tools.resolve_version("nightly", "1.1.0", None, now), ("1.1.0-nightly.20261116", "nightly-20261116.1315"))
-        later = dt.datetime(2026, 11, 16, 18, 2, tzinfo=dt.timezone.utc)
-        self.assertEqual(release_tools.resolve_version("nightly", "1.1.0", None, later)[1], "nightly-20261116.1802")
         for channel, requested in [("beta", None), ("beta", "1.1.0"), ("stable", "1.1.0-beta.1"),
-                                   ("nightly", "1.1.0-nightly.20261116"), ("beta", "1.2.0-beta.1"), ("canary", None),
+                                   ("nightly", None), ("nightly", "1.1.0-nightly.20261116"), ("beta", "1.2.0-beta.1"), ("canary", None),
                                    # New releases never use the pre-1.0 form.
                                    ("beta", "1.1.0-rev.1-beta.1"), ("stable", "1.1.0-rev.1")]:
             with self.assertRaises(release_tools.ReleaseError, msg=f"{channel} {requested}"):
@@ -262,22 +258,23 @@ class AssembleTests(unittest.TestCase):
 
     def test_appcast_merges_channels_and_keeps_newest(self):
         previous = self.root / "published"
+        previous.mkdir()
+        (previous / "appcast.xml").write_bytes((FIXTURE_DIR / "legacy-0.11-appcast.xml").read_bytes())
+        self.assertTrue(any(item["channel"] == "nightly" for item in release_tools.parse_appcast((previous / "appcast.xml").read_bytes())))
         builds = []
-        for day in range(1, 13):
-            dist = self.root / f"n{day}"
-            build = 263000000 + day * 10_000
+        for number in range(1, 8):
+            dist = self.root / f"b{number}"
+            build = 263200000 + number * 100
             builds.append(build)
-            version = f"1.1.0-nightly.202610{day:02d}"
-            self.fixture.assemble(dist, "nightly", version, build, f"nightly-202610{day:02d}",
-                                  previous=previous if previous.exists() else None)
-            previous.mkdir(exist_ok=True)
-            for name in ("nightly.json", "appcast.xml"):
-                (previous / name).write_bytes((dist / "channels" / name).read_bytes())
+            version = f"1.1.0-beta.{number}"
+            self.assertEqual(self.fixture.assemble(dist, "beta", version, build, f"v{version}", previous=previous), 0)
+            self.publish_feeds(dist, previous)
         dist = self.root / "stable"
-        self.fixture.assemble(dist, "stable", "1.1.0", 263200000, "v1.1.0", previous=previous)
+        self.assertEqual(self.fixture.assemble(dist, "stable", "1.1.0", 263201000, "v1.1.0", previous=previous), 0)
         items = release_tools.parse_appcast((dist / "channels" / "appcast.xml").read_bytes())
-        nightly = [int(i["version"]) for i in items if i["channel"] == "nightly"]
-        self.assertEqual(nightly, sorted(builds, reverse=True)[:10])
+        beta = [int(i["version"]) for i in items if i["channel"] == "beta"]
+        self.assertEqual(beta, sorted(builds, reverse=True)[:5])
+        self.assertNotIn("nightly", [i["channel"] for i in items])
         self.assertEqual(items[0]["channel"], "stable")
         self.assertNotIn("<sparkle:channel>stable", (dist / "channels" / "appcast.xml").read_text())
 
@@ -290,79 +287,55 @@ class AssembleTests(unittest.TestCase):
         code = self.fixture.assemble(self.root / "second", "beta", "1.1.0-beta.3", 262000000, "v1.1.0-beta.3", previous=published)
         self.assertEqual(code, 1)
 
-    def test_two_nightlies_on_one_day_both_publish_in_build_order(self):
-        published = self.root / "published"
-        first = self.root / "first"
-        self.fixture.assemble(first, "nightly", "1.1.0-nightly.20261026", 262990900, "nightly-20261026.0900")
-        published.mkdir()
-        for name in ("nightly.json", "appcast.xml"):
-            (published / name).write_bytes((first / "channels" / name).read_bytes())
-        second = self.root / "second"
-        self.assertEqual(self.fixture.assemble(second, "nightly", "1.1.0-nightly.20261026", 262991400, "nightly-20261026.1400", previous=published), 0)
-        items = release_tools.parse_appcast((second / "channels" / "appcast.xml").read_bytes())
-        # Same version name, two builds: both stay, newest first, like the releases on GitHub.
-        self.assertEqual([i["version"] for i in items if i["channel"] == "nightly"], ["262991400", "262990900"])
-        older = self.root / "older"
-        self.assertEqual(self.fixture.assemble(older, "nightly", "1.1.0-nightly.20261026", 262990800, "nightly-20261026.0800", previous=published), 1)
-
-    def test_second_nightly_of_a_day_verifies_against_its_own_item(self):
-        # 16 Nov: the second nightly's zip has the same file name as the first's, whose item stays in the
-        # appcast; verify checked the new zip against the old item's signature and stopped the release.
-        published = self.root / "published"
-        first = self.root / "first"
-        self.fixture.assemble(first, "nightly", "1.1.0-nightly.20261116", 263191353, "nightly-20261116.1353")
-        published.mkdir()
-        for name in ("nightly.json", "appcast.xml"):
-            (published / name).write_bytes((first / "channels" / name).read_bytes())
-        self.fixture.zip.write_bytes(self.fixture.zip.read_bytes() + b"second build")
-        second = self.root / "second"
-        self.assertEqual(self.fixture.assemble(second, "nightly", "1.1.0-nightly.20261116", 263191818, "nightly-20261116.1818", previous=published), 0)
-        items = release_tools.parse_appcast((second / "channels" / "appcast.xml").read_bytes())
-        self.assertEqual(len([i for i in items if i["url"].endswith("Continoid-1.1.0-nightly.20261116-macOS.zip")]), 2)
-        report = release_tools.verify(second, self.props, self.fixture.public)
-        self.assertEqual(sum("appcast: Continoid-1.1.0-nightly.20261116-macOS.zip EdDSA ok" in line for line in report), 1)
-        # A tampered zip for this release still fails.
-        (second / "release" / "Continoid-1.1.0-nightly.20261116-macOS.zip").write_bytes(b"evil")
-        with self.assertRaises(release_tools.ReleaseError):
-            release_tools.verify(second, self.props, self.fixture.public)
+    def test_android_only_release_retires_nightly_appcast_entries(self):
+        live = self.root / "live"
+        live.mkdir()
+        (live / "appcast.xml").write_bytes((FIXTURE_DIR / "legacy-0.11-appcast.xml").read_bytes())
+        dist = self.root / "android-only"
+        self.assertEqual(self.fixture.assemble(dist, "beta", "1.1.0-beta.1", 263201200,
+                                               "v1.1.0-beta.1", previous=live, mac=False), 0)
+        self.assertEqual(release_tools.main(["rebase", "--dist", str(dist), "--previous-channels", str(live)]), 0)
+        items = release_tools.parse_appcast((dist / "channels" / "appcast.xml").read_bytes())
+        self.assertTrue(items)
+        self.assertNotIn("nightly", [i["channel"] for i in items])
+        self.assertEqual(release_tools.main(["verify", "--dist", str(dist), "--ed-public-key", self.fixture.public]), 0)
 
     def publish_feeds(self, dist, published):
         published.mkdir(exist_ok=True)
-        for name in ("beta.json", "nightly.json", "stable.json", "appcast.xml"):
+        for name in ("beta.json", "stable.json", "appcast.xml"):
             if (dist / "channels" / name).is_file():
                 (published / name).write_bytes((dist / "channels" / name).read_bytes())
 
     def test_rebase_keeps_items_published_meanwhile(self):
-        # A beta and a nightly both assembled from the same published feeds; the beta publishes first.
+        # Two releases assemble from the same published feeds; the beta publishes first.
         start = self.root / "start"
-        self.fixture.assemble(self.root / "s", "stable", "1.1.0", 262900000, "v1.1.0")
+        self.fixture.assemble(self.root / "s", "stable", "1.0.0", 262900000, "v1.0.0")
         self.publish_feeds(self.root / "s", start)
         beta = self.root / "beta"
-        nightly = self.root / "nightly"
+        stable = self.root / "stable"
         self.fixture.assemble(beta, "beta", "1.1.0-beta.1", 262980000, "v1.1.0-beta.1", previous=start)
-        self.fixture.assemble(nightly, "nightly", "1.1.0-nightly.20261026", 262990900, "nightly-20261026.0900", previous=start)
+        self.fixture.assemble(stable, "stable", "1.1.0", 262990900, "v1.1.0", previous=start)
         live = self.root / "live"
         self.publish_feeds(self.root / "s", live)
         self.assertEqual(release_tools.main(["rebase", "--dist", str(beta), "--previous-channels", str(live)]), 0)
         self.publish_feeds(beta, live)
-        # The nightly's own appcast predates the beta; rebasing on the live feeds keeps the beta item.
-        self.assertEqual(release_tools.main(["rebase", "--dist", str(nightly), "--previous-channels", str(live)]), 0)
-        channels = [i["channel"] for i in release_tools.parse_appcast((nightly / "channels" / "appcast.xml").read_bytes())]
-        self.assertEqual(sorted(channels), ["beta", "nightly", "stable"])
-        self.assertEqual(release_tools.main(["verify", "--dist", str(nightly), "--ed-public-key", self.fixture.public]), 0)
+        self.assertEqual(release_tools.main(["rebase", "--dist", str(stable), "--previous-channels", str(live)]), 0)
+        channels = [i["channel"] for i in release_tools.parse_appcast((stable / "channels" / "appcast.xml").read_bytes())]
+        self.assertEqual(sorted(channels), ["beta", "stable", "stable"])
+        self.assertEqual(release_tools.main(["verify", "--dist", str(stable), "--ed-public-key", self.fixture.public]), 0)
 
     def test_rebase_refuses_when_a_newer_build_is_out_and_keeps_the_other_platform(self):
         live = self.root / "live"
         newer = self.root / "newer"
-        self.fixture.assemble(newer, "nightly", "1.1.0-nightly.20261026", 262991400, "nightly-20261026.1400")
+        self.fixture.assemble(newer, "beta", "1.1.0-beta.2", 262991400, "v1.1.0-beta.2")
         self.publish_feeds(newer, live)
         older = self.root / "older"
-        self.fixture.assemble(older, "nightly", "1.1.0-nightly.20261026", 262990900, "nightly-20261026.0900")
+        self.fixture.assemble(older, "beta", "1.1.0-beta.1", 262990900, "v1.1.0-beta.1")
         self.assertEqual(release_tools.main(["rebase", "--dist", str(older), "--previous-channels", str(live)]), 3)
         android_only = self.root / "android-only"
-        self.fixture.assemble(android_only, "nightly", "1.1.0-nightly.20261026", 262991500, "nightly-20261026.1500", mac=False)
+        self.fixture.assemble(android_only, "beta", "1.1.0-beta.3", 262991500, "v1.1.0-beta.3", mac=False)
         self.assertEqual(release_tools.main(["rebase", "--dist", str(android_only), "--previous-channels", str(live)]), 0)
-        feed = json.loads((android_only / "channels" / "nightly.json").read_text())
+        feed = json.loads((android_only / "channels" / "beta.json").read_text())
         self.assertEqual(feed["macos"]["build"], 262991400)
         self.assertFalse((android_only / "channels" / "appcast.xml").exists())
 
@@ -472,7 +445,7 @@ class Beta3CompatibilityTests(unittest.TestCase):
                 self.assertEqual(beta3_macos(feed, channel), (versions.legacy_name(version), build))
         # A phone on Beta reads stable.json and beta.json and installs the highest versionCode.
         candidates = [beta3_android(json.loads((FIXTURE_DIR / f"{c}.json").read_text()), c) for c in ("stable", "beta")]
-        self.assertEqual(max(code for _, code in candidates if code > BETA3_BUILD), max(b for c, _, b, _ in FIXTURES if c != "nightly"))
+        self.assertEqual(max(code for _, code in candidates if code > BETA3_BUILD), max(b for _, _, b, _ in FIXTURES))
 
     def test_beta3_would_have_skipped_a_feed_with_the_plain_name(self):
         # Why versionName keeps the old form: the plain 1.0 name fails Beta 3's pattern.
@@ -536,7 +509,6 @@ class Beta3CompatibilityTests(unittest.TestCase):
 
 
 FIXTURES = (
-    ("nightly", "1.1.0-nightly.20261116", 263200900, "nightly-20261116.0900"),
     ("beta", "1.1.0-beta.1", 263201200, "v1.1.0-beta.1"),
     ("stable", "1.1.0", 263241200, "v1.1.0"),
 )

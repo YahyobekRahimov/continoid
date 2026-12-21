@@ -158,14 +158,14 @@ enum SettingsSearchRegistry {
         let beforeSending = L10n.text("optimize.title", fallback: "Before sending")
         let quickActions = L10n.text("settings.quickActions", fallback: "Quick actions")
         let macActionsCard = L10n.text("settings.macActions", fallback: "Mac actions")
-        let remoteDevices = L10n.text("remote.devices", fallback: "Phones allowed to control this Mac")
+        let remoteDevices = L10n.text("remote.devices", fallback: "Devices allowed to control this Mac")
         let activityCard = L10n.text("settings.activity", fallback: "Activity")
         let loggingCard = L10n.text("settings.logging", fallback: "Logging")
         let licencesCard = L10n.text("licences.title", fallback: "Licences")
         let pairCard = L10n.text("devices.pair", fallback: "Pair a new device")
         let manualPairing = L10n.text("devices.pair.manual", fallback: "Pair manually")
         let developerOn: (SettingsModel) -> Bool = { $0.developerMenu }
-        let smsSwitch = L10n.text("sms.toggle", fallback: "Your phone\u{2019}s texts on this Mac")
+        let smsSwitch = L10n.text("sms.toggle", fallback: "Your device’s texts on this Mac")
         let bySms: (title: String, shown: (SettingsModel) -> Bool) = (smsSwitch, { $0.smsEnabled })
         let optimizing: (SettingsModel) -> Bool = { _ in
             MainActor.assumeIsolated { SendPreferences.shared.optimization.imageMode == .optimize }
@@ -184,7 +184,7 @@ enum SettingsSearchRegistry {
             row("devices.pairAddress", .pair, section: manualPairing, L10n.text("devices.pair.address", fallback: "Tailscale name or IP address"),
                 L10n.text("devices.pair.address.detail", fallback: "Allow pairing on the other device first."), pair + ["tailnet", "ip address"]),
             row("devices.pairQR", .pair, section: manualPairing, L10n.text("localPair.title", fallback: "Pair with a QR code"),
-                L10n.text("localPair.android.detail", fallback: "For Android phones with Continoid installed."), pair + ["android", "scan", "qr-код", "сканировать"]),
+                L10n.text("localPair.android.detail", fallback: "For Android devices with Continoid installed."), pair + ["android", "scan", "qr-код", "сканировать"]),
             row("androidDownload", .pair, section: L10n.text("devices.pair.android", fallback: "Android app"), AndroidDownload.title, AndroidDownload.subtitle,
                 ["android", "apk", "install", "download", "qr code", "установить", "скачать", "qr-код"]),
             row("devices.away", .away, SettingsPane.away.title,
@@ -205,7 +205,7 @@ enum SettingsSearchRegistry {
                 clipboard + ["history", "search", "история", "поиск"]),
             row("clipboard.screenshots", .clipboard, more: true,
                 L10n.text("settings.autoScreenshot", fallback: "Send screenshots automatically"),
-                L10n.text("settings.autoScreenshot.detail", fallback: "New screenshots on this Mac go to the selected phone through Files. To send them in the other direction, turn this on on the phone."),
+                L10n.text("settings.autoScreenshot.detail", fallback: "New screenshots on this Mac go to the selected device through Files. To send them in the other direction, turn this on on the device."),
                 clipboard + ["screenshot", "screenshot sync", "screen shot", "скриншот", "снимок экрана"]),
             row("clipboard.handoff", .clipboard, more: true, HandoffText.title, HandoffText.detail, ["handoff", "universal clipboard", "apple"], sync: .handoffTakeover),
             row("clipboard.eager", .clipboard, more: true, L10n.text("settings.clipboardEager", fallback: "Send right away up to"),
@@ -221,12 +221,12 @@ enum SettingsSearchRegistry {
             row("notifications.mac", .notifications, L10n.text("settings.macNotifications", fallback: "Mac notifications"), nil,
                 notifications + ["permission", "banner", "разрешение"]),
             row("notifications.quiet", .notifications, NotificationQuietText.row,
-                L10n.text("quiet.detail", fallback: "Hide this phone\u{2019}s notifications on this Mac for 1 to 24 hours, or until you turn them back on. Calls still ring."),
+                L10n.text("quiet.detail", fallback: "Hide this device’s notifications on this Mac for 1 to 24 hours, or until you turn them back on. Calls still ring."),
                 notifications + ["mute", "quiet", "do not disturb", "silence", "без звука", "тишина", "не беспокоить"]),
             row("notifications.codes", .codes, section: codesCard, L10n.text("codes.toggle", fallback: "Show codes from text messages"),
                 L10n.text("codes.toggle.detail", fallback: "\u{201C}Code 482913 from HDFC Bank\u{201D} with a Copy button. Off by default."), codes, sync: .codesEnabled),
             row("notifications.codesEmail", .codes, more: true, section: codesCard, L10n.text("codes.email", fallback: "Also read codes in email"),
-                L10n.text("codes.email.detail", fallback: "Gmail, Outlook, Proton Mail and Spark on your phone. Read on this Mac."),
+                L10n.text("codes.email.detail", fallback: "Gmail, Outlook, Proton Mail and Spark on your device. Read on this Mac."),
                 codes + codesEmail, sync: .codesEmail),
             row("notifications.codesEngine", .codes, section: codesCard, L10n.text("codes.engine", fallback: "Read codes"), nil,
                 codes + ["on this mac", "model", "download", "gemma", "модель"]),
@@ -242,10 +242,10 @@ enum SettingsSearchRegistry {
                 codes + ["bank", "payment", "blocklist"]),
             row("notifications.codesAccess", .codes, more: true, section: codesCard, L10n.text("codes.access", fallback: "Code access"), nil,
                 codes + ["bluetooth", "link this phone", "companion"]),
-            row("notifications.focusShare", .focus, section: focusCard, L10n.text("focus.share", fallback: "Share Focus with phones"),
-                L10n.text("focus.share.detail", fallback: "Phones that follow this Mac turn on Do Not Disturb with your Focus"), focus, sync: .focusShare),
-            row("notifications.focusFollow", .focus, section: focusCard, L10n.text("focus.follow", fallback: "Follow the phone\u{2019}s Do Not Disturb"),
-                L10n.text("focus.follow.detail", fallback: "Runs your Shortcut when Do Not Disturb turns on or off on a phone that shares it"), focus, sync: .focusFollow),
+            row("notifications.focusShare", .focus, section: focusCard, L10n.text("focus.share", fallback: "Share Focus with devices"),
+                L10n.text("focus.share.detail", fallback: "Devices that follow this Mac turn on Do Not Disturb with your Focus"), focus, sync: .focusShare),
+            row("notifications.focusFollow", .focus, section: focusCard, L10n.text("focus.follow", fallback: "Follow the device’s Do Not Disturb"),
+                L10n.text("focus.follow.detail", fallback: "Runs your Shortcut when Do Not Disturb turns on or off on a device that shares it"), focus, sync: .focusFollow),
             row("notifications.focusOn", .focus, section: focusCard, L10n.text("focus.follow.on", fallback: "When it turns on, run"), nil,
                 focus + shortcut, visible: { $0.focusSync.follow }),
             row("notifications.focusOff", .focus, section: focusCard, L10n.text("focus.follow.off", fallback: "When it turns off, run"), nil,
@@ -256,18 +256,18 @@ enum SettingsSearchRegistry {
 
             // Text messages
             row("messages.switch", .messages, smsSwitch,
-                L10n.text("sms.toggle.detail", fallback: "Read and answer conversations in the Messages window, and reply from text notifications. Off by default. Messages travel only between your phone and this Mac, encrypted; Continoid never becomes the phone\u{2019}s default SMS app."),
+                L10n.text("sms.toggle.detail", fallback: "Read and answer conversations in the Messages window, and reply from text notifications. Off by default. Messages travel only between your device and this Mac, encrypted; Continoid never becomes the device’s default SMS app."),
                 sms + ["group", "pictures", "группа"], sync: .featureSms),
             row("messages.keep", .messages, section: smsCard, L10n.text("sms.keep", fallback: "Keep conversations on this Mac"),
-                L10n.text("sms.keep.detail", fallback: "Up to 200 conversations, readable only by your account, so they open instantly. Off: they load from the phone each time. Images are never kept."), sms,
+                L10n.text("sms.keep.detail", fallback: "Up to 200 conversations, readable only by your account, so they open instantly. Off: they load from the device each time. Images are never kept."), sms,
                 revealedBy: bySms),
             row("messages.delete", .messages, section: smsCard, L10n.text("sms.delete", fallback: "Delete messages on this Mac"),
-                L10n.text("sms.delete.detail", fallback: "Your phone keeps every message."), sms + ["clear", "удалить"], revealedBy: bySms),
+                L10n.text("sms.delete.detail", fallback: "Your device keeps every message."), sms + ["clear", "удалить"], revealedBy: bySms),
 
             // Calls
             feature(.calls, .calls, .calls, calls),
             row("calls.phoneLinks", .calls, more: true, L10n.text("settings.phoneLinks", fallback: "Phone links"),
-                L10n.text("settings.phoneLinks.detail", fallback: "Open tel: links from browsers and other apps with Continoid, to call from the phone. The browser still asks first."),
+                L10n.text("settings.phoneLinks.detail", fallback: "Open tel: links from browsers and other apps with Continoid, to call from the device. The browser still asks first."),
                 calls + ["tel", "browser", "default app"]),
             row("calls.otherApps", .calls, L10n.text("settings.calls.otherApps", fallback: "When another app asks to call"), nil, calls),
             row("calls.ring", .calls, L10n.text("settings.calls.ring", fallback: "Ring for incoming calls"), nil, calls + ["ringtone", "sound", "звук"]),
@@ -308,10 +308,10 @@ enum SettingsSearchRegistry {
                 ["merge", "replace", "conflict", "заменить"], sync: .folderConflict),
             row("files.tag", .files, more: true, L10n.text("settings.files.tag", fallback: "Tag received files in Finder"),
                 L10n.text("settings.files.tag.detail", fallback: "Adds the Continoid tag, so Finder can list everything received from other devices."), ["finder", "tag", "метка"]),
-            row("files.camera", .files, more: true, L10n.text("camera.settings.clipboard", fallback: "Copy photos from the phone camera to the clipboard"),
+            row("files.camera", .files, more: true, L10n.text("camera.settings.clipboard", fallback: "Copy photos from the device camera to the clipboard"),
                 L10n.text("camera.settings.clipboard.detail", fallback: "Ready to paste as soon as the photo arrives"), ["camera", "photo", "take photo", "камера", "фото"]),
-            row("files.phoneQuality", .files, more: true, L10n.text("settings.phoneFiles.quality", fallback: "Copy and download from the phone"), nil,
-                ["phone files", "copy", "download", "optimize", "optimise", "original", "compress", "копировать", "загрузить", "оригинал", "сжать"]),
+            row("files.phoneQuality", .files, more: true, L10n.text("settings.phoneFiles.quality", fallback: "Copy and download from the device"), nil,
+                ["phone files", "tablet files", "device files", "планшет", "copy", "download", "optimize", "optimise", "original", "compress", "копировать", "загрузить", "оригинал", "сжать"]),
             row("files.photos", .files, more: true, section: beforeSending, L10n.text("optimize.images", fallback: "Photos"), nil, ["resize", "compress", "optimise", "optimize", "сжать"]),
             row("files.format", .files, more: true, section: beforeSending, L10n.text("optimize.format", fallback: "Format"), nil, ["webp", "jpeg", "heic"], visible: optimizing),
             row("files.quality", .files, more: true, section: beforeSending, L10n.text("optimize.quality", fallback: "Quality"), nil, ["compress", "качество"], visible: optimizing),
@@ -320,7 +320,7 @@ enum SettingsSearchRegistry {
             row("files.stripCamera", .files, more: true, section: beforeSending, L10n.text("optimize.strip.camera", fallback: "Remove camera details"),
                 L10n.text("optimize.strip.camera.detail", fallback: "Make, model, lens and serial numbers."), ["exif", "metadata"]),
             row("files.stripDates", .files, more: true, section: beforeSending, L10n.text("optimize.strip.dates", fallback: "Remove dates"),
-                L10n.text("optimize.strip.dates.detail", fallback: "When it was taken. The phone's gallery sorts by this."), ["exif", "metadata", "date"]),
+                L10n.text("optimize.strip.dates.detail", fallback: "When it was taken. The device's gallery sorts by this."), ["exif", "metadata", "date"]),
             row("files.videos", .files, more: true, section: beforeSending, L10n.text("optimize.videos", fallback: "Videos"),
                 L10n.text("optimize.videos.detail", fallback: "HEVC with this Mac's hardware encoder"), ["hevc", "compress", "video", "видео"]),
             row("files.folders", .files, more: true, section: beforeSending, L10n.text("optimize.folders", fallback: "Folders"), nil, ["zip", "folder", "папки"]),
@@ -328,8 +328,8 @@ enum SettingsSearchRegistry {
 
             // Media and quick actions
             feature(.media, .media, .media, media),
-            row("media.phoneKeys", .media, L10n.text("phoneMedia.keys", fallback: "Use the media keys for the phone"),
-                L10n.text("phoneMedia.keys.detail", fallback: "The Mac’s media keys control the selected phone while it has an active player. This Mac only."),
+            row("media.phoneKeys", .media, L10n.text("phoneMedia.keys", fallback: "Use the media keys for the device"),
+                L10n.text("phoneMedia.keys.detail", fallback: "The Mac’s media keys control the selected device while it has an active player. This Mac only."),
                 media + ["keys", "клавиши"]),
             row("media.player", .media, L10n.text("settings.media.player", fallback: "Player"),
                 L10n.text("settings.media.player.detail", fallback: "Automatic follows whatever is playing on this Mac. Or pick one app."), media),
@@ -352,9 +352,9 @@ enum SettingsSearchRegistry {
             row("media.macActionsAccessibility", .macActions, section: macActionsCard, L10n.text("remote.accessibility", fallback: "Accessibility access"), nil,
                 ["lock", "permission", "разрешение"], scope: SettingsCardID.macActions.rawValue,
                 visible: { $0.globalFeatures[.macActions] == true && $0.macActions.isOn(.lock) && !$0.accessibilityTrusted }),
-            row("media.apps", .macActions, more: true, L10n.text("actions.apps", fallback: "Apps a phone can open"), nil, ["open app", "launch", "приложения"]),
-            row("media.shortcuts", .macActions, more: true, L10n.text("actions.shortcuts", fallback: "Shortcuts a phone can run"), nil, ["shortcuts", "automation", "быстрые команды"]),
-            row("media.devices", .macActions, L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"), nil, ["allow", "permission", "разрешить"],
+            row("media.apps", .macActions, more: true, L10n.text("actions.apps", fallback: "Apps a device can open"), nil, ["open app", "launch", "приложения"]),
+            row("media.shortcuts", .macActions, more: true, L10n.text("actions.shortcuts", fallback: "Shortcuts a device can run"), nil, ["shortcuts", "automation", "быстрые команды"]),
+            row("media.devices", .macActions, L10n.text("actions.devices", fallback: "Devices allowed to use Mac actions"), nil, ["allow", "permission", "разрешить"],
                 visible: { !$0.trustedDevices.isEmpty }),
             row("media.log", .macActions, more: true, L10n.text("actions.log", fallback: "Action log"), nil, logs + activity),
             row("media.shortcutLink", .links, section: shortcutCard, ShortcutAction.link.displayTitle, nil, shortcut + ["url", "link"]),
@@ -380,7 +380,7 @@ enum SettingsSearchRegistry {
             // Privacy
             row("privacy.permissions", .permissions, L10n.setup("permissions.title", fallback: "Permissions"), nil, ["permissions", "access", "разрешения"]),
             row("privacy.revealAuth", .revealAuth, RevealAuthText.row,
-                L10n.text("revealAuth.detail", fallback: "Texts, calls, photos, files and phone screens, which keep working while the phone is locked."),
+                L10n.text("revealAuth.detail", fallback: "Texts, calls, photos, files and device screens, which keep working while the device is locked."),
                 ["touch id", "password", "apple watch", "lock", "authentication", "face id", "пароль", "блокировка"]),
             row("privacy.previews", .activity, section: activityCard, L10n.text("settings.previews", fallback: "Show previews in activity"),
                 L10n.text("settings.previews.detail", fallback: "Clipboard text, app names and callers. Off keeps only what happened."), previews, sync: .activityPreviews),
@@ -405,7 +405,7 @@ enum SettingsSearchRegistry {
             row("privacy.logRemote", .logging, more: true, section: loggingCard, L10n.text("settings.logging.remote", fallback: "Remote control sessions"),
                 L10n.text("settings.logging.remote.detail", fallback: "When a session ends and why; the remote control audit keeps its own record"), logs),
             row("privacy.diagnostics", .logging, section: loggingCard, L10n.text("settings.diagnostics.export", fallback: "Save Logs"),
-                L10n.text("settings.diagnostics.detail", fallback: "Saves logs from this Mac and connected phones in one JSON file. Excludes clipboard and notification content, file names, addresses and device identifiers."),
+                L10n.text("settings.diagnostics.detail", fallback: "Saves logs from this Mac and connected devices in one JSON file. Excludes clipboard and notification content, file names, addresses and device identifiers."),
                 logs + ["export", "report", "bug"]),
             row("privacy.clearLogs", .logging, section: loggingCard, L10n.text("settings.logging.clear", fallback: "Clear logs"),
                 L10n.text("settings.logging.clear.detail", fallback: "Deletes the diagnostics log on this Mac"), logs),
@@ -415,10 +415,10 @@ enum SettingsSearchRegistry {
             // Updates
             row("updates.status", .updates, checkForUpdates, nil, updates + ["install", "check now", "установить"]),
             row("updates.devices", .updates, more: true, L10n.text("updateAll.devices", fallback: "Your devices"),
-                L10n.text("updateAll.devices.detail", fallback: "This Mac and the phones connected to it. Macs are not connected to each other."), updates + ["update all", "phone"]),
+                L10n.text("updateAll.devices.detail", fallback: "This Mac and the devices connected to it. Macs are not connected to each other."), updates + ["update all", "phone"]),
             row("updates.channel", .updates, L10n.text("updates.channel", fallback: "Release channel"),
                 L10n.text("updates.channel.note", fallback: "Switching to a steadier channel waits for its next release; nothing is downgraded."),
-                updates + ["stable", "nightly", "стабильный"]),
+                updates + ["stable", "beta", "стабильный"]),
             row("updates.automatic", .updates, more: true, L10n.text("updates.automatic", fallback: "Check automatically"), nil, updates + ["automatic", "автоматически"]),
             row("updates.auto", .updates, AutoUpdateText.title, AutoUpdateText.subtitle, updates + ["automatic", "автоматически"], sync: .updatesAutoAll),
             row("updates.remoteStart", .updates, more: true, L10n.text("updates.remoteStart", fallback: "Let paired devices start updates on this Mac"),
@@ -612,7 +612,7 @@ enum SettingsSearchRegistry {
             }
             // The phone's chip in Remote control's Devices row (the old "Phones allowed to control this Mac" list).
             out.append(SettingsSearchEntry(id: "remote.device.\(device.id)", card: .remoteControl,
-                                           section: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"),
+                                           section: L10n.text("remote.devices", fallback: "Devices allowed to control this Mac"),
                                            title: device.name, keywords: remote + ["allow", "разрешить"], scope: device.id, anchor: remoteGrant))
             if !model.restrictedDevices.contains(device.id) {
                 out.append(SettingsSearchEntry(id: "display.device.\(device.id)", card: .macScreen,
@@ -620,15 +620,15 @@ enum SettingsSearchRegistry {
                                                scope: MacScreenSettings.scope))
             }
             out.append(SettingsSearchEntry(id: "media.device.\(device.id)", card: .macActions,
-                                           section: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"),
+                                           section: L10n.text("actions.devices", fallback: "Devices allowed to use Mac actions"),
                                            title: device.name, keywords: featureWords(.macActions) + ["allow", "разрешить"], scope: device.id, anchor: macActionsGrant))
         }
         for app in model.macActions.apps {
-            out.append(SettingsSearchEntry(id: "media.app.\(app.bundleID)", card: .macActions, section: L10n.text("actions.apps", fallback: "Apps a phone can open"),
+            out.append(SettingsSearchEntry(id: "media.app.\(app.bundleID)", card: .macActions, section: L10n.text("actions.apps", fallback: "Apps a device can open"),
                                            title: app.name, subtitle: app.bundleID, keywords: ["app", "приложение"], more: true))
         }
         for shortcut in model.macActions.shortcuts {
-            out.append(SettingsSearchEntry(id: "media.shortcut.\(shortcut.id)", card: .macActions, section: L10n.text("actions.shortcuts", fallback: "Shortcuts a phone can run"),
+            out.append(SettingsSearchEntry(id: "media.shortcut.\(shortcut.id)", card: .macActions, section: L10n.text("actions.shortcuts", fallback: "Shortcuts a device can run"),
                                            title: shortcut.name, keywords: ["shortcut", "быстрая команда"], more: true))
         }
         return out

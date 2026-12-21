@@ -17,7 +17,7 @@ media and documents the way Telegram shows them, and media from the phone that f
 
 ### Mac
 
-- **Phone files** window (panel button, Devices page): a phone picker and four sections.
+- **Android files** window (called Phone files before 1.0.5) (panel button, Devices page): a phone picker and four sections.
   - **Photos and Videos**: the phone's gallery, newest first, date headers, video durations.
   - **Files**: recent documents from the phone's granted folders.
   - **Folders**: the granted places and `Download/Continoid`, with a breadcrumb, sorting by name,

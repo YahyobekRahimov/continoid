@@ -55,15 +55,15 @@ class UpdateLogicTest {
     @Test fun channelsReadTheirOwnFeedAndEveryMoreStableFeed() {
         assertEquals(listOf(UpdateChannel.STABLE), UpdateChannel.STABLE.feedChannels)
         assertEquals(listOf(UpdateChannel.STABLE, UpdateChannel.BETA), UpdateChannel.BETA.feedChannels)
-        assertEquals(UpdateChannel.entries.toList(), UpdateChannel.NIGHTLY.feedChannels)
+        assertEquals(listOf(UpdateChannel.STABLE, UpdateChannel.BETA), UpdateChannel.entries.toList())
         assertEquals(UpdateChannel.STABLE, UpdateChannel.fromKey(null))
         assertEquals(UpdateChannel.STABLE, UpdateChannel.fromKey("canary"))
-        assertEquals(UpdateChannel.NIGHTLY, UpdateChannel.fromKey("nightly"))
+        assertEquals(UpdateChannel.BETA, UpdateChannel.fromKey("nightly"))
     }
 
     @Test fun feedUrlsUseTheConfiguredHttpsBase() {
         assertEquals("$base/stable.json", UpdateFeeds.feedUrl(base, UpdateChannel.STABLE))
-        assertEquals("$base/nightly.json", UpdateFeeds.feedUrl("$base/", UpdateChannel.NIGHTLY))
+        assertEquals("$base/beta.json", UpdateFeeds.feedUrl("$base/", UpdateChannel.BETA))
         assertThrows(IllegalArgumentException::class.java) { UpdateFeeds.feedUrl("http://example.com", UpdateChannel.BETA) }
     }
 
@@ -108,14 +108,14 @@ class UpdateLogicTest {
     @Test fun versionNamesMustMatchTheirChannel() {
         assertTrue(UpdateFeeds.versionNameMatchesChannel("0.6.0-rev.1", UpdateChannel.STABLE))
         assertTrue(UpdateFeeds.versionNameMatchesChannel("0.6.0-rev.2-beta.3", UpdateChannel.BETA))
-        assertTrue(UpdateFeeds.versionNameMatchesChannel("0.6.0-rev.2-nightly.20261025", UpdateChannel.NIGHTLY))
+        assertFalse(UpdateFeeds.versionNameMatchesChannel("0.6.0-rev.2-nightly.20261025", UpdateChannel.BETA))
         assertFalse(UpdateFeeds.versionNameMatchesChannel("0.6.0-rev.2-beta.3", UpdateChannel.STABLE))
         assertFalse(UpdateFeeds.versionNameMatchesChannel("0.6.0-rc.2", UpdateChannel.STABLE))
-        assertFalse(UpdateFeeds.versionNameMatchesChannel("0.6.0-rev.2-nightly.2026", UpdateChannel.NIGHTLY))
+        assertNull(VersionNames.parse("0.6.0-rev.2-nightly.2026"))
         // From 1.0 the edition has its own semver; the names from before it stay valid.
         assertTrue(UpdateFeeds.versionNameMatchesChannel("1.0.0", UpdateChannel.STABLE))
         assertTrue(UpdateFeeds.versionNameMatchesChannel("1.0.0-beta.2", UpdateChannel.BETA))
-        assertTrue(UpdateFeeds.versionNameMatchesChannel("1.1.0-nightly.20261116", UpdateChannel.NIGHTLY))
+        assertFalse(UpdateFeeds.versionNameMatchesChannel("1.1.0-nightly.20261116", UpdateChannel.BETA))
         assertFalse(UpdateFeeds.versionNameMatchesChannel("1.0.0-beta.2", UpdateChannel.STABLE))
         assertFalse(UpdateFeeds.versionNameMatchesChannel("1.0.0", UpdateChannel.BETA))
         assertFalse(UpdateFeeds.versionNameMatchesChannel("1.0.0-rc.1", UpdateChannel.STABLE))
@@ -181,7 +181,6 @@ class UpdateLogicTest {
         val expected = mapOf(
             UpdateChannel.STABLE to ("1.1.0" to 263_241_200L),
             UpdateChannel.BETA to ("1.1.0-beta.1" to 263_201_200L),
-            UpdateChannel.NIGHTLY to ("1.1.0-nightly.20261116" to 263_200_900L),
         )
         expected.forEach { (channel, version) ->
             val parsed = UpdateFeeds.parseAndroid(fixture("${channel.key}.json"), channel, appId, prefix)!!
@@ -205,8 +204,10 @@ class UpdateLogicTest {
         }
         assertEquals(listOf("1.1.0-rev.1", "1.1.0-rev.1-beta.1"), beta3OnBeta.map { it.first })
         assertEquals(263_241_200L, Beta3Feeds.selectUpdate(BETA3_BUILD, beta3OnBeta.map { it.second }))
-        val nightly = Beta3Feeds.parseAndroid(fixture("nightly.json"), UpdateChannel.NIGHTLY, appId, prefix)!!
-        assertEquals("1.1.0-rev.1-nightly.20261116" to 263_200_900L, nightly)
+        // The retired feed may exist on older mirrors; a current client will reject it.
+        assertThrows(UpdateFeedException::class.java) {
+            UpdateFeeds.parseAndroid(fixture("nightly.json"), UpdateChannel.BETA, appId, prefix)
+        }
         // The plain 1.1 name in versionName would have been skipped: that is why the feeds keep the old form there.
         val plain = JSONObject(fixture("beta.json")).apply { getJSONObject("android").put("versionName", "1.1.0-beta.1") }.toString()
         assertThrows(UpdateFeedException::class.java) { Beta3Feeds.parseAndroid(plain, UpdateChannel.BETA, appId, prefix) }
@@ -222,7 +223,6 @@ class UpdateLogicTest {
             return when (channel) {
                 UpdateChannel.STABLE -> !versionName.contains("-beta.") && !versionName.contains("-nightly.")
                 UpdateChannel.BETA -> versionName.contains("-beta.")
-                UpdateChannel.NIGHTLY -> versionName.contains("-nightly.")
             }
         }
 

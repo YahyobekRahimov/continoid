@@ -565,6 +565,15 @@ final class MacScreenShareTests: XCTestCase {
         XCTAssertNotNil(lease)
         XCTAssertEqual(sources.first?.started?.display, virtual)
         XCTAssertEqual(link.last(DisplayKinds.start)?["extended"] as? Bool, true)
+        viewer(DisplayKinds.started, [:])
+        let original = share.stream?.streamID
+        share.routeChanging(phone)
+        link = FakeLink()
+        share.routeReady(phone)
+        XCTAssertEqual(creations, 1)
+        XCTAssertNotNil(lease, "the same virtual display survives the route handoff")
+        XCTAssertEqual(link.last(DisplayKinds.start)?["extended"] as? Bool, true)
+        XCTAssertEqual(link.last(DisplayKinds.start)?["resumeFrom"] as? String, original)
         share.disconnected(phone)
         XCTAssertNil(lease)
         XCTAssertTrue(sources.first?.stopped == true)
@@ -697,6 +706,34 @@ final class MacScreenShareTests: XCTestCase {
         share.setGrant(.always, for: "phone-2")
         share.receiveRequest(requestData(), from: "phone-2", deviceName: "Tablet")
         XCTAssertEqual(lastStatus(), "busy", "one stream at a time")
+    }
+
+    func testUSBHandoffPreservesApprovedCaptureAndUsesNewBinding() throws {
+        make()
+        controlGranted = true
+        streaming(grant: .ask)
+        viewer(DisplayKinds.control, ["action": "begin"])
+        XCTAssertEqual(share.controllerDevice, phone)
+        let old = try XCTUnwrap(share.stream)
+        let oldID = old.streamID
+        share.routeChanging(phone)
+        XCTAssertNil(share.controllerDevice, "input is released on the old binding")
+        now = now.addingTimeInterval(7)
+        share.tick()
+        XCTAssertTrue(share.stream === old)
+        XCTAssertFalse(sources[0].stopped)
+        let newLink = FakeLink()
+        link = newLink
+        share.peer = { [unowned self] _ in MacScreenPeer(name: "Tablet", identityKey: self.identity, transport: 5, connection: [UInt8](repeating: 11, count: 16), wired: true) }
+        share.routeReady(phone)
+        let resumed = try XCTUnwrap(newLink.last(DisplayKinds.start))
+        XCTAssertEqual(resumed["resumeFrom"] as? String, oldID)
+        XCTAssertEqual(resumed["transport"] as? Int, 5)
+        XCTAssertNotEqual(resumed["streamId"] as? String, oldID)
+        XCTAssertEqual(sources.count, 1)
+        XCTAssertEqual(encoders.count, 1)
+        XCTAssertTrue(share.stream === old)
+        XCTAssertFalse(encoders[0].invalidated)
     }
 
     func testANewRequestEndsTheOldStreamAndAReconnectNeverResumes() {

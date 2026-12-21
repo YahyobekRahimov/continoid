@@ -231,6 +231,7 @@ class SetupFlowTest {
         assertEquals("BETA", early.facts.value(SetupSetting.UPDATE_CHANNEL))
         assertEquals("false", early.facts.value(SetupSetting.AUTO_UPDATES))
         val newest = start(fresh(), mapOf("updates" to Answers.NEWEST))
+        assertEquals("BETA", newest.facts.value(SetupSetting.UPDATE_CHANNEL))
         assertEquals("true", newest.facts.value(SetupSetting.AUTO_UPDATES))
         val steady = start(fresh(), mapOf("updates" to Answers.STEADY, "updates_auto" to Answers.YES))
         assertEquals("STABLE", steady.facts.value(SetupSetting.UPDATE_CHANNEL))

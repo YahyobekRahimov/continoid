@@ -76,14 +76,14 @@
     <string name="channel_transfers">Передача файлов</string>
     <string name="channel_transfers_detail">Файлы в пути, с кнопкой отмены</string>
     <string name="channel_find">Поиск устройства</string>
-    <string name="channel_find_detail">Когда другое устройство ищет этот телефон</string>
+    <string name="channel_find_detail">Когда другое устройство ищет это устройство</string>
     <string name="channel_received">Полученные файлы</string>
     <string name="channel_received_detail">Файлы со связанных устройств</string>
     <string name="channel_calls">Запросы звонков</string>
-    <string name="channel_calls_detail">Звонки, которые связанное устройство просит сделать с этого телефона</string>
+    <string name="channel_calls_detail">Звонки, которые связанное устройство просит сделать с этого устройства</string>
     <string name="channel_updates">Обновления приложения</string>
     <string name="channel_updates_detail">Когда готова новая версия Continoid</string>
-    <string name="find_notification_title">Continoid ищет этот телефон</string>
+    <string name="find_notification_title">Continoid ищет это устройство</string>
     <string name="find_notification_text">Mac попросил подать звук</string>
     <string name="received_notification_title">Файл получен</string>
     <string name="received_notification_saved">Файл сохранён в Download/Continoid</string>
@@ -94,7 +94,7 @@
         <item quantity="other">%1$d файла получено</item>
     </plurals>
     <string name="call_request_title">Mac просит позвонить</string>
-    <string name="call_request_open">Открыть телефон</string>
+    <string name="call_request_open">Открыть устройство</string>
     <string name="call_request_no_dialer">Нет приложения для звонков</string>
     <string name="update_prompt_title">Доступно обновление</string>
     <string name="update_prompt_body">Continoid %1$s готов к установке.</string>
@@ -110,5 +110,5 @@
     <string name="diagnostics_export_subject">Диагностика Continoid</string>
     <string name="diagnostics_export_failed">Не удалось создать файл диагностики</string>
     <string name="profile_duplicate_title">Уже работает в основном профиле</string>
-    <string name="profile_duplicate_body">Откройте Continoid в основном профиле, чтобы этот телефон не отображался дважды.</string>
+    <string name="profile_duplicate_body">Откройте Continoid в основном профиле, чтобы это устройство не отображался дважды.</string>
 </resources>

@@ -273,7 +273,7 @@ before the namespace change.
 2. Edition kinds are never sent to it: they are gated by keys upstream never advertises.
 3. An existing pair keeps reconnecting on protocol 1 for the deprecation window.
 4. A new pairing needs protocol 2 at both ends, so it works only once upstream adopts protocol 2 (the edition can offer
-   it upstream as a pull request). This is the 0.10 decision in [compatibility.md](compatibility.md#pairing-with-other-continoid-versions).
+   it upstream as a pull request). This is the 0.10 decision in [compatibility.md](compatibility.md#pairing-across-versions).
 
 ## How the freeze is checked
 

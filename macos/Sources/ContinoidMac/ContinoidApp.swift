@@ -125,7 +125,7 @@ struct ContinoidApp: App {
                     Button(L10n.text("transfers.window.title", fallback: "Transfers")) {
                         pairing.showFileTransferWindow()
                     }
-                    Button(L10n.text("phonefiles.window", fallback: "Phone files")) {
+                    Button(L10n.text("phonefiles.window", fallback: "Android files")) {
                         PhoneFilesWindowController.show(pairing: pairing, phoneID: nil)
                     }
                     Button(L10n.text("clipboardHistory.title", fallback: "Clipboard history")) {

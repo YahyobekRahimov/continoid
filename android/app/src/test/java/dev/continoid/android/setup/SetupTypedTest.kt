@@ -39,7 +39,7 @@ class SetupTypedTest {
         assertEquals(updateAnswers("updates_auto" to Answers.YES), match("Auto-update everything"))
         assertEquals(updateAnswers("updates" to Answers.EARLY, "updates_auto" to Answers.NO), match("beta, but no automatic updates"))
         assertEquals(updateAnswers("updates_auto" to Answers.NO), match("don't update automatically"))
-        assertEquals(updateAnswers("updates" to Answers.NEWEST, "updates_auto" to Answers.YES), match("nightly builds that install automatically"))
+        assertEquals(updateAnswers("updates" to Answers.EARLY, "updates_auto" to Answers.YES), match("nightly builds that install automatically"))
         assertEquals(updateAnswers("updates_auto" to Answers.YES), match("Хочу автообновление"))
         assertEquals(updateAnswers("updates_auto" to Answers.NO), match("без автообновлений"))
         assertEquals(updateAnswers("updates" to Answers.STEADY, "updates_auto" to Answers.YES), match("стабильные, обновлять автоматически"))

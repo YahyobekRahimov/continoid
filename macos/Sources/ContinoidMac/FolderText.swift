@@ -275,7 +275,7 @@ enum FolderText {
 
     static func renamed(_ count: Int) -> String? {
         guard count > 0 else { return nil }
-        return count == 1 ? L10n.text("folders.renamedOne", fallback: "1 name changed to fit the phone") : format("folders.renamed", "%@ names changed to fit the phone", number(count))
+        return count == 1 ? L10n.text("folders.renamedOne", fallback: "1 name changed to fit the device") : format("folders.renamed", "%@ names changed to fit the phone", number(count))
     }
 
     /// "Saves to Pictures/Trip/Photos".

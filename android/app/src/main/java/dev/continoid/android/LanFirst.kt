@@ -32,6 +32,9 @@ internal enum class SessionTier(val rank: Int, val wire: String) {
 
     /** A socket session to a private, link-local or loopback address. */
     LAN(2, "lan"),
+
+    /** The local Android Open Accessory bridge on both ends. */
+    USB(3, "usb"),
 }
 
 /** The tier of a session: [tunnel] for a Connect anywhere tunnel, else from the socket's remote address. */
@@ -122,6 +125,13 @@ internal fun duplicateVerdict(
     }
     return when {
         existingStale -> DuplicateVerdict.STALE
+        // Both ends explicitly identify the accessory bridge; even a newly paired peer knows its rank.
+        candidateTier != existingTier && (candidateTier == SessionTier.USB || existingTier == SessionTier.USB) ->
+            when {
+                candidateTier != SessionTier.USB -> DuplicateVerdict.TIER_EXISTING
+                activeTransfer -> DuplicateVerdict.TRANSFER
+                else -> DuplicateVerdict.TIER_NEW
+            }
         !peerLanFirst && !peerRemembered -> dialled()
         activeTransfer -> DuplicateVerdict.TRANSFER
         candidateTier.rank > existingTier.rank -> DuplicateVerdict.TIER_NEW

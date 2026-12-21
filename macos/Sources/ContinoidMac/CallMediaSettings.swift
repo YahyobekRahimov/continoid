@@ -102,7 +102,7 @@ struct CallMediaManualPanelRow: View {
     @Environment(\.brandReduceMotion) private var reduce
 
     var body: some View {
-        let infoText = L10n.text("callMedia.manual.info", fallback: "Mutes or pauses media playing on your phone while you\u{2019}re on a call on this Mac.")
+        let infoText = L10n.text("callMedia.manual.info", fallback: "Mutes or pauses media playing on your device while you’re on a call on this Mac.")
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: active ? "phone.fill" : "phone").foregroundStyle(c.on2)

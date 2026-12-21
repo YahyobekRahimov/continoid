@@ -121,7 +121,7 @@ print(json.dumps(s))
       # Settings away from their defaults, written as the app stores them, then a restart so the app reads them.
       for spec in "continoid.settings device_name string Acceptance phone" "continoid.settings connection.keep_wifi_awake boolean true" \
         "continoid.settings files.folder_include_hidden boolean true" "continoid.settings clipboard.files.eager_limit long 7340032" \
-        "continoid.ui reduce_motion boolean true" "continoid.ui show_activity_previews boolean false" "continoid.updates channel string nightly"; do
+        "continoid.ui reduce_motion boolean true" "continoid.ui show_activity_previews boolean false" "continoid.updates channel string beta"; do
         set -- $spec
         file=$1 key=$2 type=$3
         shift 3

@@ -47,12 +47,12 @@ class AutoUpdateTest {
     @Test fun onByDefaultForBetaAndNightlyOffForStable() {
         assertFalse(AutoUpdateRules.enabled(null, WireChannel.STABLE))
         assertTrue(AutoUpdateRules.enabled(null, WireChannel.BETA))
-        assertTrue(AutoUpdateRules.enabled(null, WireChannel.NIGHTLY))
+        assertTrue(AutoUpdateRules.enabled(null, WireChannel.fromWire("nightly")!!))
     }
 
     @Test fun anExplicitChoiceSurvivesChannelChanges() {
         // No choice yet: it follows the channel as the person moves between channels.
-        val channels = listOf(WireChannel.STABLE, WireChannel.NIGHTLY, WireChannel.BETA, WireChannel.STABLE)
+        val channels = listOf(WireChannel.STABLE, WireChannel.fromWire("nightly")!!, WireChannel.BETA, WireChannel.STABLE)
         assertEquals(listOf(false, true, true, false), channels.map { AutoUpdateRules.enabled(null, it) })
         // Turned off on Nightly: stays off on every channel; turned on on Stable: stays on.
         assertEquals(listOf(false, false, false, false), channels.map { AutoUpdateRules.enabled(false, it) })
@@ -239,6 +239,8 @@ class AutoUpdateTest {
         assertFalse(plain.has("busy"))
         // An older build's status reads as not automatic and not busy; an unknown busy still counts as busy.
         assertEquals(false, decodeUpdateStatus(plain.toString().toByteArray())!!.auto)
+        val retiredChannel = JSONObject(plain.toString()).put("channel", "nightly")
+        assertEquals(WireChannel.BETA, decodeUpdateStatus(retiredChannel.toString().toByteArray())!!.channel)
         val unknown = JSONObject(plain.toString()).put("busy", "juggling")
         assertEquals(UpdateBusy.OTHER, decodeUpdateStatus(unknown.toString().toByteArray())!!.busy)
         // A wrong type is malformed.

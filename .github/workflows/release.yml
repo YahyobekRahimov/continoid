@@ -230,12 +230,16 @@ jobs:
           if ! gh release view channels -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create channels -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --latest=false \
               --title "Update channels" \
-              --notes "Machine-readable update feeds (stable.json, beta.json, nightly.json, appcast.xml, appcast-intel.xml)."
+              --notes "Machine-readable update feeds (stable.json, beta.json, appcast.xml, appcast-intel.xml)."
           fi
           set -- "dist/assembled/channels/${CHANNEL}.json"
           [ -f dist/assembled/channels/appcast.xml ] && set -- "$@" dist/assembled/channels/appcast.xml
           [ -f dist/assembled/channels/appcast-intel.xml ] && set -- "$@" dist/assembled/channels/appcast-intel.xml
           gh release upload channels -R "${{ github.repository }}" --clobber "$@"
+          assets=$(gh release view channels -R "${{ github.repository }}" --json assets --jq '.assets[].name')
+          if printf '%s\n' "$assets" | grep -qx nightly.json; then
+            gh release delete-asset channels nightly.json -R "${{ github.repository }}" --yes
+          fi
       - name: Bump Homebrew cask
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

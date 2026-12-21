@@ -2,10 +2,10 @@
 <!-- See Mac screens (draft screen_control_draft1): the viewer and its settings. -->
 <resources>
     <string name="feature_screen_control">Экран Mac</string>
-    <string name="settings_screen_control_detail">Экран Mac на этом телефоне и управление им, если Mac это разрешает</string>
-    <string name="feature_screen_control_detail">Экран %1$s, если он разрешает этому телефону</string>
+    <string name="settings_screen_control_detail">Экран Mac на этом устройстве и управление им, если Mac это разрешает</string>
+    <string name="feature_screen_control_detail">Экран %1$s, если он разрешает этому устройству</string>
     <string name="display_entry_title">Смотреть экран</string>
-    <string name="display_entry_detail">Экран %1$s на этом телефоне</string>
+    <string name="display_entry_detail">Экран %1$s на этом устройстве</string>
     <string name="display_extend_title">Расширить экран</string>
     <string name="display_extend_detail">Использовать планшет как второй монитор для %1$s</string>
     <string name="display_show_controls">Показать управление экраном</string>
@@ -22,12 +22,12 @@
     <string name="display_control_stop">Не управлять</string>
     <string name="display_start_again">Начать снова</string>
     <string name="display_asking_title">Запрашиваем экран %1$s</string>
-    <string name="display_waiting_title">Разрешите этот телефон на %1$s</string>
+    <string name="display_waiting_title">Разрешите это устройство на %1$s</string>
     <string name="display_type_hint">Текст для Mac</string>
     <string name="display_type_send">Отправить текст</string>
     <string name="display_outcome_declined">%1$s не разрешил</string>
     <string name="display_outcome_busy">Экран %1$s уже смотрит другое устройство</string>
-    <string name="display_outcome_disabled">%1$s не разрешает этому телефону видеть экран. Разрешите в Continoid на Mac, в разделе «Удалённое управление».</string>
+    <string name="display_outcome_disabled">%1$s не разрешает этому устройству видеть экран. Разрешите в Continoid на Mac, в разделе «Удалённое управление».</string>
     <string name="display_outcome_permission">На %1$s Continoid нужна запись экрана. Разрешите её в Системных настройках на Mac.</string>
     <string name="display_outcome_locked">%1$s заблокирован</string>
     <string name="display_outcome_failed">Не удалось показать экран %1$s</string>
@@ -37,8 +37,8 @@
     <string name="display_outcome_disconnected">%1$s отключился</string>
     <string name="display_outcome_timeout">Изображение с %1$s пропало</string>
     <string name="display_outcome_display_changed">Общий дисплей на %1$s изменился</string>
-    <string name="display_outcome_unavailable">Сейчас недоступно с %1$s. Оба устройства должны быть подключены, и Mac должен разрешить этот телефон.</string>
-    <string name="display_control_note_disabled">На %1$s удалённое управление для этого телефона выключено</string>
+    <string name="display_outcome_unavailable">Сейчас недоступно с %1$s. Оба устройства должны быть подключены, и Mac должен разрешить это устройство.</string>
+    <string name="display_control_note_disabled">На %1$s удалённое управление для этого устройства выключено</string>
     <string name="display_control_note_permission">На %1$s Continoid нужно разрешение в разделе «Универсальный доступ»</string>
     <string name="display_control_note_busy">%1$s: уже управляет другое устройство</string>
     <string name="display_control_note_focus">Ввод остановлен: окно на другом дисплее</string>

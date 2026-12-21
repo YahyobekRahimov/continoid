@@ -11,6 +11,9 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", .upToNextMinor(from: "2.11.0")),
     ],
     targets: [
+        .target(name: "CAoaHost", publicHeadersPath: "include",
+                cSettings: [.unsafeFlags(["-fobjc-arc"])],
+                linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("IOUSBHost"), .linkedFramework("Foundation")]),
         // Core Audio's discard callback uses a C++ atomic and retains no sample pointers.
         .target(name: "CCallMediaTap", publicHeadersPath: "include",
                 cxxSettings: [.unsafeFlags(["-fobjc-arc"])],
@@ -51,7 +54,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "ContinoidMac",
-            dependencies: [.product(name: "Sparkle", package: "Sparkle"), "CBlake3", "CWebP", "CCallMediaTap", "CMacVirtualDisplay", "llama"]
+            dependencies: [.product(name: "Sparkle", package: "Sparkle"), "CBlake3", "CWebP", "CCallMediaTap", "CMacVirtualDisplay", "CAoaHost", "llama"]
         ),
         .testTarget(name: "ContinoidMacTests", dependencies: ["ContinoidMac", "CallMediaTapProbe"]),
     ],

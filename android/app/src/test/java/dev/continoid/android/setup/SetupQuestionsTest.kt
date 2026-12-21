@@ -103,7 +103,7 @@ class SetupQuestionsTest {
         }
         // The channel answer sets Update all devices automatically too: off for Steady, on for Early and Newest.
         assertEquals(
-            listOf(SettingChange(SetupSetting.UPDATE_CHANNEL, "NIGHTLY"), SettingChange.on(SetupSetting.AUTO_UPDATES)),
+            listOf(SettingChange(SetupSetting.UPDATE_CHANNEL, "BETA"), SettingChange.on(SetupSetting.AUTO_UPDATES)),
             SetupQuestions.typedOnly.getValue("updates").getValue(Answers.NEWEST),
         )
         assertEquals(

@@ -1,5 +1,5 @@
 # Checks a Continoid release APK (sourced by build-android.sh and sign-android.sh, not executed).
-# check_release_apk <apk> <signed|unsigned>: the Connect anywhere core for both ABIs, the package, versionCode and
+# check_release_apk <apk> <signed|unsigned>: the Connect anywhere core for all shipped ABIs, the package, versionCode and
 # versionName (CONTINOID_BUILD_NUMBER, CONTINOID_VERSION_NAME), native libraries aligned to 16 KB pages, and for a signed
 # APK every signer being the Continoid release key. Sets BUILD_TOOLS and BADGING.
 
@@ -25,7 +25,7 @@ check_release_apk() {
     # Certificate fingerprints are public, so a mismatch names both.
     [ "$ACTUAL_CERT" = "$EXPECTED_CERT" ] || die "APK is not signed with the Continoid release key (signed with ${ACTUAL_CERT:-nothing}, expected $EXPECTED_CERT; $(basename "$BUILD_TOOLS") apksigner)"
   fi
-  for abi in arm64-v8a x86_64; do
+  for abi in arm64-v8a armeabi-v7a x86_64; do
     unzip -l "$apk" "lib/$abi/libcontinoid_connect.so" >/dev/null 2>&1 || die "the APK has no Connect anywhere core for $abi (lib/$abi/libcontinoid_connect.so)"
   done
   "$BUILD_TOOLS/zipalign" -c -P 16 4 "$apk" >/dev/null 2>&1 || die "the APK's native libraries are not aligned to 16 KB pages"

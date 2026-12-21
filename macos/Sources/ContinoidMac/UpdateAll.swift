@@ -593,13 +593,13 @@ enum UpdateAllText {
         case (0, _):
             return L10n.text("updateAll.summary.mac", fallback: "Updates this Mac")
         case (1, true):
-            return L10n.text("updateAll.summary.onePhoneAndMac", fallback: "Updates 1 connected phone and this Mac")
+            return L10n.text("updateAll.summary.onePhoneAndMac", fallback: "Updates 1 connected device and this Mac")
         case (1, false):
-            return L10n.text("updateAll.summary.onePhone", fallback: "Updates 1 connected phone")
+            return L10n.text("updateAll.summary.onePhone", fallback: "Updates 1 connected device")
         case (_, true):
-            return L10n.plural("updateAll.summary.phonesAndMac", fallback: "Updates %d connected phones and this Mac", phones)
+            return L10n.plural("updateAll.summary.phonesAndMac", fallback: "Updates %d connected devices and this Mac", phones)
         case (_, false):
-            return L10n.plural("updateAll.summary.phones", fallback: "Updates %d connected phones", phones)
+            return L10n.plural("updateAll.summary.phones", fallback: "Updates %d connected devices", phones)
         }
     }
 

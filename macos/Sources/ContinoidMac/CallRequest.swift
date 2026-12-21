@@ -51,7 +51,7 @@ func otherAppCallDecision(source: CallRequestSource, policy: MacOtherAppCallPoli
 /// The question before another app's call goes to the phone: the number and the phone, when known.
 func callConfirmationTitle(number: String, phoneName: String?) -> String {
     guard let phoneName, !phoneName.isEmpty else {
-        return String(format: L10n.text("call.confirm.title.anyPhone", fallback: "Call %@ from your phone?"), number)
+        return String(format: L10n.text("call.confirm.title.anyPhone", fallback: "Call %@ from your device?"), number)
     }
     return String(format: L10n.text("call.confirm.title", fallback: "Call %1$@ from %2$@?"), number, phoneName)
 }

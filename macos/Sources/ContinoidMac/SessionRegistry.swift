@@ -104,7 +104,7 @@ enum PairingFailure: String, Equatable, CaseIterable {
     func message(peerName name: String) -> String {
         switch self {
         case .couldNotConnect:
-            L10n.text("pairing.failure.connect", fallback: "Could not reach the device. Check that both are on the same Wi-Fi and Continoid is open.")
+            L10n.text("pairing.failure.connect", fallback: "Could not reach the device. Check that both are on the same Wi-Fi or Tailscale network and Continoid is open.")
         case .timeout:
             L10n.text("pairing.failure.timeout", fallback: "Pairing timed out. Start again and confirm the code on both devices within two minutes.")
         case .cancelledRemote:
@@ -114,7 +114,7 @@ enum PairingFailure: String, Equatable, CaseIterable {
         case .identityChanged:
             L10n.text("pairing.failure.identity", fallback: "This device\u{2019}s identity changed. Forget it on both devices, then pair again.")
         case .connectionLost:
-            String(format: L10n.text("pairing.failure.lostWith", fallback: "The connection to %@ was lost. Check both are on the same Wi-Fi, then try again."), name)
+            String(format: L10n.text("pairing.failure.lostWith", fallback: "The connection to %@ was lost. Check both are on the same Wi-Fi or Tailscale network, then try again."), name)
         case .busy:
             String(format: L10n.text("pairing.failure.busyWith", fallback: "%@ is pairing with another device. Finish or cancel that first, then try again."), name)
         case .invalid:
@@ -254,10 +254,12 @@ final class SessionRegistry<S: AnyObject> {
                         tier: (S) -> SessionTier, hasActiveTransfer: (String) -> Bool,
                         remembersLanFirst: (String) -> Bool) -> Bool {
         if isStale(existing.session) { return true }
-        guard existing.state.remoteLanFirst || remembersLanFirst(deviceID) else { return prefers(candidate, over: existing) }
-        if hasActiveTransfer(deviceID) { return false }
         let new = tier(candidate.session)
         let old = tier(existing.session)
+        // Each endpoint knows whether its session came from the local accessory bridge.
+        if new != old, new == .usb || old == .usb { return new == .usb && !hasActiveTransfer(deviceID) }
+        guard existing.state.remoteLanFirst || remembersLanFirst(deviceID) else { return prefers(candidate, over: existing) }
+        if hasActiveTransfer(deviceID) { return false }
         return new != old ? new > old : prefers(candidate, over: existing)
     }
 

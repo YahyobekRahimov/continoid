@@ -164,7 +164,7 @@ final class PhoneFilesModel: ObservableObject {
 
     var phone: BrowsablePhone? { phones.first { $0.id == phoneID } }
     /// The phone's name, also for a moment after it disconnected ("OnePlus 11 is not connected").
-    var phoneName: String { phone?.name ?? lastPhoneName ?? L10n.text("phonefiles.phone", fallback: "Phone") }
+    var phoneName: String { phone?.name ?? lastPhoneName ?? L10n.text("phonefiles.phone", fallback: "Android device") }
     private var lastPhoneName: String?
 
     /// Opens on `preferred`, else the last phone, else the first browsable one.

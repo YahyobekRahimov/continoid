@@ -18,9 +18,9 @@ install of the older build it:
    phone control Allow without asking, Unattended access off; on the Mac, this Mac's screen Allow without asking,
    Remote control on for the phone, Unattended access off;
 3. sets settings away from their defaults (`settings`) and restarts the app so it reads them: device name, Keep Wi-Fi
-   awake, hidden files in folders, the clipboard eager limit, Reduce motion, activity previews off and the Nightly
+   awake, hidden files in folders, the clipboard eager limit, Reduce motion, activity previews off and the Beta
    channel on Android; device name, Reduce motion, previews off, ring off, hidden files, menu bar drop to the tray and
-   the Nightly channel on the Mac;
+   the Beta channel on the Mac;
 4. leaves a kept partial: a 192 MiB file to the app, cut at about 40 % (the app keeps the part and its resume record);
 5. takes a snapshot (`snapshot before.json`), starts a second 192 MiB file and upgrades the app in place once more than
    80 MiB of it moved (`upgrade`): `adb install -r` on Android, which ends the old process mid-file as an update does;

@@ -236,8 +236,9 @@ on: the one from the lower device ID (compared as lowercase text).
   and the spoofer cannot steer the code. Hanging up before the code brings the
   user's own pairing back. A spoofer that only copies the ID gets the usual
   rules and changes nothing: `not_armed`, or, while pairing is allowed here
-  (Allow pairing, or a pairing screen open), an answer and then `busy` before its
-  code shows, with the user's own pairing still going on. Allow pairing does not
+  (Allow pairing, or a pairing screen open), `busy` before an answer, with the
+  user's own pairing still going on. The responder reserves its code prompt
+  before answering a committed offer. Allow pairing does not
   widen the address check.
 - One case stays as before: an end that dialled by address only (no discovered
   ID) and then taps Allow pairing still refuses the other device's offer as
@@ -1032,7 +1033,7 @@ message is dropped and the session stays.
 
 | Message | Direction | Max plaintext | Fields |
 | --- | --- | --- | --- |
-| `updates.status` | either | 1,024 B | `platform` (`android` \| `macos`), `edition` (1 to 32 UTF-8 bytes, `continoid` for this edition), `app` (installed version name, 1 to 64 UTF-8 bytes), `build` (installed build number, 1 to 2^53-1), `channel` (`stable` \| `beta` \| `nightly`), `state`, optional `target` (version on offer, 1 to 64 UTF-8 bytes) and `targetBuild` (1 to 2^53-1), optional `progress` (0 to 100, with `downloading`), optional `reason`, `remoteStart` (boolean), `checkedAt` (Unix ms of the last successful check, 0 for never), optional `auto` (boolean, default false), optional `busy` (string) |
+| `updates.status` | either | 1,024 B | `platform` (`android` \| `macos`), `edition` (1 to 32 UTF-8 bytes, `continoid` for this edition), `app` (installed version name, 1 to 64 UTF-8 bytes), `build` (installed build number, 1 to 2^53-1), `channel` (`stable` \| `beta` \| `nightly`, legacy value read as Beta), `state`, optional `target` (version on offer, 1 to 64 UTF-8 bytes) and `targetBuild` (1 to 2^53-1), optional `progress` (0 to 100, with `downloading`), optional `reason`, `remoteStart` (boolean), `checkedAt` (Unix ms of the last successful check, 0 for never), optional `auto` (boolean, default false), optional `busy` (string) |
 | `updates.start` | either | 512 B | `requestId` (UUID), optional `retry` (boolean, default false), optional `auto` (boolean, default false) |
 | `updates.result` | either | 512 B | `requestId` (echoes the start), `status` (`accepted` \| `refused`), `reason` with `refused` |
 
@@ -2997,3 +2998,29 @@ objects:
 - The Mac shows the card only while the selected phone reports `active: true`; when it reports
   inactive, disconnects or stops advertising the key, the card and any media-key capture end.
 - Shared strict vectors: `protocol/test-vectors/phone-media-v1.json`.
+
+## USB transport (Android Open Accessory)
+
+A cable is another way to carry the existing authenticated session, with the same pairing identity, handshake,
+message envelope and frame encryption as a LAN socket. The Mac enters AOA accessory mode on supported Android
+devices and opens its bulk interface directly. Android uses the permissioned accessory file descriptor. Each
+endpoint bridges it to a private local TCP socket consumed by its normal session reader. USB sessions never
+learn their bridge’s loopback address as a LAN reconnect candidate.
+
+The USB bridge exchanges `continoid-aoa/1`, the Mac’s device ID, and `ready` before the session handshake. The
+ID is a discovery hint only; a trusted peer still proves its pinned identity or the user compares the pairing
+code. Untrusted Mac IDs wait for an explicit pairing choice on Android. A USB record is 16,383 bytes, with a
+two-byte big-endian payload length, up to 16,381 bytes of stream data and zero padding. A zero length marks the
+end. The size stays below Android’s 16 KiB accessory buffer and ends on a short USB packet, including at
+SuperSpeed. Invalid records close the bridge. No new public network listener or ADB service is used.
+
+In the duplicate rule, an authenticated USB session ranks above a LAN socket, VPN socket or tunnel. As with the
+LAN upgrade, a transfer already running defers moving to the cable. The normal reconnect schedule immediately
+tries known network addresses when the cable is removed.
+
+For screen sharing only, a successful route change involving USB or a USB loss permits a bounded 15-second
+resume window. The source retains the locally approved capture and sends a new authenticated `screen.start` or
+`display.start` with `resumeFrom` (the original stream UUID), fresh stream UUID, sequences and connection
+binding. The receiver accepts a resume only for the original view or its pending request, and never reopens a
+view the user ended. Held input is released on the outgoing binding; control must begin under the new one.
+The source still enforces its capture permission, the paired identity, lock state and screen-sharing policy.

@@ -94,6 +94,13 @@ final class SessionRegistryTests: XCTestCase {
         return registry.session(for: remote)?.name ?? "none"
     }
 
+    func testUSBPreferredAndWiFiRecoversWhenTheCableIsGone() {
+        XCTAssertEqual(duplicate(local: macID, remote: phoneZ, existing: (.lan, true), candidate: (.usb, false), peerSupports: false), "candidate")
+        XCTAssertEqual(duplicate(local: macID, remote: phoneZ, existing: (.lan, true), candidate: (.usb, false), peerSupports: true, transfer: true), "existing")
+        XCTAssertEqual(duplicate(local: macID, remote: phoneZ, existing: (.usb, false), candidate: (.lan, true), peerSupports: true), "existing")
+        XCTAssertEqual(duplicate(local: macID, remote: phoneZ, existing: (.usb, false), candidate: (.lan, true), peerSupports: true, stale: true), "candidate")
+    }
+
     func testLanFirstHigherTierWinsWhicheverSideDialled() {
         for (existingLocal, candidateLocal) in [(true, true), (true, false), (false, true), (false, false)] {
             XCTAssertEqual(duplicate(local: macID, remote: phoneZ, existing: (.tunnel, existingLocal), candidate: (.lan, candidateLocal),

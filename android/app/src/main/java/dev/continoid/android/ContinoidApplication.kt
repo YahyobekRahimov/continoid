@@ -381,6 +381,7 @@ class ContinoidApplication : Application() {
             override fun stream(deviceId: String, kind: String, plaintext: ByteArray) = hub.onStreamMessage(deviceId, kind, plaintext)
             override fun frame(deviceId: String, plaintext: ByteArray) = hub.onFrame(deviceId, plaintext)
             override fun disconnected(deviceId: String) = hub.disconnected(deviceId)
+            override fun routeChanging(deviceId: String) = hub.routeChanging(deviceId)
             override fun policy(deviceId: String) = hub.policy(deviceId)
         }
     }
@@ -586,6 +587,10 @@ class ContinoidApplication : Application() {
         pairing.autoSendClip(pairing.readClipForAutomaticSend())
     }
 
+    fun usbAccessoryAttached() {
+        if (isContinoidEnabled && ::pairing.isInitialized) pairing.usbAccessoryAttached()
+    }
+
     fun enableContinoid() {
         if (!isPrimaryUser) return
         getSharedPreferences("continoid", MODE_PRIVATE).edit().putBoolean(PREFERENCE_ENABLED, true).apply()
@@ -636,6 +641,8 @@ class ContinoidApplication : Application() {
         networkWatcher.stop()
         ContinoidNotificationListenerService.restoreOwnedCallAudio()
         pairing.phoneQuiet.releaseOwned()
+        screenShare.stop(dev.continoid.android.screen.ScreenStopReason.DISABLED)
+        display.close(dev.continoid.android.display.DisplayStopReason.DISABLED)
         pairing.pause()
         updateConnect()
     }

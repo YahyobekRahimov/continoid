@@ -3,7 +3,7 @@
     <!-- Settings in six groups, one card per feature (26 Nov 2026). The Mac's sidebar has the same groups. -->
     <string name="settings_group_devices">Devices</string>
     <string name="settings_group_sharing">Sharing</string>
-    <string name="settings_group_phone">Phone</string>
+    <string name="settings_group_phone">Device</string>
     <string name="settings_group_control">Control</string>
     <string name="settings_group_privacy">Privacy</string>
     <string name="settings_group_app">App</string>
@@ -14,7 +14,7 @@
     <string name="settings_group_devices_away">%1$s, Away from home on</string>
     <string name="settings_group_sharing_summary">Clipboard, files, links and camera</string>
     <string name="settings_group_phone_summary">Notifications, codes, messages, calls, battery and device alerts</string>
-    <string name="settings_group_control_summary">Remote input preferences and phone screen sharing</string>
+    <string name="settings_group_control_summary">Remote input preferences and device screen sharing</string>
     <string name="settings_group_privacy_summary">Activity, permissions, diagnostics, reset</string>
     <string name="settings_group_app_summary">Background, updates, setup, sync, about</string>
     <!-- A feature card's row of device chips. -->

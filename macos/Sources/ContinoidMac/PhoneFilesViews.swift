@@ -85,7 +85,7 @@ private struct PhoneFilesSidebar: View {
         HStack(spacing: 10) {
             DeviceRingView(state: model.phone == nil ? .offline : .connected, platform: "android", size: 32)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.phone?.name ?? L10n.text("phonefiles.noPhone", fallback: "No phone connected"))
+                Text(model.phone?.name ?? L10n.text("phonefiles.noPhone", fallback: "No Android device connected"))
                     .font(BrandFont.body(13, .semibold))
                     .foregroundStyle(c.on)
                     .lineLimit(1)
@@ -107,7 +107,7 @@ private struct PhoneFilesSidebar: View {
     }
 
     private var phoneDetail: String {
-        guard let phone = model.phone else { return L10n.text("phonefiles.connectHint", fallback: "Connect a phone to browse it") }
+        guard let phone = model.phone else { return L10n.text("phonefiles.connectHint", fallback: "Connect an Android device to browse it") }
         if !phone.browsable { return L10n.text("phonefiles.browseOff", fallback: "Browsing is off") }
         switch phone.route {
         case .lan: return L10n.text("phonefiles.route.lan", fallback: "Same network")
@@ -282,11 +282,11 @@ private struct PhoneFilesContent: View {
 
     var body: some View {
         if model.phone == nil {
-            PhoneFilesMessage(symbol: "smartphone", title: L10n.text("phonefiles.noPhone", fallback: "No phone connected"),
-                              detail: L10n.text("phonefiles.noPhone.detail", fallback: "Connect your phone to see its photos, documents and folders here."),
+            PhoneFilesMessage(symbol: "smartphone", title: L10n.text("phonefiles.noPhone", fallback: "No Android device connected"),
+                              detail: L10n.text("phonefiles.noPhone.detail", fallback: "Connect your device to see its photos, documents and folders here."),
                               button: L10n.text("devices.openSettings", fallback: "Open Device Settings"), action: openDevices)
         } else if model.phone?.browsable != true {
-            PhoneFilesMessage(symbol: "lock", title: L10n.text("phonefiles.browseOff.title", fallback: "Browsing is off on this phone"),
+            PhoneFilesMessage(symbol: "lock", title: L10n.text("phonefiles.browseOff.title", fallback: "Browsing is off on this device"),
                               detail: PhoneFilesText.notBrowsable(model.phoneName))
         } else {
             VStack(spacing: 0) {
@@ -497,7 +497,7 @@ private struct PlaceCard: View {
 
     private var detail: String {
         guard place.available else { return L10n.text("phonefiles.place.unavailable", fallback: "Not available") }
-        guard let free = place.freeBytes else { return L10n.text("phonefiles.place.available", fallback: "On the phone") }
+        guard let free = place.freeBytes else { return L10n.text("phonefiles.place.available", fallback: "On the device") }
         return String(format: L10n.text("phonefiles.place.free", fallback: "%@ free"), PhoneFilesText.size(free))
     }
 }

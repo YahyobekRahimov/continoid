@@ -2,11 +2,11 @@ import CryptoKit
 import Foundation
 
 /// Continoid edition release channels. On macOS, Sparkle reads one appcast in
-/// which Beta and Nightly items carry `<sparkle:channel>`; items without a channel
+/// which Beta items carry `<sparkle:channel>`; items without a channel
 /// are Stable and visible to everyone. Sparkle only offers builds newer than the
 /// installed CFBundleVersion, so switching to a more stable channel never downgrades.
 enum UpdateChannel: String, CaseIterable, Identifiable {
-    case stable, beta, nightly
+    case stable, beta
 
     var id: String { rawValue }
 
@@ -14,7 +14,6 @@ enum UpdateChannel: String, CaseIterable, Identifiable {
         switch self {
         case .stable: "Stable"
         case .beta: "Beta"
-        case .nightly: "Nightly"
         }
     }
 
@@ -22,7 +21,6 @@ enum UpdateChannel: String, CaseIterable, Identifiable {
         switch self {
         case .stable: L10n.text("channel.stable.detail", fallback: "Tested releases. Best for most people.")
         case .beta: L10n.text("channel.beta.detail", fallback: "New features before they reach Stable.")
-        case .nightly: L10n.text("channel.nightly.detail", fallback: "Daily builds. Expect rough edges.")
         }
     }
 
@@ -31,7 +29,6 @@ enum UpdateChannel: String, CaseIterable, Identifiable {
         switch self {
         case .stable: []
         case .beta: ["beta"]
-        case .nightly: ["beta", "nightly"]
         }
     }
 
@@ -48,8 +45,17 @@ enum UpdateChannel: String, CaseIterable, Identifiable {
 
     static let defaultsKey = "updates.channel"
 
+    /// Older devices may still report the retired channel.
+    static func fromKey(_ key: String) -> UpdateChannel? {
+        key == "nightly" ? .beta : UpdateChannel(rawValue: key)
+    }
+
     static func stored(in defaults: UserDefaults) -> UpdateChannel {
-        defaults.string(forKey: defaultsKey).flatMap(UpdateChannel.init(rawValue:)) ?? .stable
+        let key = defaults.string(forKey: defaultsKey)
+        if key == "nightly" {
+            defaults.set(UpdateChannel.beta.rawValue, forKey: defaultsKey)
+        }
+        return key.flatMap(fromKey) ?? .stable
     }
 }
 
@@ -113,10 +119,10 @@ enum UpdateFeeds {
     static let maxFeedBytes = 64 * 1024
     static let maxAssetBytes: Int64 = 150 * 1024 * 1024
 
-    /// Version names carry their channel: 1.0.0 for Stable, 1.0.0-beta.N or 1.0.0-nightly.YYYYMMDD otherwise.
+    /// Version names carry their channel: 1.0.0 for Stable, 1.0.0-beta.N for Beta.
     /// Names from before 1.0 (0.11.0-rev.1-beta.3) are accepted too; see `VersionNames`.
     static func versionName(_ version: String, matches channel: UpdateChannel) -> Bool {
-        VersionNames.parse(version)?.channel == channel
+        VersionNames.parse(version)?.channel == channel.rawValue
     }
 
     static func parse(
@@ -224,7 +230,7 @@ enum VersionNames {
         var patch: Int
         /// The Continoid count of a name from before 1.0, nil from 1.0.
         var continoid: Int?
-        var channel: UpdateChannel
+        var channel: String
         /// Beta number or nightly date (YYYYMMDD); nil for Stable.
         var number: Int?
 
@@ -246,11 +252,7 @@ enum VersionNames {
         let number = digits.flatMap { Int($0) }
         if digits != nil, number == nil { return nil }
         if pre == "nightly", digits?.count != 8 { return nil }
-        let channel: UpdateChannel = switch pre {
-        case "beta": .beta
-        case "nightly": .nightly
-        default: .stable
-        }
+        let channel = pre ?? "stable"
         return Parsed(major: major, minor: minor, patch: patch, continoid: group(4).flatMap { Int($0) }, channel: channel, number: number)
     }
 
@@ -283,15 +285,16 @@ enum VersionNames {
 
     private static func pre(_ version: Parsed, words: VersionWords) -> String? {
         switch version.channel {
-        case .stable: return nil
-        case .beta: return "\(words.beta) \(version.number ?? 0)"
-        case .nightly:
+        case "stable": return nil
+        case "beta": return "\(words.beta) \(version.number ?? 0)"
+        case "nightly":
             let date = version.number ?? 0
             let day = date % 100
             let month = (date / 100) % 100
             guard (1...12).contains(month), (1...31).contains(day) else { return "\(words.nightly) \(date)" }
             let name = words.months.indices.contains(month - 1) ? words.months[month - 1] : "\(month)"
             return "\(words.nightly) \(day) \(name)"
+        default: return nil
         }
     }
 }

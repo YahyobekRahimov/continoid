@@ -59,7 +59,7 @@ object AutoUpdateRules {
         return paired.any { it !in ready }
     }
 
-    /** On by default for Beta and Nightly, off for Stable. */
+    /** On by default for Beta, off for Stable. */
     fun defaultOn(channel: WireChannel): Boolean = channel != WireChannel.STABLE
 
     /** The setting: the person's own choice when they made one, otherwise the channel's default. */

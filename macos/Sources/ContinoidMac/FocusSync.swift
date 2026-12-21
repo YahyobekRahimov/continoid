@@ -151,15 +151,15 @@ final class FocusSync: ObservableObject {
 /// turns on (with the person's choice) and off (with the default, false).
 struct ContinoidFocusFilter: SetFocusFilterIntent {
     static var title: LocalizedStringResource = LocalizedStringResource("focus.filter.title", defaultValue: "Continoid")
-    static var description = IntentDescription(LocalizedStringResource("focus.filter.description", defaultValue: "Tell your phones when this Focus is on, if Share Focus with phones is on in Continoid."))
+    static var description = IntentDescription(LocalizedStringResource("focus.filter.description", defaultValue: "Tell your devices when this Focus is on, if Share Focus with devices is on in Continoid."))
 
-    @Parameter(title: LocalizedStringResource("focus.filter.quiet", defaultValue: "Share this Focus with my phones"), default: false)
+    @Parameter(title: LocalizedStringResource("focus.filter.quiet", defaultValue: "Share this Focus with my devices"), default: false)
     var shareWithPhones: Bool
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: shareWithPhones
-            ? LocalizedStringResource("focus.filter.on", defaultValue: "Phones go quiet")
-            : LocalizedStringResource("focus.filter.off", defaultValue: "Phones stay as they are"))
+            ? LocalizedStringResource("focus.filter.on", defaultValue: "Devices go quiet")
+            : LocalizedStringResource("focus.filter.off", defaultValue: "Devices stay as they are"))
     }
 
     @MainActor
@@ -171,8 +171,8 @@ struct ContinoidFocusFilter: SetFocusFilterIntent {
 
 /// For a Shortcuts automation ("When Focus turns on/off"): tells the phones the Mac's Focus state.
 struct ShareFocusIntent: AppIntent {
-    static var title: LocalizedStringResource = LocalizedStringResource("focus.intent.title", defaultValue: "Share Focus with Phones")
-    static var description = IntentDescription(LocalizedStringResource("focus.intent.description", defaultValue: "Tells phones that follow this Mac\u{2019}s Focus whether it is on."))
+    static var title: LocalizedStringResource = LocalizedStringResource("focus.intent.title", defaultValue: "Share Focus with Devices")
+    static var description = IntentDescription(LocalizedStringResource("focus.intent.description", defaultValue: "Tells devices that follow this Mac\u{2019}s Focus whether it is on."))
 
     @Parameter(title: LocalizedStringResource("focus.intent.on", defaultValue: "Focus is on"), default: true)
     var on: Bool
@@ -180,7 +180,7 @@ struct ShareFocusIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard let pairing = IntentHost.pairing else { throw IntentFailure.failed }
-        guard pairing.focusSync.settings.share else { throw IntentFailure.featureOff(L10n.text("focus.share", fallback: "Share Focus with phones")) }
+        guard pairing.focusSync.settings.share else { throw IntentFailure.featureOff(L10n.text("focus.share", fallback: "Share Focus with devices")) }
         pairing.focusSync.localFocusChanged(on)
         return .result()
     }
@@ -195,13 +195,13 @@ struct FocusSyncCard: View {
     var body: some View {
         let focus = model.focusSync
         FeatureCard(card: .focus,
-                    info: L10n.text("focus.footnote", fallback: "To share, add Continoid to a Focus in System Settings > Focus > Focus filters, or use the Share Focus with Phones action in a Shortcuts automation. To follow, pick Shortcuts that use the Set Focus action. macOS does not let apps read or change a Focus directly.")) {
-            SettingsToggle(title: L10n.text("focus.share", fallback: "Share Focus with phones"),
-                           info: L10n.text("focus.share.detail", fallback: "Phones that follow this Mac turn on Do Not Disturb with your Focus"),
+                    info: L10n.text("focus.footnote", fallback: "To share, add Continoid to a Focus in System Settings > Focus > Focus filters, or use the Share Focus with Devices action in a Shortcuts automation. To follow, pick Shortcuts that use the Set Focus action. macOS does not let apps read or change a Focus directly.")) {
+            SettingsToggle(title: L10n.text("focus.share", fallback: "Share Focus with devices"),
+                           info: L10n.text("focus.share.detail", fallback: "Devices that follow this Mac turn on Do Not Disturb with your Focus"),
                            synced: model.syncs(.focusShare), isOn: focus.share, set: { value in actions.setFocusSync { $0.share = value } })
             SyncStatusLine(key: .focusShare, model: model, actions: actions)
-            SettingsToggle(title: L10n.text("focus.follow", fallback: "Follow the phone\u{2019}s Do Not Disturb"),
-                           info: L10n.text("focus.follow.detail", fallback: "Runs your Shortcut when Do Not Disturb turns on or off on a phone that shares it"),
+            SettingsToggle(title: L10n.text("focus.follow", fallback: "Follow the device’s Do Not Disturb"),
+                           info: L10n.text("focus.follow.detail", fallback: "Runs your Shortcut when Do Not Disturb turns on or off on a device that shares it"),
                            synced: model.syncs(.focusFollow), isOn: focus.follow, set: { value in actions.setFocusSync { $0.follow = value } })
             SyncStatusLine(key: .focusFollow, model: model, actions: actions)
             if focus.follow {

@@ -31,7 +31,7 @@ class LocalPairingActivity : ComponentActivity() {
                     confirmButton = {
                         TextButton(onClick = {
                             app.enableContinoid()
-                            app.pairing.pair(target.address, target.port, target.address, target.device)
+                            app.pairing.pairFromQr(target)
                             startActivity(Intent(this, MainActivity::class.java))
                             finish()
                         }) { Text(stringResource(R.string.local_pair_start)) }

@@ -188,7 +188,7 @@ Update all lets one device ask the devices connected to it to update themselves 
   reports "needs you"; nothing is bypassed.
 - **The device you are using keeps the say.** Its own restart waits through a countdown with Later;
   a device that was asked by another restarts without asking, because the person asked from there.
-- **Update all devices automatically** (on by default for Beta and Nightly, off for Stable) starts
+- **Update all devices automatically** (on by default for Beta, off for Stable) starts
   the same run without a click when a device's own check finds a newer build. It changes nothing in
   what a start can do: still no URL, version or file, the same checks on each device, the same
   switch and rate limits. The start carries `auto: true`, and a device refuses an automatic start

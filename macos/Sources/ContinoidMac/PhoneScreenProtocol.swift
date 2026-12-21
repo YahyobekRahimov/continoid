@@ -98,6 +98,7 @@ struct ScreenStart: Equatable {
     /// `mode` `screenshots`: nobody approved video on the phone, so it sends accessibility screenshots, about 3 a second.
     /// Absent or any other value: video.
     var stillFrames = false
+    var resumeFrom: String? = nil
 
     /// At most 1,024 bytes; codec `h264`; even sizes from 16 to 4,096; 1 to 60 fps; 100 kb/s to 50 Mb/s.
     static func decode(_ data: Data) -> ScreenStart? {
@@ -112,10 +113,15 @@ struct ScreenStart: Equatable {
             guard let id = screenUUID(value) else { return nil }
             requestID = id
         }
+        var resumeFrom: String?
+        if let value = object["resumeFrom"] {
+            guard let id = screenUUID(value) else { return nil }
+            resumeFrom = id
+        }
         return ScreenStart(streamID: header.streamID, sequence: header.sequence, requestID: requestID, codec: codec,
                            width: width, height: height, fps: fps, bitrate: bitrate,
                            control: PhoneControlOffer.decode(object["control"], width: width, height: height),
-                           stillFrames: object["mode"] as? String == "screenshots")
+                           stillFrames: object["mode"] as? String == "screenshots", resumeFrom: resumeFrom)
     }
 
     /// The stream a start that failed validation names, so the Mac can answer `invalid`.

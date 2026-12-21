@@ -906,9 +906,9 @@ private struct NoticeBanner: View {
 func pairingStoreIssueText(_ issue: PairingStoreIssue) -> String {
     switch issue {
     case .keychainAccessDenied:
-        L10n.text("pairingStore.keychain", fallback: "Continoid needs Keychain access one last time to move your pairing keys into a private file. After that, updates never ask. Phones stay disconnected until then.")
+        L10n.text("pairingStore.keychain", fallback: "Continoid needs Keychain access one last time to move your pairing keys into a private file. After that, updates never ask. Devices stay disconnected until then.")
     case .fileUnreadable:
-        L10n.text("pairingStore.file", fallback: "Continoid can't open its pairing file, so phones stay disconnected.")
+        L10n.text("pairingStore.file", fallback: "Continoid can't open its pairing file, so devices stay disconnected.")
     }
 }
 
@@ -1132,7 +1132,7 @@ private struct CallLiveCard: View {
             if rows.isEmpty {
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
-                    Text(L10n.text("panel.call.usePhone", fallback: "Use the phone to control this call."))
+                    Text(L10n.text("panel.call.usePhone", fallback: "Use the device to control this call."))
                         .font(BrandFont.body(12))
                         .foregroundStyle(c.on2)
                 }
@@ -1404,7 +1404,7 @@ private struct PhoneNowPlayingCard: View {
                 Image(systemName: "music.note")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(c.on2)
-                Text(L10n.text("phoneMedia.title", fallback: "Playing on the phone"))
+                Text(L10n.text("phoneMedia.title", fallback: "Playing on the device"))
                     .font(BrandFont.body(11, .semibold))
                     .foregroundStyle(c.on2)
                     .lineLimit(1)
@@ -1730,7 +1730,7 @@ func silenceMenuItems(for deviceID: String?, state: PhoneQuietState?, actions: P
     }
     var items: [PopUpMenuItem] = [
         PopUpMenuItem(
-            title: L10n.text("quick.silence.onIndefinite", fallback: "Silence Phone (Until Turned Off)"), symbol: "bell.slash",
+            title: L10n.text("quick.silence.onIndefinite", fallback: "Silence Device (Until Turned Off)"), symbol: "bell.slash",
             action: { actions.setPhoneSilence(deviceID, true, .silent, nil) }
         ),
     ]

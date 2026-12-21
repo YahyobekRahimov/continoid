@@ -291,7 +291,7 @@ func callsNoticeText(_ notice: CallsNotice, phone: String) -> String {
     case .sent:
         return String(format: L10n.text("calls.notice.sent", fallback: "Asking %@\u{2026}"), phone)
     case .started(.phone):
-        return String(format: L10n.text("calls.notice.started", fallback: "Calling on %@. Talk on the phone or its earbuds."), phone)
+        return String(format: L10n.text("calls.notice.started", fallback: "Calling on %@. Talk on the device or its earbuds."), phone)
     case .started:
         return String(format: L10n.text("calls.notice.whatsApp", fallback: "WhatsApp is calling on %@."), phone)
     case .confirm:
@@ -301,7 +301,7 @@ func callsNoticeText(_ notice: CallsNotice, phone: String) -> String {
         case .disabled: return String(format: L10n.text("calls.notice.disabled", fallback: "%@ doesn\u{2019}t allow this Mac to call. Turn it on in Continoid there: Settings > Calls."), phone)
         case .permission: return String(format: L10n.text("calls.notice.permission", fallback: "Allow Continoid\u{2019}s notifications or Phone access on %@."), phone)
         case .invalid: return L10n.text("calls.notice.invalid", fallback: "That number can\u{2019}t be called from here.")
-        case .emergency: return L10n.text("calls.notice.emergency", fallback: "Call emergency numbers from your phone.")
+        case .emergency: return L10n.text("calls.notice.emergency", fallback: "Call emergency numbers from your device.")
         case .noSim: return String(format: L10n.text("calls.notice.noSim", fallback: "That SIM isn\u{2019}t on %@ any more. Pick another."), phone)
         case .rateLimited: return L10n.text("calls.notice.rateLimited", fallback: "Too many calls at once. Wait a moment and try again.")
         case .notFound: return String(format: L10n.text("calls.notice.notFound", fallback: "That WhatsApp contact isn\u{2019}t on %@ any more."), phone)

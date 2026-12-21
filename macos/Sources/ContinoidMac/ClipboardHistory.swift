@@ -370,7 +370,7 @@ private struct ClipboardHistoryWindowView: View {
             Text(L10n.text("clipboardHistory.off.title", fallback: "Clipboard history is off"))
                 .font(BrandFont.heading(15))
                 .foregroundStyle(c.on)
-            Text(L10n.text("clipboardHistory.off.detail", fallback: "Turn it on to find a clip again and put it back on this Mac and the phone together. Concealed clips from password managers are never kept."))
+            Text(L10n.text("clipboardHistory.off.detail", fallback: "Turn it on to find a clip again and put it back on this Mac and the device together. Concealed clips from password managers are never kept."))
                 .font(BrandFont.body(12))
                 .foregroundStyle(c.on2)
                 .multilineTextAlignment(.center)
@@ -415,7 +415,7 @@ private struct ClipboardHistoryWindowView: View {
                 }
                 .buttonStyle(PillButtonStyle(kind: .gradient, height: 28))
                 .disabled(selected == nil || targetName == nil)
-                .help(L10n.text("clipboardHistory.putBack.help", fallback: "Copies it here and sends it to the selected phone."))
+                .help(L10n.text("clipboardHistory.putBack.help", fallback: "Copies it here and sends it to the selected device."))
             }
             Spacer()
             if history.enabled {

@@ -41,6 +41,6 @@
     <string name="pairing_request_body">Разрешайте, только если сопрягаете его сейчас.</string>
     <string name="pairing_allow">Разрешить сопряжение</string>
     <string name="pairing_ready_title">Готов к сопряжению · %1$s</string>
-    <string name="pairing_ready_body">Выберите этот телефон на Mac, чтобы выполнить сопряжение.</string>
+    <string name="pairing_ready_body">Выберите это устройство на Mac, чтобы выполнить сопряжение.</string>
     <string name="pairing_ready_held">Готов к сопряжению, пока открыт этот экран</string>
 </resources>

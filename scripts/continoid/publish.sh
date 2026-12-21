@@ -1,12 +1,12 @@
 #!/bin/sh
 # Publishes an assembled release directory (dist/<tag>) to GitHub Releases with gh.
-# Stable is a normal release marked latest; beta and nightly are prereleases.
-# Then overwrites the channel feed and appcast on the fixed `channels` release and
-# keeps only the newest 10 nightly releases. Requires gh auth (GH_TOKEN) with write access
+# Stable is a normal release marked latest; beta is a prerelease.
+# Then overwrites the channel feed and appcast on the fixed `channels` release.
+# Requires gh auth (GH_TOKEN) with write access
 # and the release commit already pushed to the fork. A tag that already exists (a release
 # started by pushing an annotated tag) is used as it is, if it points at the release commit.
 #
-# The feeds hold every channel (the appcast has stable, beta and nightly items), and automated or local
+# The feeds hold every channel (the appcast has stable and beta items), and automated or local
 # publishes may run concurrently. So the whole publish
 # runs under one lock, the git ref refs/continoid-ci/channels-lock (creating a ref is atomic on GitHub),
 # and re-merges this release into the feeds downloaded under that lock (release_tools.py rebase). A
@@ -17,6 +17,7 @@ set -eu
 
 DIST=${1:?usage: publish.sh <dist-dir>}
 . "$DIST/release.env"
+case "$CHANNEL" in stable|beta) ;; *) die "unsupported release channel $CHANNEL" ;; esac
 REPO=$(edition_value GITHUB_REPO)
 CHANNELS_TAG=$(edition_value UPDATE_CHANNELS_TAG)
 FEED_BASE=$(edition_value UPDATE_FEED_BASE_URL)
@@ -90,7 +91,7 @@ python3 "$CONTINOID_ROOT/scripts/continoid/release_tools.py" verify --dist "$DIS
 if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
   die "release $TAG already exists"
 fi
-if [ "$CHANNEL" != nightly ] && OBJECT=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha' 2>/dev/null); then
+if OBJECT=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha' 2>/dev/null); then
   TAGGED=${OBJECT#* }
   [ "${OBJECT%% *}" = tag ] && TAGGED=$(gh api "repos/$REPO/git/tags/$TAGGED" --jq .object.sha)
   [ "$TAGGED" = "$TARGET" ] || die "tag $TAG already exists and points at $TAGGED, not $TARGET"
@@ -105,8 +106,7 @@ undo_release() {
   # existed before (a beta or stable started by pushing it) stays.
   [ -n "$CREATED" ] || return 0
   echo "removing $TAG: its feeds were not updated"
-  if [ "$CHANNEL" = nightly ]; then gh release delete "$TAG" -R "$REPO" --cleanup-tag --yes || true
-  else gh release delete "$TAG" -R "$REPO" --yes || true; fi
+  gh release delete "$TAG" -R "$REPO" --yes || true
 }
 trap 'undo_release; release_lock' EXIT
 case "$CHANNEL" in
@@ -119,7 +119,7 @@ CREATED=1
 if ! gh release view "$CHANNELS_TAG" -R "$REPO" >/dev/null 2>&1; then
   gh release create "$CHANNELS_TAG" -R "$REPO" --target "$TARGET" --prerelease --latest=false \
     --title "Update channels" \
-    --notes "Machine-readable update feeds for $DISPLAY_NAME (stable.json, beta.json, nightly.json, appcast.xml, appcast-intel.xml). Not an installable release."
+    --notes "Machine-readable update feeds for $DISPLAY_NAME (stable.json, beta.json, appcast.xml, appcast-intel.xml). Not an installable release."
 fi
 set -- "$DIST/channels/$CHANNEL.json"
 [ -f "$DIST/channels/appcast.xml" ] && set -- "$@" "$DIST/channels/appcast.xml"
@@ -128,14 +128,9 @@ still_ours || die "lost the channels lock before updating the feeds"
 gh release upload "$CHANNELS_TAG" -R "$REPO" --clobber "$@"
 CREATED=""
 
-if [ "$CHANNEL" = nightly ]; then
-  # Keep the newest 10 nightly releases (tags nightly-YYYYMMDD.HHMM, and the older nightly-YYYYMMDD).
-  gh release list -R "$REPO" --limit 200 --json tagName --jq '.[].tagName' |
-    grep -E '^nightly-[0-9]{8}(\.[0-9]{4})?$' | sort -r | tail -n +11 |
-    while read -r old; do
-      echo "removing old nightly $old"
-      gh release delete "$old" -R "$REPO" --cleanup-tag --yes
-    done
+# Older clients skip missing feeds and still read Stable and Beta.
+if printf '%s\n' "$ASSETS" | grep -qx nightly.json; then
+  gh release delete-asset "$CHANNELS_TAG" nightly.json -R "$REPO" --yes
 fi
 release_lock
 echo "published https://github.com/$REPO/releases/tag/$TAG"

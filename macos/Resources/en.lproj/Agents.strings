@@ -7,20 +7,20 @@
 "agent.badge" = "Agent";
 "agent.subtitle" = "Command-line agent on %1$@";
 "mac.section" = "Agents on %1$@";
-"mac.note" = "Permissions live on the phone. Changes here apply there.";
+"mac.note" = "Permissions live on the device. Changes here apply there.";
 "empty" = "Nothing yet";
 
 "grant.files" = "Send you files";
 "grant.files.detail" = "To Download/Continoid/%1$@";
 "grant.clipboard" = "Set your clipboard";
-"grant.clipboard.detail" = "Text it copies lands on this phone";
+"grant.clipboard.detail" = "Text it copies lands on this device";
 "grant.clipboard_request" = "Ask for your clipboard";
 "grant.clipboard_request.detail" = "You tap Send each time";
 "grant.notify" = "Send you notifications";
 "grant.notify.detail" = "In Agent messages";
 "grant.ask" = "Ask you questions";
 "grant.ask.detail" = "In Agent questions, with answer buttons";
-"grant.ring" = "Ring this phone";
+"grant.ring" = "Ring this device";
 "grant.ring.detail" = "Stops by itself after 60 seconds";
 "grant.battery" = "See battery";
 "grant.battery.detail" = "Level and charging";
@@ -29,7 +29,7 @@
 "grant.codes_detect" = "Detect codes";
 "grant.codes_detect.detail" = "Reads your code messages when no Mac is reading";
 "grant.notifications" = "Read your notifications";
-"grant.notifications.detail" = "Current notifications allowed by the phone; read only";
+"grant.notifications.detail" = "Current notifications allowed by the device; read only";
 
 "state.off" = "Off";
 "state.waiting" = "Waiting for you";
@@ -55,7 +55,7 @@
 "activity.notify" = "Sent a notification";
 "activity.ask" = "Asked a question";
 "activity.answer" = "Got your answer";
-"activity.ring" = "Rang this phone";
+"activity.ring" = "Rang this device";
 "activity.ping" = "Checked the connection";
 "activity.battery" = "Saw battery";
 "activity.clipboard.set" = "Set your clipboard";

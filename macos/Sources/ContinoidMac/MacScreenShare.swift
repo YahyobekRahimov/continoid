@@ -44,6 +44,7 @@ struct MacScreenPeer: Equatable {
     let transport: UInt64
     /// HMAC of the session key over the session ID (ScreenControl.connectionNonce).
     let connection: [UInt8]
+    var wired = false
 }
 
 /// The pill while a phone views or controls this Mac.
@@ -143,10 +144,10 @@ final class MacScreenShare: ObservableObject {
         let deviceName: String
         let requestID: String
         let viewer: ScreenControl.Capabilities
-        let sender: MacScreenStreamSender
+        var sender: MacScreenStreamSender
         let source: MacScreenSource
         let encoder: MacScreenEncoding
-        let number: UInt64
+        var number: UInt64
         let startedAt: Date
         var display: MacDisplayInfo
         var virtualDisplay: MacVirtualDisplay?
@@ -162,6 +163,10 @@ final class MacScreenShare: ObservableObject {
         var prompted = false
         /// Why the last keyboard authority was not ready (focus, permission or a key this Mac never posts).
         var ineligible: DisplayControlReason?
+        var identityKey = ""
+        var wired = false
+        var handoffUntil: Date?
+        let continuityID: String
 
         var streamID: String { sender.streamID }
 
@@ -173,6 +178,7 @@ final class MacScreenShare: ObservableObject {
             self.requestID = requestID
             self.viewer = viewer
             self.sender = sender
+            self.continuityID = sender.streamID
             self.source = source
             self.encoder = encoder
             self.number = number
@@ -419,11 +425,9 @@ final class MacScreenShare: ObservableObject {
                              display: display, geometry: geometry)
         current.prompted = prompted
         current.virtualDisplay = virtualDisplay
-        encoder.onAccessUnit = { [weak sender] unit in sender?.encoded(unit) }
-        sender.encoder = encoder
-        sender.onEnded = { [weak self, weak current] reason, told in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.senderEnded(current, reason: reason, told: told) } }
-        }
+        current.identityKey = peer.identityKey
+        current.wired = peer.wired
+        configureSender(sender, in: current)
         stream = current
         let control = controlGrant(entry.deviceID) && environment.accessibility()
         let number = streamCounter
@@ -456,11 +460,69 @@ final class MacScreenShare: ObservableObject {
         ensureTicker()
     }
 
+    private func configureSender(_ sender: MacScreenStreamSender, in current: Stream) {
+        current.encoder.onAccessUnit = { [weak sender] unit in sender?.encoded(unit) }
+        sender.encoder = current.encoder
+        sender.onEnded = { [weak self, weak current, weak sender] reason, told in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let current, let sender, current.sender === sender else { return }
+                    self?.senderEnded(current, reason: reason, told: told)
+                }
+            }
+        }
+    }
+
+    /// Preserve the approved capture and virtual display while USB or Wi-Fi takes over.
+    /// Input is released immediately; it can only be requested under the new connection binding.
+    func routeChanging(_ deviceID: String) {
+        guard let current = stream, current.deviceID == deviceID, current.handoffUntil == nil else { return }
+        current.handoffUntil = environment.clock().addingTimeInterval(usbHandoffTimeout)
+        if host.isActive { applyRelease(host.stop(.disconnected).release, in: current) }
+        current.control = nil
+        current.lastPoint = nil
+        current.encoder.onAccessUnit = nil
+        current.sender.stop(.failed, tell: false)
+        active?.controlling = false
+        environment.indicator.show(deviceName: current.deviceName, controlling: false, displayID: current.display.id) { [weak self] in self?.stopLocally() }
+    }
+
+    /// Called only after the same trusted device's new authenticated feature map has arrived.
+    func routeReady(_ deviceID: String) {
+        guard let current = stream, current.deviceID == deviceID, let until = current.handoffUntil else { return }
+        guard environment.clock() < until, let peer = peer(deviceID), peer.identityKey == current.identityKey,
+              peerAdvertises(deviceID), let link = link(deviceID), !locked, environment.captureAllowed() else {
+            endStream(current, reason: .failed, tell: false)
+            return
+        }
+        let mode = grantMode(for: deviceID)
+        guard mode != .off, mode != .ask || current.prompted else {
+            endStream(current, reason: .disabled, tell: false)
+            return
+        }
+        let sender = MacScreenStreamSender(link: link)
+        streamCounter += 1
+        current.sender = sender
+        current.number = streamCounter
+        current.wired = peer.wired
+        current.handoffUntil = nil
+        configureSender(sender, in: current)
+        current.encoder.setBitrate(sender.currentBitrate)
+        let control = controlGrant(deviceID) && environment.accessibility()
+        let started = sender.start { sequence in
+            DisplayPayloads.start(DisplayStartInfo(streamID: sender.streamID, sequence: sequence, requestID: current.requestID,
+                fps: MacScreenRates.fps, bitrate: sender.currentBitrate, stream: current.number, transport: peer.transport,
+                geometry: current.geometry, capabilities: Self.hostCapabilities, control: control, displayName: current.display.name,
+                extended: current.virtualDisplay != nil, resumeFrom: current.continuityID))
+        }
+        if !started { endStream(current, reason: .failed, tell: false) }
+    }
+
     // MARK: The viewer's stream messages
 
     /// display.started, display.ack, display.control or display.stop from `deviceID`, decrypted.
     func receiveStream(kind: String, data: Data, from deviceID: String) {
-        guard let current = stream, current.deviceID == deviceID else { return }
+        guard let current = stream, current.deviceID == deviceID, current.handoffUntil == nil else { return }
         switch kind {
         case DisplayKinds.started:
             guard let message = DisplayStarted.decode(data), message.streamID == current.streamID,
@@ -820,8 +882,12 @@ final class MacScreenShare: ObservableObject {
     }
 
     private func senderEnded(_ current: Stream?, reason: DisplayStopReason, told: Bool) {
-        guard let current, stream === current else { return }
-        endStream(current, reason: reason, tell: false)
+        guard let current, stream === current, current.handoffUntil == nil else { return }
+        if current.wired && (reason == .failed || reason == .timeout) {
+            routeChanging(current.deviceID)
+        } else {
+            endStream(current, reason: reason, tell: false)
+        }
     }
 
     private func record(_ current: Stream, reason: String) {
@@ -843,6 +909,8 @@ final class MacScreenShare: ObservableObject {
         if let current = stream {
             if !environment.captureAllowed() {
                 endStream(current, reason: .permission, tell: true)
+            } else if let until = current.handoffUntil {
+                if now >= until { endStream(current, reason: .timeout, tell: false) }
             } else {
                 current.sender.tick()
                 if stream === current, host.isActive {
@@ -923,14 +991,14 @@ final class MacScreenShare: ObservableObject {
 /// Display stop reasons as the session log shows them.
 func displayAuditReasonText(_ reason: String) -> String {
     switch DisplayStopReason(rawValue: reason) {
-    case .user, .leftScreen: L10n.text("display.log.phone", fallback: "Stopped on the phone")
-    case .screenOff: L10n.text("remote.reason.screenOff", fallback: "Phone screen turned off")
+    case .user, .leftScreen: L10n.text("display.log.phone", fallback: "Stopped on the device")
+    case .screenOff: L10n.text("remote.reason.screenOff", fallback: "Device screen turned off")
     case .localStop: L10n.text("remote.reason.localStop", fallback: "Stopped on this Mac")
     case .disabled: L10n.text("display.log.disabled", fallback: "Ended: permission turned off")
     case .permission: L10n.text("display.log.permission", fallback: "Ended: Screen Recording was turned off")
     case .locked: L10n.text("display.log.locked", fallback: "Ended: this Mac locked")
     case .sourceChanged: L10n.text("display.log.sourceChanged", fallback: "Ended: the shared display changed")
-    case .timeout: L10n.text("display.log.timeout", fallback: "Ended: no answer from the phone")
+    case .timeout: L10n.text("display.log.timeout", fallback: "Ended: no answer from the device")
     case .invalid, .failed: L10n.text("display.log.failed", fallback: "Ended: something went wrong")
     case nil: L10n.text("remote.reason.disconnected", fallback: "Connection lost")
     }

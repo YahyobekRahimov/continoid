@@ -273,6 +273,10 @@ final class LocalPairingWindow: NSObject, NSWindowDelegate {
             return
         }
         let page = LocalPairingPage(host: host, deviceID: pairing.localPairingDeviceID, installer: LocalPairingPage.bundledInstaller)
+        switch pairing.pairingFlow {
+        case .paired, .failed: pairing.cancel()
+        default: break
+        }
         returnWindow = NSApp.keyWindow
         let view = LocalPairingView(page: page, pairing: pairing)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
@@ -303,13 +307,28 @@ private struct LocalPairingView: View {
     @ObservedObject var pairing: PairingCoordinator
 
     var body: some View {
+        BrandRoot(reduceMotion: false) {
+            VStack(spacing: 14) {
+                switch pairing.pairingFlow {
+                case .idle, .connected:
+                    qrContent
+                default:
+                    PairingFlowContent(state: pairing.pairingFlow, actions: .live(pairing))
+                }
+            }
+            .padding(22)
+            .frame(width: 410)
+        }
+    }
+
+    @ViewBuilder private var qrContent: some View {
         VStack(spacing: 14) {
             if let url = page.url {
                 if let image = QRCodeImage.make(for: url) {
                     Image(nsImage: image).interpolation(.none).resizable().frame(width: 200, height: 200)
                         .accessibilityLabel(L10n.text("localPair.title", fallback: "Pair with a QR code"))
                 }
-                Text(L10n.text("localPair.instructions", fallback: "Scan with your phone’s camera. Open Continoid and check that the six-digit code matches."))
+                Text(L10n.text("localPair.instructions", fallback: "Scan with your device’s camera. Open Continoid and check that the six-digit code matches."))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(url.absoluteString).font(.caption.monospaced()).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -333,12 +352,12 @@ private struct LocalPairingView: View {
                     pairing.armPairing()
                 }
             }
+            if let request = pairing.pairingRequest {
+                PairingRequestContent(request: request, onAllow: pairing.armPairing, onDismiss: pairing.dismissPairingRequest)
+            }
             Link(AndroidDownload.title, destination: SettingsLinks.releases)
-
         }
         .multilineTextAlignment(.center)
-        .padding(22)
-        .frame(width: 410)
     }
 
     private var approvalStatus: String {
@@ -349,7 +368,7 @@ private struct LocalPairingView: View {
         if pairing.pairingArmed {
             return L10n.text("localPair.approvalHeld", fallback: "Pairing is allowed while setup is open.")
         }
-        return L10n.text("localPair.approvalExpired", fallback: "Pairing approval expired. Allow pairing again before opening Continoid on the phone.")
+        return L10n.text("localPair.approvalExpired", fallback: "Pairing approval expired. Allow pairing again before opening Continoid on the device.")
     }
 }
 

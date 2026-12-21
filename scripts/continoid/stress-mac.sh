@@ -171,7 +171,7 @@ print(json.dumps({"ok": True, "text": s.get("text"), "changeCount": s.get("chang
       defaults write "$BID" settings.calls.ring -bool false
       defaults write "$BID" settings.folders.includeHidden -bool true
       defaults write "$BID" send.menuBarDrop -string tray
-      defaults write "$BID" updates.channel -string nightly
+      defaults write "$BID" updates.channel -string beta
       sh "$0" control start ;;
     snapshot)
       python3 -I - "$1" "$BID" "$SUPPORT" "$STRESS_APP" <<'SNAPSHOT'

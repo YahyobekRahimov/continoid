@@ -42,12 +42,12 @@
     <string name="sync_notification_channel">Settings from other devices</string>
     <string name="sync_notification_channel_detail">When a paired device turns on a feature that needs your permission here</string>
     <string name="sync_notification_title">%1$s turned on from %2$s</string>
-    <string name="sync_notification_waiting">Needs your permission on this phone. Tap Allow.</string>
+    <string name="sync_notification_waiting">Needs your permission on this device. Tap Allow.</string>
     <string name="settings_sync_title">Sync settings with paired devices</string>
     <string name="settings_sync_detail">Keeps settings and features the same on your devices. Permissions, pairing and folders stay on each device.</string>
     <string name="settings_sync_choose">Choose what syncs</string>
     <string name="settings_sync_choose_detail">%1$d of %2$d settings sync</string>
-    <string name="settings_sync_choose_note">Unchecked settings stay on this phone only.</string>
+    <string name="settings_sync_choose_note">Unchecked settings stay on this device only.</string>
     <string name="settings_sync_choose_done">Done</string>
     <string name="settings_sync_mark">Syncs with your devices</string>
     <string name="settings_sync_waiting_here">On, waiting for permission</string>
@@ -59,7 +59,7 @@
     <string name="devices_sync_title">Sync settings with this device</string>
     <string name="devices_sync_detail">Settings and features stay the same on both</string>
     <string name="sync_first_title">Use the same settings as %1$s?</string>
-    <string name="sync_first_body">Use these takes %1$s\'s settings and features on this phone. Keep mine keeps this phone\'s and shows where they differ.</string>
+    <string name="sync_first_body">Use these takes %1$s\'s settings and features on this device. Keep mine keeps this device\'s and shows where they differ.</string>
     <string name="sync_first_use">Use these</string>
     <string name="sync_first_keep">Keep mine</string>
     <string name="setup_summary_sync">Settings stay the same on your devices</string>

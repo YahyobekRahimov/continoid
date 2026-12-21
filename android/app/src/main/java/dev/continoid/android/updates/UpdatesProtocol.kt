@@ -35,15 +35,14 @@ enum class UpdatePlatform(val wire: String) {
     }
 }
 
-/** A channel as it travels: the same three as [dev.continoid.android.UpdateChannel]. */
+/** A channel as it travels: the same two as [dev.continoid.android.UpdateChannel]. */
 enum class WireChannel(val wire: String) {
     STABLE("stable"),
     BETA("beta"),
-    NIGHTLY("nightly"),
     ;
 
     companion object {
-        fun fromWire(value: String): WireChannel? = entries.firstOrNull { it.wire == value }
+        fun fromWire(value: String): WireChannel? = if (value == "nightly") BETA else entries.firstOrNull { it.wire == value }
     }
 }
 

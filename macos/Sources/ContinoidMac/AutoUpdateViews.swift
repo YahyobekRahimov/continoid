@@ -13,7 +13,7 @@ enum AutoUpdateText {
     static var title: String { L10n.text("autoUpdate.title", fallback: "Update all devices automatically") }
 
     static var subtitle: String {
-        L10n.text("autoUpdate.subtitle", fallback: "New versions install on your connected phones first, then on this Mac. Waits while you\u{2019}re on a call or sending files.")
+        L10n.text("autoUpdate.subtitle", fallback: "New versions install on your connected devices first, then on this Mac. Waits while you’re on a call or sending files.")
     }
 
     /// "call in progress", for "Waiting: call in progress".
@@ -23,7 +23,7 @@ enum AutoUpdateText {
         case .screenShare: L10n.text("autoUpdate.busy.screen", fallback: "screen sharing")
         case .remoteControl: L10n.text("autoUpdate.busy.remote", fallback: "remote control in use")
         case .transfer: L10n.text("autoUpdate.busy.transfer", fallback: "files transferring")
-        case .phoneFiles: L10n.text("autoUpdate.busy.phoneFiles", fallback: "Phone files download")
+        case .phoneFiles: L10n.text("autoUpdate.busy.phoneFiles", fallback: "Android files download")
         case .setup: L10n.text("autoUpdate.busy.setup", fallback: "setup or pairing")
         case .other: L10n.text("autoUpdate.busy.other", fallback: "busy")
         }
@@ -149,7 +149,7 @@ enum AutoUpdateText {
         let first: String? = switch phones.count {
         case 0: nil
         case 1: String(format: L10n.text("autoUpdate.notice.oneFirst", fallback: "%@ updates first."), phones[0].name)
-        default: String.localizedStringWithFormat(L10n.text("autoUpdate.notice.manyFirst", fallback: "%d phones update first."), phones.count)
+        default: String.localizedStringWithFormat(L10n.text("autoUpdate.notice.manyFirst", fallback: "%d devices update first."), phones.count)
         }
         let last: String? = run.local == nil ? nil : L10n.text("autoUpdate.notice.macLast", fallback: "This Mac restarts last.")
         return [first, last].compactMap { $0 }.joined(separator: " ")

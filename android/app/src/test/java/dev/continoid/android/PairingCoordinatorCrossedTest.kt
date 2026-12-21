@@ -185,8 +185,8 @@ class PairingCoordinatorCrossedTest {
 
     /**
      * The same spoofer while this phone is armed (Allow pairing, or setup's pair step holds it) during the wait for
-     * Allow pairing on the tapped Mac: its offer is answered like any armed offer, but between the user's dials the
-     * prompt slot is empty, and its reveal must not take the code step from the user's pairing. It gets `busy`, the
+     * Allow pairing on the tapped Mac: its offer must not take the code step from the user's pairing, even between
+     * the user's dials. It gets `busy` before calculating a code, the
      * user's pairing keeps waiting and dialling, and the Mac's own answer still brings up the code.
      */
     @Test
@@ -202,10 +202,8 @@ class PairingCoordinatorCrossedTest {
             first.write(notArmed(offer.getString("sessionId")))
             assertTrue(waitFor(5_000) { pairing.pairingFlow.value is PairingState.WaitingForAllow })
 
-            // Between the user's dials (one every 3 s): answered, as armed, then refused at the code step.
+            // Between the user's dials (one every 3 s): refused before an answer can produce a code.
             val spoofer = committedOffer(spooferAddress, phone, macId)
-            assertEquals("pairing.answer", spoofer.peer.read()?.getString("kind"))
-            spoofer.reveal()
             val refused = spoofer.peer.read()
             assertEquals("pairing.cancel", refused?.getString("kind"))
             assertEquals("busy", refused?.getString("reason"))
@@ -224,6 +222,60 @@ class PairingCoordinatorCrossedTest {
             assertTrue("the user's code shows: ${pairing.pairingFlow.value}", waitFor(5_000) { pairing.pairingFlow.value is PairingState.Verification })
             pairing.cancel()
             listOf(first, second).forEach { it.socket.close() }
+        }
+    }
+
+    @Test
+    fun aSecondOfferCannotGetACodeWhileTheFirstWaitsForItsReveal() {
+        val phone = phone(UUID.randomUUID().toString())
+        val pairing = phone.pairing
+        pairing.armPairing()
+        val first = committedOffer(loopback, phone, UUID.randomUUID().toString())
+        try {
+            assertEquals("pairing.answer", first.peer.read()?.getString("kind"))
+            val second = committedOffer(loopback, phone, UUID.randomUUID().toString())
+            second.peer.socket.use {
+                val refused = second.peer.read()
+                assertEquals("pairing.cancel", refused?.getString("kind"))
+                assertEquals("busy", refused?.getString("reason"))
+            }
+            first.reveal()
+            assertTrue(waitFor(5_000) { pairing.pairingFlow.value is PairingState.Verification })
+        } finally {
+            pairing.cancel()
+            first.peer.socket.close()
+        }
+    }
+
+    @Test
+    fun qrPairingCommitsEvenWhenTheMacIsAlreadyTrusted() {
+        val macId = UUID.randomUUID().toString()
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val preferences = context.getSharedPreferences("continoid.trust", android.content.Context.MODE_PRIVATE)
+        preferences.edit()
+            .putString("peer.$macId.name", "Existing Mac")
+            .putString("peer.$macId.identityKey", Crypto.encodePublicKey(Crypto.generateKeyPair()))
+            .apply()
+        val pairing = phone(UUID.randomUUID().toString()).pairing
+        try {
+            ServerSocket(0, 8, loopback).use { mac ->
+                pairing.pairFromQr(LocalPairingTarget(loopback.hostAddress!!, mac.localPort, macId))
+                val (peer, offer) = nextDial(mac, 10_000) ?: error("no QR dial")
+                peer.socket.use {
+                    assertTrue("an explicit QR pairing commits even with existing trust", offer.has("commitment"))
+                    val sessionId = offer.getString("sessionId")
+                    peer.write(
+                        JSONObject().put("kind", "pairing.answer").put("sessionId", sessionId).put("deviceId", macId)
+                            .put("deviceName", "Existing Mac").put("publicKey", Crypto.encodePublicKey(Crypto.generateKeyPair()))
+                            .put("protocolVersion", 2),
+                    )
+                    assertEquals("pairing.reveal", peer.read()?.getString("kind"))
+                    assertTrue(waitFor(5_000) { pairing.pairingFlow.value is PairingState.Verification })
+                }
+            }
+        } finally {
+            pairing.cancel()
+            preferences.edit().remove("peer.$macId.name").remove("peer.$macId.identityKey").apply()
         }
     }
 

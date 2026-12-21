@@ -77,7 +77,7 @@ enum class SetupSetting(val default: String) {
     /** The other Logging switches (calls, numbers, notification text, clipboard, file names, remote). */
     LOGGING_DETAIL(""),
     UPDATE_CHANNEL("STABLE"),
-    /** Updates > Update all devices automatically: off on Stable unless the person chose it (on for Beta and Nightly). */
+    /** Updates > Update all devices automatically: off on Stable unless the person chose it (on for Beta). */
     AUTO_UPDATES("false"),
     BATTERY_EXEMPTION("false"),
     OEM_CHECKLIST(""),
@@ -323,7 +323,7 @@ object SetupQuestions {
 
     /**
      * Answers only typing gives (no card): Do Not Disturb in step, the update channel (which also sets
-     * Update all devices automatically: off for Steady, on for Early and Newest), and that setting on
+     * Update all devices automatically: off for Steady, on for Early), and that setting on
      * its own. Applied in this order (sorted by id, as on the Mac), so "beta, but no automatic
      * updates" ends with automatic updates off. Their settings are on their Settings pages too.
      */
@@ -332,7 +332,8 @@ object SetupQuestions {
         "updates" to mapOf(
             Answers.STEADY to listOf(SettingChange(SetupSetting.UPDATE_CHANNEL, "STABLE"), off(SetupSetting.AUTO_UPDATES)),
             Answers.EARLY to listOf(SettingChange(SetupSetting.UPDATE_CHANNEL, "BETA"), on(SetupSetting.AUTO_UPDATES)),
-            Answers.NEWEST to listOf(SettingChange(SetupSetting.UPDATE_CHANNEL, "NIGHTLY"), on(SetupSetting.AUTO_UPDATES)),
+            // Legacy saved setup answer.
+            Answers.NEWEST to listOf(SettingChange(SetupSetting.UPDATE_CHANNEL, "BETA"), on(SetupSetting.AUTO_UPDATES)),
         ),
         "updates_auto" to mapOf(Answers.YES to listOf(on(SetupSetting.AUTO_UPDATES)), Answers.NO to listOf(off(SetupSetting.AUTO_UPDATES))),
     ).filterKeys { it == "focus" || dev.continoid.android.BuildGates.selfUpdate } }

@@ -45,7 +45,7 @@ No Apple Developer membership (`$99/yr`) is needed; `.github/workflows/release.y
 
 - **Private vulnerability reporting:** Enable under **Settings → Code security** so `SECURITY.md` and issue links work.
 - **Branch protection on `main`:** Require PRs and passing CI (`Build` and `Security`).
-- **Releases:** Tagging `v1.0.0` (or `v1.0.0-beta.1`) or dispatching `.github/workflows/release.yml` builds Android + macOS + browser extension zips, writes `SHA256SUMS`, publishes the GitHub Release, and (when secrets are set) updates `channels` feeds and `continoid/homebrew-tap`.
+- **Releases:** Tagging `v1.0.0` (or `v1.0.0-beta.1`) or dispatching `.github/workflows/release.yml` builds Android (ARM64, ARM32 and x86_64), macOS (Apple silicon and Intel), and browser extension zips, writes `SHA256SUMS`, publishes the GitHub Release, and (when secrets are set) updates the Stable and Beta channel feeds, per-architecture Sparkle appcasts, and `continoid/homebrew-tap`. Once the stable release is published, update the installer fallbacks and release details in `continoid/continoid.github.io`.
 
 ## 5. Publish the on-device code model
 

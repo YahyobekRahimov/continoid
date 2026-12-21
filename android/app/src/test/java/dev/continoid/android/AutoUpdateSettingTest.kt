@@ -30,7 +30,7 @@ class AutoUpdateSettingTest {
         assertNull(settings.state.value.updatesAutoAll)
         assertFalse(enabled(settings, WireChannel.STABLE))
         assertTrue(enabled(settings, WireChannel.BETA))
-        assertTrue(enabled(settings, WireChannel.NIGHTLY))
+        assertTrue(enabled(settings, WireChannel.fromWire("nightly")!!))
     }
 
     @Test fun aFlipIsKeptAcrossRestartsAndChannels() {

@@ -443,7 +443,7 @@ struct CallOverlayView: View {
                         }
                     }
                 } else {
-                    Text(L10n.text("callcard.usePhone", fallback: "Use the phone to control this call."))
+                    Text(L10n.text("callcard.usePhone", fallback: "Use the device to control this call."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

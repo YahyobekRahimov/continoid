@@ -17,10 +17,10 @@
     <string name="setup_intro_apply">Turn these on and continue</string>
     <string name="setup_intro_start">Start the questions</string>
     <string name="setup_bundle_clipboard">Copy on one device, paste on the other.</string>
-    <string name="setup_bundle_notifications">Your phone\'s notifications on your Mac.</string>
+    <string name="setup_bundle_notifications">Your device\'s notifications on your Mac.</string>
     <string name="setup_bundle_calls">See who\'s calling, and answer on your Mac.</string>
     <string name="setup_bundle_files">Send files and photos both ways.</string>
-    <string name="setup_bundle_remote">Your phone as a touchpad and slide clicker.</string>
+    <string name="setup_bundle_remote">Your device as a touchpad and slide clicker.</string>
 
     <!-- Every card -->
     <plurals name="setup_steps_left">
@@ -63,7 +63,7 @@
 
     <!-- Clipboard -->
     <string name="setup_q_clipboard_title">Do you want to copy on one device and paste on the other?</string>
-    <string name="setup_q_clipboard_context">Text and links you copy move between this phone and your Mac.</string>
+    <string name="setup_q_clipboard_context">Text and links you copy move between this device and your Mac.</string>
     <string name="setup_q_clipboard_summary">Copy and paste between devices</string>
     <string name="setup_a_clipboard_auto">Yes, automatically</string>
     <string name="setup_a_clipboard_auto_detail">Copy here, paste there. Nothing to tap.</string>
@@ -72,11 +72,11 @@
 
     <!-- Notifications -->
     <string name="setup_q_notification_apps_title">Which apps already have a Mac app you use, like WhatsApp?</string>
-    <string name="setup_q_notification_apps_context">Continoid keeps their notifications on this phone, so they don\'t show up twice on your Mac.</string>
-    <string name="setup_q_notification_apps_summary">Kept on this phone</string>
+    <string name="setup_q_notification_apps_context">Continoid keeps their notifications on this device, so they don\'t show up twice on your Mac.</string>
+    <string name="setup_q_notification_apps_summary">Kept on this device</string>
     <string name="setup_a_notification_apps_none">None of these</string>
     <string name="setup_q_codes_title">Do you want codes from text messages shown on your Mac?</string>
-    <string name="setup_q_codes_context">Android hides one-time codes from other apps until this phone is linked to your Mac. Continoid reads them on your Mac.</string>
+    <string name="setup_q_codes_context">Android hides one-time codes from other apps until this device is linked to your Mac. Continoid reads them on your Mac.</string>
     <string name="setup_q_codes_summary">Codes from messages on your Mac</string>
     <string name="setup_a_codes_yes">Yes, link my Mac</string>
 
@@ -85,14 +85,14 @@
     <string name="setup_q_calls_context">See who\'s calling on your Mac, and answer or decline from there.</string>
     <string name="setup_q_calls_summary">Phone calls on your Mac</string>
     <string name="setup_a_calls_yes">Yes, answer and decline on my Mac</string>
-    <string name="setup_a_calls_yes_detail">Your Mac can also start calls through this phone.</string>
+    <string name="setup_a_calls_yes_detail">Your Mac can also start calls through this device.</string>
     <string name="setup_a_calls_see">Just show who\'s calling</string>
-    <string name="setup_a_calls_see_detail">You answer on this phone.</string>
+    <string name="setup_a_calls_see_detail">You answer on this device.</string>
 
     <!-- Files -->
-    <string name="setup_q_files_browse_title">Can your Mac look through this phone\'s files and photos?</string>
+    <string name="setup_q_files_browse_title">Can your Mac look through this device\'s files and photos?</string>
     <string name="setup_q_files_browse_context">Your Mac can list and download them. You choose if it may change anything.</string>
-    <string name="setup_q_files_browse_summary">Your Mac can browse this phone</string>
+    <string name="setup_q_files_browse_summary">Your Mac can browse this device</string>
     <string name="setup_a_files_browse_look">Yes, just look</string>
     <string name="setup_a_files_browse_look_detail">Your Mac sees and downloads, and changes nothing.</string>
     <string name="setup_a_files_browse_change">Yes, and let it change files</string>
@@ -115,7 +115,6 @@
     <string name="setup_q_updates_summary">Updates</string>
     <string name="setup_a_updates_steady">Steady</string>
     <string name="setup_a_updates_early">Early, all devices update automatically</string>
-    <string name="setup_a_updates_newest">Newest every day, all devices update automatically</string>
     <string name="setup_q_updates_auto_summary">Update all devices automatically</string>
 
     <!-- General -->
@@ -128,14 +127,14 @@
     <string name="setup_permissions_title">Allow what these need</string>
     <string name="setup_permissions_context">Allow them here, or later in Settings. Anything not allowed stays off, and setup goes on.</string>
     <string name="setup_permissions_needed_for">Needed for: %1$s</string>
-    <string name="setup_permissions_needed_connection">Needed to stay connected while the phone sleeps</string>
+    <string name="setup_permissions_needed_connection">Needed to stay connected while the device sleeps</string>
     <string name="setup_status_allowed">Allowed</string>
     <string name="setup_status_not_yet">Not yet</string>
     <string name="setup_status_refused">Refused</string>
     <string name="setup_allow_all">Allow all</string>
     <string name="setup_intro_on">On</string>
     <string name="setup_intro_off">Off</string>
-    <string name="setup_done_essentials">On now: pairing, the clipboard when you tap Send, and your phone\'s notifications on your Mac. Turn on more in Settings.</string>
+    <string name="setup_done_essentials">On now: pairing, the clipboard when you tap Send, and your device\'s notifications on your Mac. Turn on more in Settings.</string>
     <string name="setup_summary_turned_off">Not allowed, so this stays off: %1$s.</string>
     <string name="setup_q_away_title">Use Continoid’s away-from-home connection service?</string>
     <string name="setup_q_away_context">This optional service needs to be configured. It connects paired devices directly or through an encrypted relay. If you use Tailscale, you can leave this off.</string>

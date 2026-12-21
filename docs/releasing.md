@@ -1,6 +1,6 @@
 # Releasing Continoid
 
-Continoid publishes a signed Android APK, a macOS DMG and ZIP, browser extension packages, and `SHA256SUMS` from GitHub Actions when a `v*` tag is pushed (or when `.github/workflows/release.yml` is dispatched manually).
+Continoid publishes a signed Android APK, macOS DMG and ZIP packages for Apple silicon and Intel, browser extension packages, and `SHA256SUMS` from GitHub Actions when a `v*` tag is pushed (or when `.github/workflows/release.yml` is dispatched manually).
 
 ## Android signing
 
@@ -16,6 +16,8 @@ Add these secrets under **Settings → Secrets and variables → Actions** in `c
 - `ANDROID_STORE_PASSWORD`
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
+
+The APK includes `arm64-v8a`, `armeabi-v7a` and `x86_64` native libraries. The release workflow builds the Rust core for all three architectures.
 
 ## macOS builds and Homebrew
 
@@ -36,8 +38,10 @@ In-app self-updates (Sparkle on macOS and HTTPS channel feeds on Android) can be
 2. Set `ANDROID_CERT_SHA256` (from `keytool -list -v`) and `APP_UPDATES_ENABLED=true` in `continoid-edition.properties`.
 3. Every `release.yml` run will assemble `SHA256SUMS`, CycloneDX SBOMs, provenance, and publish signed `channels` feeds (`stable.json`, `beta.json`, `appcast.xml`, `appcast-intel.xml`).
 
+Stable and Beta are the active update channels. As of 1.0.5, Nightly selections migrate to Beta and publishing removes the retired Nightly feed and appcast entries.
+
 ## Cutting a release
 
-1. Update `RELEASE_NOTES.md` and `CHANGELOG.md` if needed, commit, and push `main` (wait for `Build` workflow to pass).
+1. Update `RELEASE_NOTES.md`, `CHANGELOG.md` and `EDITION_NEXT_VERSION` in `continoid-edition.properties`, commit with DCO sign-off, and push `main` (wait for `Build` workflow to pass).
 2. Create and push an annotated tag such as `v1.0.0` or `v1.0.0-beta.1` (or use `python3 scripts/continoid/cut-release.py beta --notes-file notes.md --push`).
-3. Wait for `.github/workflows/release.yml` to finish and verify the attached assets on GitHub Releases.
+3. Wait for `.github/workflows/release.yml` to finish and verify the attached assets, update feeds and Homebrew tap. Then update the website download fallbacks and release information in `continoid/continoid.github.io`.

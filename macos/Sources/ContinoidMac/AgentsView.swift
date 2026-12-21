@@ -32,7 +32,7 @@ enum AgentsText {
         case .clipboardRequest: L10n.agents("grant.clipboard_request", fallback: "Ask for your clipboard")
         case .notify: L10n.agents("grant.notify", fallback: "Send you notifications")
         case .ask: L10n.agents("grant.ask", fallback: "Ask you questions")
-        case .ring: L10n.agents("grant.ring", fallback: "Ring this phone")
+        case .ring: L10n.agents("grant.ring", fallback: "Ring this device")
         case .battery: L10n.agents("grant.battery", fallback: "See battery")
         case .codes: L10n.agents("grant.codes", fallback: "Read codes")
         case .codesDetect: L10n.agents("grant.codes_detect", fallback: "Detect codes")
@@ -50,7 +50,7 @@ enum AgentsText {
                 return String(format: L10n.agents("grant.files.detail", fallback: "To Download/Continoid/%1$@"), name)
             }
             return String(format: L10n.agents("grant.files.detail", fallback: "To Download/Continoid/%1$@"), agent.name)
-        case .clipboard: return L10n.agents("grant.clipboard.detail", fallback: "Text it copies lands on this phone")
+        case .clipboard: return L10n.agents("grant.clipboard.detail", fallback: "Text it copies lands on this device")
         case .clipboardRequest: return L10n.agents("grant.clipboard_request.detail", fallback: "You tap Send each time")
         case .notify: return L10n.agents("grant.notify.detail", fallback: "In Agent messages")
         case .ask: return L10n.agents("grant.ask.detail", fallback: "In Agent questions, with answer buttons")
@@ -58,7 +58,7 @@ enum AgentsText {
         case .battery: return L10n.agents("grant.battery.detail", fallback: "Level and charging")
         case .codes: return L10n.agents("grant.codes.detail", fallback: "One-time codes your Mac finds in messages and mail")
         case .codesDetect: return L10n.agents("grant.codes_detect.detail", fallback: "Reads your code messages when no Mac is reading")
-        case .notifications: return L10n.agents("grant.notifications.detail", fallback: "Not available yet")
+        case .notifications: return L10n.agents("grant.notifications.detail", fallback: "Current notifications allowed by the device; read only")
         }
     }
 
@@ -114,7 +114,7 @@ enum AgentsText {
             "notify": L10n.agents("activity.notify", fallback: "Sent a notification"),
             "ask": L10n.agents("activity.ask", fallback: "Asked a question"),
             "answer": L10n.agents("activity.answer", fallback: "Got your answer"),
-            "ring": L10n.agents("activity.ring", fallback: "Rang this phone"),
+            "ring": L10n.agents("activity.ring", fallback: "Rang this device"),
             "ping": L10n.agents("activity.ping", fallback: "Checked the connection"),
             "battery": L10n.agents("activity.battery", fallback: "Saw battery"),
             "clipboard.set": L10n.agents("activity.clipboard.set", fallback: "Set your clipboard"),
@@ -211,7 +211,7 @@ struct AgentsOnPhoneCard: View {
         }
     }
 
-    private var note: String { L10n.agents("mac.note", fallback: "Permissions live on the phone. Changes here apply there.") }
+    private var note: String { L10n.agents("mac.note", fallback: "Permissions live on the device. Changes here apply there.") }
 }
 
 private enum AgentTab: CaseIterable {

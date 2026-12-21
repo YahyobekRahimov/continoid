@@ -12,7 +12,7 @@ final class PhoneNotificationsWindowController: NSObject, NSWindowDelegate {
     static func show(pairing: PairingCoordinator, deviceID: String?, name: String?) {
         guard let deviceID, pairing.phoneNotificationsAvailable(for: deviceID) else { return }
         RevealAuth.shared.require(
-            L10n.text("phoneNotifications.unlock", fallback: "Show your phone’s notifications")
+            L10n.text("phoneNotifications.unlock", fallback: "Show your device’s notifications")
         ) { [weak pairing] in
             guard let pairing, pairing.phoneNotificationsAvailable(for: deviceID) else { return }
             shared.showWindow(pairing: pairing, deviceID: deviceID, name: name)
@@ -28,7 +28,7 @@ final class PhoneNotificationsWindowController: NSObject, NSWindowDelegate {
             window.contentViewController = hosting
         } else {
             let window = NSWindow(contentViewController: hosting)
-            window.title = L10n.text("phoneNotifications.title", fallback: "On the phone now")
+            window.title = L10n.text("phoneNotifications.title", fallback: "On the device now")
             window.subtitle = name ?? ""
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 420, height: 480))
@@ -61,7 +61,7 @@ private struct PhoneNotificationsWindowView: View {
             switch pairing.phoneNotificationsState {
             case let .received(snapshot):
                 if snapshot.items.isEmpty {
-                    empty(L10n.text("phoneNotifications.empty", fallback: "Nothing is showing on the phone."))
+                    empty(L10n.text("phoneNotifications.empty", fallback: "Nothing is showing on the device."))
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
@@ -70,7 +70,7 @@ private struct PhoneNotificationsWindowView: View {
                                 Divider().opacity(0.3)
                             }
                             if snapshot.truncated {
-                                Text(L10n.text("phoneNotifications.truncated", fallback: "More notifications are on the phone; only the newest are shown."))
+                                Text(L10n.text("phoneNotifications.truncated", fallback: "More notifications are on the device; only the newest are shown."))
                                     .font(BrandFont.body(11))
                                     .foregroundStyle(c.on2)
                                     .padding(12)
@@ -79,12 +79,12 @@ private struct PhoneNotificationsWindowView: View {
                     }
                 }
             case .waiting:
-                ProgressView(L10n.text("phoneNotifications.waiting", fallback: "Asking the phone for its notifications…"))
+                ProgressView(L10n.text("phoneNotifications.waiting", fallback: "Asking the device for its notifications…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .unavailable:
-                empty(L10n.text("phoneNotifications.unavailable", fallback: "Connect the phone and allow notification access."))
+                empty(L10n.text("phoneNotifications.unavailable", fallback: "Connect the device and allow notification access."))
             case .timedOut:
-                empty(L10n.text("phoneNotifications.timeout", fallback: "The phone didn’t respond. Try Refresh."))
+                empty(L10n.text("phoneNotifications.timeout", fallback: "The device didn’t respond. Try Refresh."))
             }
         }
         .macWindowBackdrop(.underWindowBackground)
@@ -99,7 +99,7 @@ private struct PhoneNotificationsWindowView: View {
                 }
                 Button {
                     RevealAuth.shared.require(
-                        L10n.text("phoneNotifications.unlock", fallback: "Show your phone’s notifications")
+                        L10n.text("phoneNotifications.unlock", fallback: "Show your device’s notifications")
                     ) { pairing.requestPhoneNotifications(deviceID: deviceID) }
                 } label: {
                     Label(L10n.text("phoneNotifications.refresh", fallback: "Refresh"), systemImage: "arrow.clockwise")

@@ -97,6 +97,13 @@ Since 0.10, setup helps with this:
 - Not tested on a phone where Android really blocks the switch. The card's trigger and copy are covered by
   unit tests, and its layout by the setup screenshots.
 
+## USB and Android CPU architectures
+
+As of 1.0.5, the release APK contains native libraries for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
+USB pairing and sessions use Android Open Accessory. A data-capable USB cable and compatible Android USB interface are required, with accessory permission on the device and Mac approval where prompted. USB debugging is unnecessary. Screen-sharing handoff can retain capture for up to 15 seconds. See the [USB guide](user-guide.md#connect-over-usb).
+
+The compatibility matrix above records earlier testing. USB compatibility varies by hardware and Android configuration, and the matrix does not establish physical-device USB coverage.
+
 ## Pairing across versions
 
 Install the rebranded Continoid build on both devices. Its discovery and session identifiers are

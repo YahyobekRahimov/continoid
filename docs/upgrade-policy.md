@@ -7,7 +7,7 @@ then they may still change. Continoid edition only.
 
 - **Continoid builds using the current storage names**, on Android and macOS, can upgrade in
   one step. The app reads the older formats in the table below from those locations.
-- **Channel switches (Stable, Beta, Nightly).** All channels are the same app (`com.continoid.app`)
+- **Channel switches (Stable and Beta).** Existing Nightly selections migrate to Beta. Both channels use the same app (`com.continoid.app`)
   with the same storage; a switch only changes which feeds the updater reads. Moving to a more
   stable channel never installs an older build: the app waits until that channel has a build newer
   than the installed one (see [continoid-edition.md](continoid-edition.md)). So a channel switch is always an

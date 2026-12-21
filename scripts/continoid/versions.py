@@ -4,7 +4,7 @@
 From 1.0 the edition has its own semver (docs/continoid-edition.md, "Versions"):
   1.0.0                     Stable
   1.0.0-beta.2              Beta
-  1.0.0-nightly.20261116    Nightly (UTC date; several nightlies a day share it, the build number orders them)
+  1.0.0-nightly.20261116    Retired Nightly version (read for compatibility)
 Before 1.0 the names carried the upstream roadmap milestone and a Continoid count (the "legacy" scheme):
   0.11.0-rev.1, 0.11.0-rev.1-beta.3, 0.10.0-rev.1-nightly.20261108
 New releases always use the first form. The legacy form is still read (published feeds, appcast items,
@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-CHANNELS = ("stable", "beta", "nightly")
+CHANNELS = ("stable", "beta")
 
 CURRENT = {
     "stable": re.compile(r"^\d+\.\d+\.\d+$"),

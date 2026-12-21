@@ -122,7 +122,7 @@ enum MessagesWindowController {
     /// Opens the window, on `phoneID`'s conversations and `threadID` when given.
     static func show(pairing: PairingCoordinator, phoneID: String? = nil, threadID: Int? = nil) {
         // Privacy > Unlock to reveal: texts are a phone-window reveal (RevealAuth.swift).
-        RevealAuth.shared.require(L10n.text("revealAuth.reason.messages", fallback: "Show your phone\u{2019}s messages")) { [weak pairing] in
+        RevealAuth.shared.require(L10n.text("revealAuth.reason.messages", fallback: "Show your device’s messages")) { [weak pairing] in
             guard let pairing else { return }
             present(pairing: pairing, phoneID: phoneID, threadID: threadID)
         }
@@ -654,8 +654,8 @@ private struct MessagesLiveView: View {
             ? L10n.text("sms.delete.one", fallback: "Delete this conversation?")
             : String(format: L10n.text("sms.delete.many", fallback: "Delete %d conversations?"), ids.count)
         alert.informativeText = ids.count == 1
-            ? L10n.text("sms.delete.one.detail", fallback: "Removes it from this Mac. It stays on your phone.")
-            : L10n.text("sms.delete.many.detail", fallback: "Removes them from this Mac. They stay on your phone.")
+            ? L10n.text("sms.delete.one.detail", fallback: "Removes it from this Mac. It stays on your device.")
+            : L10n.text("sms.delete.many.detail", fallback: "Removes them from this Mac. They stay on your device.")
         alert.addButton(withTitle: L10n.text("sms.action.delete", fallback: "Delete")).hasDestructiveAction = true
         alert.addButton(withTitle: L10n.text("action.cancel", fallback: "Cancel"))
         let finish: (NSApplication.ModalResponse) -> Void = { response in
@@ -672,7 +672,7 @@ private struct MessagesLiveView: View {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = L10n.text("sms.delete.message", fallback: "Delete this message?")
-        alert.informativeText = L10n.text("sms.delete.one.detail", fallback: "Removes it from this Mac. It stays on your phone.")
+        alert.informativeText = L10n.text("sms.delete.one.detail", fallback: "Removes it from this Mac. It stays on your device.")
         alert.addButton(withTitle: L10n.text("sms.action.delete", fallback: "Delete")).hasDestructiveAction = true
         alert.addButton(withTitle: L10n.text("action.cancel", fallback: "Cancel"))
         let finish: (NSApplication.ModalResponse) -> Void = { response in
@@ -875,21 +875,21 @@ struct MessagesView: View {
         case .macOff:
             PhoneFilesMessage(symbol: "message",
                               title: L10n.text("sms.off.title", fallback: "Text messages is off on this Mac"),
-                              detail: L10n.text("sms.off.detail", fallback: "Turn it on to read and answer your phone\u{2019}s texts here. Messages travel only between your phone and this Mac, encrypted."),
+                              detail: L10n.text("sms.off.detail", fallback: "Turn it on to read and answer your device’s texts here. Messages travel only between your device and this Mac, encrypted."),
                               button: L10n.text("sms.off.button", fallback: "Turn on"), action: actions.turnOn)
         case .noPhone:
             PhoneFilesMessage(symbol: "iphone.slash",
-                              title: L10n.text("sms.noPhone.title", fallback: "Connect your phone"),
-                              detail: L10n.text("sms.noPhone.detail", fallback: "Your conversations show here while your phone is connected."),
+                              title: L10n.text("sms.noPhone.title", fallback: "Connect your Android device"),
+                              detail: L10n.text("sms.noPhone.detail", fallback: "Your conversations show here while your device is connected."),
                               button: L10n.text("devices.openSettings", fallback: "Open Device Settings"), action: actions.openDevices)
         case let .phoneOff(name):
             PhoneFilesMessage(symbol: "message.badge",
                               title: String(format: L10n.text("sms.phoneOff.title", fallback: "Turn on Text messages on %@"), name),
-                              detail: L10n.text("sms.phoneOff.detail", fallback: "On the phone, open Continoid, then Settings, then Text messages."))
+                              detail: L10n.text("sms.phoneOff.detail", fallback: "On the device, open Continoid, then Settings, then Text messages."))
         case let .needsPermission(name):
             PhoneFilesMessage(symbol: "lock.shield",
                               title: String(format: L10n.text("sms.permission.title", fallback: "Allow SMS on %@"), name),
-                              detail: L10n.text("sms.permission.detail", fallback: "Open Continoid on the phone and allow SMS on its Permissions page. Continoid never becomes your default SMS app."))
+                              detail: L10n.text("sms.permission.detail", fallback: "Open Continoid on the device and allow SMS on its Permissions page. Continoid never becomes your default SMS app."))
         case let .loading(name):
             VStack(spacing: 12) {
                 ProgressView().controlSize(.small)
@@ -944,7 +944,7 @@ private struct ConversationMenu {
             .separator,
         ]
         if let blockable {
-            items.append(PopUpMenuItem(title: L10n.text("sms.action.block", fallback: "Block on phone\u{2026}"),
+            items.append(PopUpMenuItem(title: L10n.text("sms.action.block", fallback: "Block on device…"),
                                        symbol: "nosign") { actions.blockOnPhone(blockable) })
         }
         items.append(PopUpMenuItem(title: L10n.text("sms.action.deleteMenu", fallback: "Delete\u{2026}"),
@@ -1424,7 +1424,7 @@ private struct BulkPane: View {
             IconTile(symbol: "checklist", tint: .blue, size: 44, corner: 12)
             Text(String(format: L10n.text("sms.selected", fallback: "%d selected"), ids.count))
                 .font(BrandFont.heading(18)).foregroundStyle(c.on)
-            Text(L10n.text("sms.selected.detail", fallback: "Changes here stay on this Mac. Mark as read also clears their notifications on your phone."))
+            Text(L10n.text("sms.selected.detail", fallback: "Changes here stay on this Mac. Mark as read also clears their notifications on your device."))
                 .font(BrandFont.body(13)).foregroundStyle(c.on2)
                 .multilineTextAlignment(.center)
                 // No fixedSize: the window takes this pane's smallest size as its own minimum, and a
@@ -1822,7 +1822,7 @@ private struct MessageDetails: View {
 
     private var status: String {
         switch message.status {
-        case .received: message.read ? L10n.text("sms.details.read", fallback: "Received, read on the phone") : L10n.text("sms.details.unreadPhone", fallback: "Received, unread on the phone")
+        case .received: message.read ? L10n.text("sms.details.read", fallback: "Received, read on the device") : L10n.text("sms.details.unreadPhone", fallback: "Received, unread on the device")
         case .pending: L10n.text("sms.status.sending", fallback: "Sending\u{2026}")
         case .sent: L10n.text("sms.details.sentStatus", fallback: "Sent, no delivery report yet")
         case .delivered: L10n.text("sms.status.delivered", fallback: "Delivered")
@@ -1943,9 +1943,9 @@ private struct ComposerBar: View {
             if group {
                 // Group conversations are read only on the Mac in this release (one recipient per SMS; group MMS
                 // needs the default SMS app). Said plainly instead of a compose box that cannot send.
-                note(L10n.text("sms.group", fallback: "Group conversations are read only on this Mac. Reply from your phone."), symbol: "lock")
+                note(L10n.text("sms.group", fallback: "Group conversations are read only on this Mac. Reply from your device."), symbol: "lock")
             } else if !model.canSend {
-                note(L10n.text("sms.cannotSend", fallback: "Allow SMS for Continoid on your phone to send from here."))
+                note(L10n.text("sms.cannotSend", fallback: "Allow SMS for Continoid on your device to send from here."))
             } else {
                 HStack(alignment: .bottom, spacing: 8) {
                     if model.dualSim { simPicker }
@@ -2128,7 +2128,7 @@ private struct NewMessagePane: View {
             if !model.contacts.isEmpty || model.searchingContacts {
                 EmptyView()
             } else {
-                Text(L10n.text("sms.to.hint", fallback: "Type a name from your phone\u{2019}s contacts, or a number."))
+                Text(L10n.text("sms.to.hint", fallback: "Type a name from your device’s contacts, or a number."))
                     .font(BrandFont.body(12)).foregroundStyle(c.on2)
                     .padding(.horizontal, 24).padding(.top, 12)
             }

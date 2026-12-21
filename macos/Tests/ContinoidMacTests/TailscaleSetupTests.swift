@@ -30,8 +30,25 @@ final class TailscaleSetupTests: XCTestCase {
         let peer = TailnetPeerInfo(name: "work", dns: "work.example.ts.net", ips: ["100.90.0.3"], os: "macOS", online: true)
         let target = await TailnetPairing.resolve("work:42481") { [peer] }
         XCTAssertEqual(target, TailnetPairTarget(host: "100.90.0.3", port: 42481, name: "work"))
-        let ambiguous = await TailnetPairing.resolve("work") { [peer, peer] }
+        let ambiguous = await TailnetPairing.resolve("work", dns: { _ in
+            XCTFail("Ambiguous names must not fall through to DNS")
+            return ["100.90.0.3"]
+        }) { [peer, peer] }
         XCTAssertNil(ambiguous)
+    }
+
+    func testMagicDNSWorksWhenTheCLIHasNoPeers() async {
+        let target = await TailnetPairing.resolve("work.example.ts.net:42481", dns: { name in
+            XCTAssertEqual(name, "work.example.ts.net")
+            return ["192.168.1.2", "fd7a:115c:a1e0::5", "100.90.0.3"]
+        }) { [] }
+        XCTAssertEqual(target, TailnetPairTarget(host: "100.90.0.3", port: 42481, name: "work.example.ts.net"))
+
+        let ipv6 = await TailnetPairing.resolve("work", dns: { _ in ["fd7a:115c:a1e0::5"] }) { [] }
+        XCTAssertEqual(ipv6?.host, "fd7a:115c:a1e0::5")
+
+        let external = await TailnetPairing.resolve("elsewhere", dns: { _ in ["8.8.8.8", "192.168.1.2"] }) { [] }
+        XCTAssertNil(external)
     }
 
     func testOfficialApplicationAndCommandLineDetectionWithoutReadingTheHost() {

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.5
+
+- Added USB pairing and connections through Android Open Accessory, with automatic preference for a cable, Wi-Fi fallback and no USB debugging requirement.
+- Added screen-sharing and extended-display handoff during brief USB and Wi-Fi route changes. Active file transfers defer switching onto USB.
+- Added 32-bit ARM (`armeabi-v7a`) support alongside ARM64 and x86_64 in Android APKs, including the native transfer and Connect anywhere libraries.
+- Simplified setup and settings across both apps, consistently referring to Android phones and tablets as devices where appropriate.
+- Retired the Nightly update channel, migrating existing selections to Beta. Removed Obtainium setup links in favor of built-in updates.
+
 ## 1.0.4
 
 - Added **Extend display** on Android tablets, with a native extended Mac desktop, landscape and portrait connections, full-screen viewing, and automatic display removal on stop or disconnect. Existing Mac input works across displays, and touch control uses the existing remote-control grant.

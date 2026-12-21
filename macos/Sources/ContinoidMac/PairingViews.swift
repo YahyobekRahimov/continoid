@@ -1,9 +1,10 @@
+import AppKit
 import SwiftUI
 
 /*
- * The pairing flow as the menu bar panel and setup's pair step draw it: one content view per state
+ * The pairing flow shared by the menu bar panel, Settings, setup and QR window: one content view per state
  * (connecting, waiting for Allow pairing on the other device, the code check in its four states, paired,
- * failed), so both places say and do the same. The hosts wrap it in their own card. Android draws the same
+ * failed). The hosts wrap it in their own card. Android draws the same
  * states with the same words (PairingCoordinator.kt, strings_pairing.xml).
  */
 
@@ -13,6 +14,16 @@ struct PairingFlowActions {
     var cancel: () -> Void = {}
     var retry: () -> Void = {}
     var openLocalNetworkSettings: () -> Void = {}
+
+    @MainActor static func live(_ pairing: PairingCoordinator) -> Self {
+        Self(confirm: { pairing.confirm(token: $0) }, reject: { pairing.reject(token: $0) },
+             cancel: { pairing.cancel() }, retry: { pairing.retryPairing() },
+             openLocalNetworkSettings: {
+                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") {
+                     NSWorkspace.shared.open(url)
+                 }
+             })
+    }
 }
 
 /// The words of the pairing flow, shared by the panel and setup.
@@ -44,7 +55,7 @@ enum PairingCopy {
     static func request(_ name: String) -> String { String(format: L10n.text("pairing.request.title", fallback: "%@ wants to pair"), name) }
     static var requestDetail: String { L10n.text("pairing.request.detail", fallback: "Allow it only if you are pairing it now.") }
     static var allow: String { L10n.text("pairing.allow", fallback: "Allow pairing") }
-    static var allowPrompt: String { L10n.text("pairing.allow.prompt", fallback: "Pairing from a phone?") }
+    static var allowPrompt: String { L10n.text("pairing.allow.prompt", fallback: "Pairing from an Android device?") }
     static func allowed(_ seconds: Int) -> String {
         String(format: L10n.text("pairing.allowed", fallback: "Pairing allowed for %@"), pairingCountdownText(seconds))
     }
@@ -113,6 +124,7 @@ struct PairingFlowContent: View {
         switch state {
         case let .connecting(name):
             header(symbol: "lock.shield", tint: .blue, title: PairingCopy.connecting(name), detail: PairingCopy.connectingDetail)
+            buttons { secondary(PairingCopy.cancel, actions.cancel) }
         case let .waitingForAllow(name):
             header(symbol: "hand.tap", tint: .blue, title: PairingCopy.waitingForAllow(name), detail: nil, live: true)
             buttons { secondary(PairingCopy.cancel, actions.cancel) }

@@ -1,4 +1,4 @@
-"""Tests for scripts/continoid/bump-cask.py (the Homebrew cask updater) and obtainium.py's release wiring.
+"""Tests for scripts/continoid/bump-cask.py (the Homebrew cask updater).
 Run: python3 -m unittest discover -s scripts/continoid/tests
 """
 

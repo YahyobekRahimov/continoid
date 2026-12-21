@@ -704,6 +704,7 @@ private fun ContinoidApp(
     val peers by discovery.peers.collectAsStateWithLifecycle()
     val pairingState by pairing.state.collectAsStateWithLifecycle()
     val pairingFlow by pairing.pairingFlow.collectAsStateWithLifecycle()
+    val usbPeer by pairing.usbPeer.collectAsStateWithLifecycle()
     val pairingRequest by pairing.pairingRequest.collectAsStateWithLifecycle()
     val armedSeconds by pairing.armedRemainingSeconds.collectAsStateWithLifecycle()
     val connections by pairing.connections.collectAsStateWithLifecycle()
@@ -1450,7 +1451,6 @@ private fun ContinoidApp(
                                     stack.push(Route.Setup)
                                 },
                                 openOemStep = { dev.continoid.android.setup.OemBattery.open(context, it) },
-                                addToObtainium = { dev.continoid.android.setup.Obtainium.open(context, updateState.channel) },
                             ),
                             sync = dev.continoid.android.ui.SyncSettingsActions(
                                 setEnabled = { on ->
@@ -1520,11 +1520,14 @@ private fun ContinoidApp(
                             settings = settingsUi,
                             actions = settingsUiActions,
                             pairedNames = trustedDevices.map { it.name },
-                            nearby = peers.map { peer ->
+                            nearby = listOfNotNull(usbPeer?.let { id ->
+                                dev.continoid.android.ui.SetupNearbyMac(id, context.getString(R.string.pair_usb_mac), trustedDevices.any { it.id == id }, wired = true)
+                            }) + peers.filter { usbPeer == null || it.deviceIdHint != usbPeer }.map { peer ->
                                 dev.continoid.android.ui.SetupNearbyMac(peer.key, peer.deviceNameHint, trustedDevices.any { it.id == peer.deviceIdHint })
                             },
                             onPair = { mac ->
-                                peers.firstOrNull { it.key == mac.key }?.let { peer -> peer.host?.let { pairing.pair(it, peer.port ?: 42_458, peer.deviceNameHint, peer.deviceIdHint, peer.addresses) } }
+                                if (mac.wired) pairing.pairUsb(mac.key)
+                                else peers.firstOrNull { it.key == mac.key }?.let { peer -> peer.host?.let { pairing.pair(it, peer.port ?: 42_458, peer.deviceNameHint, peer.deviceIdHint, peer.addresses) } }
                             },
                             pairingReady = SetupPairing(
                                 request = pairingRequest,
@@ -1709,6 +1712,7 @@ private fun ContinoidApp(
     )
 
     if (pairDialog) {
+        LaunchedEffect(Unit) { pairing.usbAccessoryAttached() }
         PairDialog(
             peers = peers,
             trustedIds = trustedDevices.mapTo(HashSet()) { it.id },
@@ -1724,6 +1728,8 @@ private fun ContinoidApp(
                 peer.host?.let { pairing.pair(it, peer.port ?: 42_458, peer.deviceNameHint, peer.deviceIdHint, peer.addresses) }
             },
             onDismiss = { pairDialog = false },
+            usbPeer = usbPeer?.takeUnless { id -> connections.any { it.deviceId == id } },
+            onPairUsb = { id -> pairDialog = false; pairing.pairUsb(id) },
             onInvite = {
                 pairDialog = false
                 inviteDialog = ""
@@ -1946,10 +1952,12 @@ internal fun PairDialog(
     tailscaleActions: dev.continoid.android.tailscale.TailscaleSetupActions = dev.continoid.android.tailscale.TailscaleSetupActions(),
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     initiallyShowAddress: Boolean = false,
+    usbPeer: String? = null,
+    onPairUsb: (String) -> Unit = {},
 ) {
     var showAddress by rememberSaveable { mutableStateOf(initiallyShowAddress) }
     val colors = ContinoidTheme.colors
-    val visible = peers.filter { it.deviceIdHint == null || it.deviceIdHint !in connectedIds }
+    val visible = peers.filter { it.deviceIdHint == null || (it.deviceIdHint !in connectedIds && it.deviceIdHint != usbPeer) }
     // While this screen is open a Mac can start pairing from its side too.
     val hold by rememberUpdatedState(onHold)
     DisposableEffect(Unit) {
@@ -1966,7 +1974,12 @@ internal fun PairDialog(
             ) {
                 Text(stringResource(R.string.pair_body), style = ContinoidType.bodyText, color = colors.onSurfaceVariant)
                 PairingReadyCard(request, armedSeconds, onAllow, onNotNow, onStop, Modifier.padding(top = 4.dp))
-                if (visible.isEmpty()) {
+                if (usbPeer != null) {
+                    androidx.compose.material3.TextButton(onClick = { onPairUsb(usbPeer) }) {
+                        Text(stringResource(R.string.pair_usb_mac))
+                    }
+                }
+                if (visible.isEmpty() && usbPeer == null) {
                     Text(stringResource(R.string.pair_searching), style = ContinoidType.bodyText, modifier = Modifier.padding(top = 8.dp))
                 }
                 visible.forEach { peer ->

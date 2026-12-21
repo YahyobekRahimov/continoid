@@ -229,7 +229,7 @@ class SettingsActions(
     val setKeepWifiAwake: (Boolean) -> Unit = {},
     val folders: FolderSettingsActions = FolderSettingsActions(),
     val codes: CodesSettingsActions = CodesSettingsActions(),
-    /** v0.10: Permissions, Reset, Run setup again, OEM steps, Obtainium. */
+    /** v0.10: Permissions, Reset, Run setup again, OEM steps. */
     val setup: SetupSettingsActions = SetupSettingsActions(),
     val focus: FocusSettingsActions = FocusSettingsActions(),
     val sync: SyncSettingsActions = SyncSettingsActions(),
@@ -728,7 +728,6 @@ fun channelTitle(channel: UpdateChannel): String = stringResource(
     when (channel) {
         UpdateChannel.STABLE -> R.string.channel_stable
         UpdateChannel.BETA -> R.string.channel_beta
-        UpdateChannel.NIGHTLY -> R.string.channel_nightly
     },
 )
 
@@ -737,7 +736,6 @@ private fun channelDescription(channel: UpdateChannel): String = stringResource(
     when (channel) {
         UpdateChannel.STABLE -> R.string.channel_stable_detail
         UpdateChannel.BETA -> R.string.channel_beta_detail
-        UpdateChannel.NIGHTLY -> R.string.channel_nightly_detail
     },
 )
 
@@ -909,12 +907,12 @@ private fun sameDay(a: Long, b: Long): Boolean {
 
 const val RELEASES_URL = "https://github.com/continoid/continoid/releases"
 
-/** Stable, Beta, Nightly as one connected button group. */
+/** Stable and Beta as one connected button group. */
 @Composable
 private fun ChannelPicker(selected: UpdateChannel, onSelect: (UpdateChannel) -> Unit, modifier: Modifier = Modifier) {
     val colors = ContinoidTheme.colors
     val channels = UpdateChannel.entries
-    // Three across; with large text one under another, so each name stays whole.
+    // Side by side; with large text one under another, so each name stays whole.
     val stacked = largeText()
     @Composable
     fun option(index: Int, channel: UpdateChannel, sizing: Modifier) {

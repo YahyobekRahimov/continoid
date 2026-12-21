@@ -10,7 +10,7 @@ enum PhoneFilesText {
         case .media: L10n.text("phonefiles.section.media", fallback: "Photos and Videos")
         case .files: L10n.text("phonefiles.section.files", fallback: "Files")
         case .folders: L10n.text("phonefiles.section.folders", fallback: "Folders")
-        case .recent: L10n.text("phonefiles.section.recent", fallback: "Recent from phone")
+        case .recent: L10n.text("phonefiles.section.recent", fallback: "Recent from device")
         }
     }
 
@@ -49,9 +49,9 @@ enum PhoneFilesText {
             case "read_only":
                 return String(format: L10n.text("phonefiles.readOnly", fallback: "Turn on Allow other devices to change files here on %@ to add files."), phone)
             case "not_found":
-                return L10n.text("phonefiles.error.notFound", fallback: "This item is no longer on the phone.")
+                return L10n.text("phonefiles.error.notFound", fallback: "This item is no longer on the device.")
             case "place_unavailable":
-                return String(format: L10n.text("phonefiles.error.place", fallback: "Continoid on %@ lost access to this folder. Grant it again on the phone."), phone)
+                return String(format: L10n.text("phonefiles.error.place", fallback: "Continoid on %@ lost access to this folder. Grant it again on the device."), phone)
             case "busy":
                 return String(format: L10n.text("phonefiles.error.busy", fallback: "%@ is busy. Try again in a moment."), phone)
             case "policy":
@@ -76,7 +76,7 @@ enum PhoneFilesText {
     }
 
     static func notBrowsable(_ phone: String) -> String {
-        String(format: L10n.text("phonefiles.notBrowsable", fallback: "Turn on Let other devices browse this phone in Continoid on %@, or update it."), phone)
+        String(format: L10n.text("phonefiles.notBrowsable", fallback: "Turn on Let other devices browse this device in Continoid on %@, or update it."), phone)
     }
 
     static func size(_ bytes: Int64?) -> String {
@@ -181,8 +181,8 @@ enum PhoneFilesText {
 
     static func progress(_ progress: PhoneTransferProgress) -> String {
         switch progress.phase {
-        case .preparing: return L10n.text("phonefiles.progress.preparing", fallback: "Preparing on the phone")
-        case .waiting: return L10n.text("phonefiles.progress.waiting", fallback: "Waiting for the phone")
+        case .preparing: return L10n.text("phonefiles.progress.preparing", fallback: "Preparing on the device")
+        case .waiting: return L10n.text("phonefiles.progress.waiting", fallback: "Waiting for the device")
         case .finishing: return L10n.text("phonefiles.progress.finishing", fallback: "Finishing")
         case .transferring:
             let done = size(progress.bytesDone), total = size(progress.bytesTotal)

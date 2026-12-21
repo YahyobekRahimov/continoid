@@ -1304,6 +1304,7 @@ Phone screen on the Mac. One open request per phone, at most one every 3 seconds
 - `streamId`: string, UUID chosen by the phone, used once
 - `sequence`: integer, 1 to 2^53-1, the phone's stream sequence (1 here)
 - `requestId`: optional string, UUID of the Mac's screen.request this answers
+- `resumeFrom`: optional string, UUID of the original stream during an authenticated USB route handoff, accepted only by its retained viewer or pending request
 - `codec`: h264
 - `width`: integer, even, 16 to 4096
 - `height`: integer, even, 16 to 4096
@@ -1435,6 +1436,7 @@ permission: the OS does not allow capture (macOS Screen Recording); the source n
 - `streamId`: string, UUID chosen by the source, used once
 - `sequence`: integer, 1 (the source's first)
 - `requestId`: string, UUID of the request it answers
+- `resumeFrom`: optional string, UUID of the original stream during an authenticated USB route handoff, accepted only by its retained viewer or pending request
 - `codec`: h264
 - `fps`: integer, 1 to 60
 - `bitrate`: integer, 100000 to 50000000

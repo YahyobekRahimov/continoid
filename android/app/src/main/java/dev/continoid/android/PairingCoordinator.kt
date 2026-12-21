@@ -114,6 +114,7 @@ internal data class PairingTarget(
     val forceCommit: Boolean = false,
     /** Where discovery saw [deviceId]: a crossed offer from that device comes from one of these (or from [host]). */
     val addresses: List<String> = emptyList(),
+    val wired: Boolean = false,
 )
 
 /** The user's own pairing set aside for a crossed offer ([session]); it resumes if that offer ends before its code. */
@@ -246,6 +247,38 @@ class PairingCoordinator(
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val usb by lazy { dev.continoid.android.usb.AoaAccessoryTransport(appContext, ::canReconnectUsb, ::connectUsb) }
+    val usbPeer: StateFlow<String?> get() = usb.peer
+
+    fun usbAccessoryAttached() = usb.attached()
+
+    fun pairUsb(deviceId: String) {
+        if (usbPeer.value != deviceId) return
+        held.release(deviceId)
+        val name = trust.trustedDevices.value.firstOrNull { it.id == deviceId }?.name ?: appContext.getString(R.string.pair_usb_mac)
+        startPairing(PairingTarget(name, deviceId = deviceId, wired = true), waiting = false)
+    }
+
+    private fun canReconnectUsb(macId: String): Boolean = reconnecting && !held.isHeld(macId) &&
+        trust.trustedDevices.value.any { it.id == macId && !it.isAgent } && trust.identityKey(macId) != null &&
+        registry.session(macId)?.tier != SessionTier.USB && !hasActiveTransfer(macId)
+
+    private fun connectUsb(macId: String, socket: Socket, manual: Boolean): Boolean {
+        if (manual) {
+            val selected = pairingSlot.locked {
+                val target = lastTarget?.takeIf { it.wired && it.deviceId == macId }
+                val flow = mutablePairingFlow.value
+                if (target != null && (flow is PairingState.Connecting || flow is PairingState.WaitingForAllow)) target to pairingGeneration else null
+            } ?: return false
+            scope.launch { handle(socket, initiatedLocally = true, peerHint = selected.first.peerName, manual = true,
+                target = selected.first, generation = selected.second, wired = true) }
+            return true
+        }
+        if (!canReconnectUsb(macId)) return false
+        val peer = trust.trustedDevices.value.firstOrNull { it.id == macId } ?: return false
+        scope.launch { handle(socket, initiatedLocally = true, peerHint = peer.name, dialDeviceId = macId, wired = true) }
+        return true
+    }
     val quickActions = QuickActions(
         appContext, scope, { isFeatureAvailable(it) }, ::sendQuickPayload, ::linksOpenSupported,
         availableFor = { feature, deviceId -> isFeatureAvailable(feature, deviceId) },
@@ -953,6 +986,7 @@ class PairingCoordinator(
         if (acceptJob != null) return
         diagnostics.record("transport", "listener_started")
         startReconnecting()
+        usb.start()
         // Agent grants and questions whose time ran out while Continoid was off end now (and their timers start).
         if (trust.trustedDevices.value.any { it.isAgent }) scope.launch { agents.checkExpiry() }
         acceptJob = scope.launch {
@@ -976,9 +1010,14 @@ class PairingCoordinator(
     fun pair(host: String, port: Int, peerName: String, deviceId: String? = null, addresses: List<String> = emptyList()) =
         startPairing(PairingTarget(peerName, host, port, deviceId, addresses = addresses), waiting = false)
 
+    /** Scanning a pairing QR is an explicit request to compare codes, even if the Mac used to be trusted. */
+    internal fun pairFromQr(target: LocalPairingTarget) =
+        startPairing(PairingTarget(target.address, target.address, target.port, target.device, forceCommit = true), waiting = false)
+
     /** Dials [target] for the user's pairing; [waiting]: a retry while the other end has not allowed pairing yet. */
     private fun startPairing(target: PairingTarget, waiting: Boolean) {
-        val host = target.host ?: return
+        val host = target.host
+        if (!target.wired && host == null) return
         diagnostics.record("pairing", if (waiting) "allow_retry" else "connection_started")
         ContinoidLogging.i(LogCategory.CONNECTION, "PAIRING ${if (waiting) "retry" else "started"} peer=${target.peerName}")
         val (previous, generation) = pairingSlot.locked {
@@ -992,13 +1031,28 @@ class PairingCoordinator(
                 // Crossed pairing only ever applies to a committed pairing (a first pairing, or one with a code
                 // again), never to the user's reconnect to a trusted device.
                 val committed = target.forceCommit || target.deviceId?.let { trust.identityKey(it) == null } == true
-                crossedTarget = target.deviceId?.takeIf { committed }?.let { CrossedPairingTarget(it, listOf(host) + target.addresses) }
+                crossedTarget = target.deviceId?.takeIf { committed && host != null && !target.wired }?.let { CrossedPairingTarget(it, listOfNotNull(host) + target.addresses) }
                 mutablePairingFlow.value = PairingState.Connecting(target.peerName)
             }
             old to ++pairingGeneration
         }
         previous?.let { sendCancel(it, PairingCancelReason.CANCELLED) }
         publish()
+        if (target.wired) {
+            if (target.deviceId?.let(usb::pair) != true) {
+                failPairing(null, PairingFailure.COULD_NOT_CONNECT, target.peerName)
+                return
+            }
+            scope.launch {
+                delay(CONNECT_TIMEOUT_MILLIS.toLong() * 2)
+                if (generation == pairingGeneration && pairingSession == null) {
+                    usb.cancelPairing()
+                    if (allowWaitStartedAt != null) scheduleAllowRetry(target)
+                    else if (mutablePairingFlow.value is PairingState.Connecting) failPairing(null, PairingFailure.COULD_NOT_CONNECT, target.peerName)
+                }
+            }
+            return
+        }
         scope.launch {
             runCatching { Socket().apply { connect(InetSocketAddress(host, target.port), CONNECT_TIMEOUT_MILLIS) } }
                 .onSuccess { socket ->
@@ -1124,6 +1178,7 @@ class PairingCoordinator(
         val target = lastTarget
         val dial = when {
             target == null -> null
+            target.wired -> target
             target.host != null -> target
             else -> lastPeers.firstOrNull { it.deviceIdHint.equals(target.deviceId, ignoreCase = true) }?.let { peer ->
                 (peer.addresses.firstOrNull() ?: peer.host)?.let { target.copy(host = it, port = peer.port ?: ReconnectPolicy.LISTENING_PORT, addresses = peer.addresses) }
@@ -1254,7 +1309,7 @@ class PairingCoordinator(
     private fun lanUpgradeCheck(id: String): LanUpgradeCheck {
         if (!reconnecting || held.isHeld(id) || trust.identityKey(id) == null) return LanUpgradeCheck.NOT_NEEDED
         val session = registry.session(id) ?: return LanUpgradeCheck.NOT_NEEDED
-        if (session.tier == SessionTier.LAN || registry.state(id)?.remoteLanFirst != true) return LanUpgradeCheck.NOT_NEEDED
+        if (session.tier.rank >= SessionTier.LAN.rank || registry.state(id)?.remoteLanFirst != true) return LanUpgradeCheck.NOT_NEEDED
         return if (hasActiveTransfer(id)) LanUpgradeCheck.TRANSFER else LanUpgradeCheck.READY
     }
 
@@ -1333,6 +1388,7 @@ class PairingCoordinator(
     fun retryNow(deviceId: String) {
         ContinoidLogging.i(LogCategory.CONNECTION, "RECONNECT retry now peer=${deviceId.take(8)}")
         held.release(deviceId)
+        usb.attached()
         reconnect.dialEverywhere(deviceId, "retry_now")
         syncConnectPeers()
         connect?.takeIf { it.running }?.connectNow(deviceId)
@@ -1520,6 +1576,7 @@ class PairingCoordinator(
      * devices stay connected. With [token], only the prompt shown with it.
      */
     fun cancel(token: String? = null) {
+        usb.cancelPairing()
         val current = pairingSlot.locked {
             val owner = pairingSession
             if (token != null && owner != null && owner.token != token) return@locked null
@@ -1573,6 +1630,8 @@ class PairingCoordinator(
     }
 
     fun forget(deviceId: String) {
+        screenListener?.disconnected(deviceId)
+        displayListener?.disconnected(deviceId)
         // An agent's grants, questions, requests and activity go with it.
         if (isAgent(deviceId)) agents.forget(deviceId)
         // Its partials go too, the one arriving now included (files_resume_draft1).
@@ -2844,6 +2903,8 @@ class PairingCoordinator(
 
         /** The Mac's session ended. */
         fun disconnected(deviceId: String)
+        fun routeChanging(deviceId: String) {}
+        fun routeReady(deviceId: String) {}
 
         /** screen.input (phone_control_draft1), with the nonce of the session it arrived on. */
         fun input(deviceId: String, plaintext: ByteArray, connection: ByteArray)
@@ -2957,6 +3018,7 @@ class PairingCoordinator(
         val nonce = dev.continoid.android.display.ScreenControl.connectionNonce(current.pairingKey ?: return null, current.id)
         return object : dev.continoid.android.screen.ScreenLink {
             override val connection: ByteArray get() = nonce.copyOf()
+            override val canHandoff: Boolean get() = current.tier == SessionTier.USB || current.routeChanging
 
             override fun sendJson(kind: String, payload: JSONObject): Boolean =
                 sendEncrypted(current, kind, payload.toString().toByteArray(Charsets.UTF_8))
@@ -3011,6 +3073,7 @@ class PairingCoordinator(
         fun frame(deviceId: String, plaintext: ByteArray)
 
         fun disconnected(deviceId: String)
+        fun routeChanging(deviceId: String) {}
 
         /** The feature may have changed here or on the Mac for a connected Mac. */
         fun policy(deviceId: String)
@@ -3058,6 +3121,7 @@ class PairingCoordinator(
         val nonce = dev.continoid.android.display.ScreenControl.connectionNonce(current.pairingKey ?: ByteArray(32), current.id)
         return object : dev.continoid.android.display.DisplayLink {
             override val connection: ByteArray get() = nonce.copyOf()
+            override val canHandoff: Boolean get() = current.tier == SessionTier.USB || current.routeChanging
 
             override fun send(kind: String, payload: ByteArray): Boolean {
                 // Only to a Mac whose latest map shows the key; this phone's own switch going off still lets the stop go.
@@ -4024,6 +4088,7 @@ class PairingCoordinator(
 
     /** Continoid turned off: every session closes and nothing redials. */
     fun pause() {
+        usb.stop()
         callQuietRunning = false
         scope.launch(Dispatchers.Main.immediate) {
             callQuietHub.stop()
@@ -4102,7 +4167,7 @@ class PairingCoordinator(
     }
 
     /** One device's session ended: only its state, transfers and clipboard fetches go, and its reconnect starts. */
-    private fun deviceDisconnected(deviceId: String, reason: String, agentSessionToken: String) {
+    private fun deviceDisconnected(deviceId: String, reason: String, agentSessionToken: String, handoff: Boolean = false) {
         scope.launch(Dispatchers.Main.immediate) { callQuietHub.disconnected(deviceId) }
         dev.continoid.android.connect.ConnectTiming.mark("app.disconnected", deviceId, reason)
         cancelTransfers(deviceId)
@@ -4121,8 +4186,13 @@ class PairingCoordinator(
         settingsSync.sessionEnded(deviceId)
         endCameraRequest(deviceId)
         screenRequests.ended(deviceId)?.let { screenListener?.requestEnded(it) }
-        screenListener?.disconnected(deviceId)
-        displayListener?.disconnected(deviceId)
+        if (handoff) {
+            screenListener?.routeChanging(deviceId)
+            displayListener?.routeChanging(deviceId)
+        } else {
+            screenListener?.disconnected(deviceId)
+            displayListener?.disconnected(deviceId)
+        }
         updates?.disconnected(deviceId)
         if (smsPeers.remove(deviceId)) sms.peerGone(deviceId)
         if (dialerPeers.remove(deviceId)) dialer.peerGone(deviceId)
@@ -4136,6 +4206,7 @@ class PairingCoordinator(
         publish()
         if (!reconnecting || deviceId !in trust.trustedDeviceIds.value) return
         reconnect.disconnected(deviceId)
+        if (handoff) reconnect.dialEverywhere(deviceId, "usb_detached")
         synchronized(discoveryLock) { discoveryWindowStart = SystemClock.elapsedRealtime() }
         armDiscoveryRestart()
     }
@@ -4151,6 +4222,7 @@ class PairingCoordinator(
         generation: Int? = null,
         invite: dev.continoid.android.agents.AgentInvite? = null,
         upgradeDial: Boolean = false,
+        wired: Boolean = false,
     ) {
         val current = runCatching {
             socket.keepAlive = true
@@ -4169,11 +4241,11 @@ class PairingCoordinator(
         current.lanUpgrade = upgradeDial
         current.tunnel = tunnel
         // Both ends see the same addresses, so both put this session in the same tier (duplicate rule).
-        current.tier = sessionTier(tunnel != null, if (tunnel == null) socket.inetAddress?.hostAddress else null)
+        current.tier = if (wired) SessionTier.USB else sessionTier(tunnel != null, if (tunnel == null) socket.inetAddress?.hostAddress else null)
         current.invite = invite
         // Where the other end is: once it authenticates, the next reconnect can dial it there. A
         // tunnel's socket is the loopback bridge, never an address worth keeping.
-        current.remoteHost = if (tunnel == null) socket.inetAddress?.hostAddress?.let(::normalizedHost) else null
+        current.remoteHost = if (tunnel == null && !wired) socket.inetAddress?.hostAddress?.let(::normalizedHost) else null
         current.remotePort = socket.port
         if (!initiatedLocally && tunnel != null) {
             // A tunnel: the core already capped unauthenticated inbound tunnels per source address and in all,
@@ -4218,7 +4290,7 @@ class PairingCoordinator(
             // A tunnel's dial is a background reconnect to the paired device the core reached. An invite tunnel's
             // label names no device: the pairing over it is a first pairing with whoever holds the invite.
             val tunnelPeer = tunnel?.peer?.takeIf { invite == null }
-            current.expectedDeviceId = dialDeviceId ?: reconnectTo ?: tunnelPeer
+            current.expectedDeviceId = dialDeviceId ?: target?.deviceId ?: tunnelPeer
             // A first pairing commits to its key and reveals it after the answer (protocol 2); a reconnect to a
             // trusted device sends the key, because that device's pinned identity signature authenticates it.
             val backgroundTrusted = (dialDeviceId ?: tunnelPeer)?.let { trust.identityKey(it) != null } ?: false
@@ -4338,7 +4410,7 @@ class PairingCoordinator(
         dialFinished(current, reason)
         val deviceId = registry.remove(current)
         when {
-            deviceId != null -> deviceDisconnected(deviceId, reason, current.agentSessionToken)
+            deviceId != null -> deviceDisconnected(deviceId, reason, current.agentSessionToken, handoff = current.tier == SessionTier.USB && reconnecting)
             pairingSession === current -> {
                 if (result.exceptionOrNull() != null) ContinoidLogging.w(LogCategory.CONNECTION, "PAIRING disconnected before confirmation")
                 manualPairingEnded(current)
@@ -4418,9 +4490,10 @@ class PairingCoordinator(
     private fun dialFinished(current: Session, reason: String? = null) {
         val dialed = current.dialDeviceId ?: return
         if (current.dialFinished.getAndSet(true)) return
+        if (current.tier == SessionTier.USB) return
         if (!current.lanUpgrade) return reconnect.dialEnded(dialed)
         // On the LAN now: this dial's session won, or the other end's LAN dial did at the same time.
-        val upgraded = registry.session(dialed)?.tier == SessionTier.LAN
+        val upgraded = (registry.session(dialed)?.tier?.rank ?: 0) >= SessionTier.LAN.rank
         val outcome = when {
             registry.isActive(current) -> "accepted"
             upgraded -> "peer_dial"
@@ -4584,6 +4657,21 @@ class PairingCoordinator(
                 if (offerCheck?.yields == true && !yieldOwnPairing(current, offerCheck)) {
                     // The user started or cancelled a pairing since the check: that offer no longer counts as armed.
                     if (crossed == CrossedPairing.ANSWER || !arming.isArmed()) return refuseOffer(current, PairingCancelReason.NOT_ARMED)
+                }
+                if (revealed == null) {
+                    // An answer lets the initiator calculate its code. Reserve the local prompt first.
+                    val reserved = pairingSlot.locked {
+                        if (pairingSession === current) true
+                        else if (pairingSession != null || allowWaitStartedAt != null || mutablePairingFlow.value is PairingState.Connecting) false
+                        else {
+                            pairingSession = current
+                            lastTarget = PairingTarget(current.peerName, deviceId = current.remoteDeviceId)
+                            mutablePairingFlow.value = PairingState.Connecting(current.peerName)
+                            true
+                        }
+                    }
+                    if (!reserved) return refuseOffer(current, PairingCancelReason.BUSY)
+                    publish()
                 }
                 current.keyPair = Crypto.generateKeyPair()
                 current.localEphemeralKey = Crypto.encodePublicKey(current.keyPair!!)
@@ -5973,6 +6061,9 @@ class PairingCoordinator(
         }
         // LAN first: a live session that carries a transfer keeps it. Worked out here, never under the registry's lock.
         val activeTransfer = registry.session(current.remoteDeviceId)?.let { it !== current && hasActiveTransfer(current.remoteDeviceId) } ?: false
+        val previousRoute = registry.session(current.remoteDeviceId)?.takeIf { it !== current &&
+            (it.tier == SessionTier.USB || current.tier == SessionTier.USB) }
+        previousRoute?.routeChanging = true
         var verdict: DuplicateVerdict? = null
         when (val admission = registry.authenticate(
             current, current.remoteDeviceId, current.peerName,
@@ -5980,6 +6071,7 @@ class PairingCoordinator(
             onVerdict = { verdict = it }, isStale = stale,
         )) {
             SessionRegistry.Admission.Rejected -> {
+                previousRoute?.routeChanging = false
                 // A live session for this device wins the duplicate rule; this socket closes quietly.
                 ContinoidLogging.i(LogCategory.CONNECTION, "TRANSPORT duplicate session closed peerId=${current.remoteDeviceId.take(8)} tier=${current.tier.wire} verdict=${verdict?.name?.lowercase()}")
                 // "transfer": the live session carries a transfer; "tier": it is on a better path (LAN first).
@@ -5992,6 +6084,8 @@ class PairingCoordinator(
                 return
             }
             is SessionRegistry.Admission.Accepted -> admission.replaced?.let {
+                val routeHandoff = it.tier == SessionTier.USB || current.tier == SessionTier.USB
+                if (routeHandoff) it.routeChanging = true
                 ContinoidLogging.i(LogCategory.CONNECTION, "TRANSPORT duplicate session replaced peerId=${current.remoteDeviceId.take(8)} tier=${it.tier.wire}->${current.tier.wire}")
                 // "stale": the old session had gone silent, so the new one won whichever side dialled it; "tier": the new
                 // one is on a better path (LAN first).
@@ -5999,6 +6093,10 @@ class PairingCoordinator(
                 if (it.agent) agents.sessionEnded(it.remoteDeviceId, it.agentSessionToken)
                 it.dropReason = "replaced"
                 it.close()
+                if (routeHandoff) {
+                    screenListener?.routeChanging(current.remoteDeviceId)
+                    displayListener?.routeChanging(current.remoteDeviceId)
+                }
                 // The registry already gave this device to the new session, so the old one's close finds nothing to
                 // disconnect: its transfers end here, or they would stay active for good. With LAN first a session
                 // carrying a transfer is never replaced (only a stale one), so this is a safety net.
@@ -6017,8 +6115,8 @@ class PairingCoordinator(
         val port = if (current.initiatedLocally) current.remotePort else ReconnectPolicy.LISTENING_PORT
         val attempts = reconnect.entry(current.remoteDeviceId)?.attempts ?: 0
         reconnect.connected(current.remoteDeviceId, current.remoteHost, port, source)
-        health.connected(current.remoteDeviceId, current.remoteHost, current.initiatedLocally, System.currentTimeMillis(), current.tunnel?.let { routeClass(it.route) })
-        val tunnelRoute = current.tunnel?.route
+        health.connected(current.remoteDeviceId, current.remoteHost, current.initiatedLocally, System.currentTimeMillis(), if (current.tier == SessionTier.USB) dev.continoid.android.health.RouteClass.USB else current.tunnel?.let { routeClass(it.route) })
+        val tunnelRoute = if (current.tier == SessionTier.USB) dev.continoid.android.connect.ConnectRoute("usb") else current.tunnel?.route
         registry.update(current.remoteDeviceId) { it.copy(connectRoute = tunnelRoute) }
         ContinoidLogging.i(LogCategory.CONNECTION, "RECONNECT connected peer=${current.remoteDeviceId.take(8)} via=${source.key} address=${current.remoteHost?.let(::addressTag) ?: "unknown"} attempts=$attempts")
         diagnostics.record("transport", "connected", source.key, device = current.remoteDeviceId, detail = "after_${attempts}_attempts")
@@ -6046,11 +6144,12 @@ class PairingCoordinator(
         publish()
         diagnostics.record("pairing", "connected")
         sendFeatureState(current)
+        if (current.tier != SessionTier.USB && !current.agent) usb.attached()
         syncConnectPeers()
         if (!current.agent) ContinoidNotificationListenerService.resendActiveCalls()
         ContinoidLogging.i(LogCategory.CONNECTION, "PAIRING verified peerId=${current.remoteDeviceId.take(8)}${current.tunnel?.let { " route=${it.route.route}" }.orEmpty()} tier=${current.tier.wire}")
         finishRediscoverIfEveryoneAnswered()
-        if (current.tier != SessionTier.LAN) lanUpgrade.poke("session")
+        if (current.tier.rank < SessionTier.LAN.rank) lanUpgrade.poke("session")
     }
 
     private fun sendFeatureState(current: Session) {
@@ -6247,7 +6346,7 @@ class PairingCoordinator(
             scope.launch(Dispatchers.Main.immediate) { publishBatteryStatus() }
         }
         // LAN first: a device that can move to the LAN is tried now.
-        if (lanFirst && current.tier != SessionTier.LAN) lanUpgrade.poke("features")
+        if (lanFirst && current.tier.rank < SessionTier.LAN.rank) lanUpgrade.poke("features")
         if (current.agent) {
             // An agent's map lists what it can do; this phone starts nothing towards it. Once per session, the endings
             // of its questions go now, and Connect anywhere sets up the pair secret.
@@ -6291,6 +6390,7 @@ class PairingCoordinator(
         screenPolicyChanged(deviceId)
         displayListener?.policy(deviceId)
         phoneControlPolicy()
+        screenListener?.routeReady(deviceId)
         // Settings sync: the snapshot goes once both sides show the key; sync stops when either turns it off.
         settingsSync.peerChanged(deviceId)
         // Update all: a device that understands it hears this phone's version and update state once per map.
@@ -6842,7 +6942,7 @@ class PairingCoordinator(
                 if (!dev.continoid.android.connect.samePairCheck(mine, addresses.pairCheck) && lower) beginConnectSetup(current, rotate = mine != null)
                 syncConnectPeers()
                 // A LAN address it reported may be on this network: the upgrade loop looks again.
-                if (current.tier != SessionTier.LAN) lanUpgrade.poke("addresses")
+                if (current.tier.rank < SessionTier.LAN.rank) lanUpgrade.poke("addresses")
             }
         }
     }
@@ -7452,6 +7552,7 @@ class PairingCoordinator(
 
         /** LAN first: how good this session's path is (tunnel, other socket, LAN), set once from the socket. */
         @Volatile var tier = SessionTier.TUNNEL
+        @Volatile var routeChanging = false
 
         /** A LAN upgrade dial (LanFirst.kt): its outcome goes to the upgrade loop, not the reconnect schedule. */
         @Volatile var lanUpgrade = false

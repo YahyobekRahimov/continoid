@@ -772,7 +772,6 @@ private fun AboutCard(state: SettingsState, actions: SettingsActions) {
                     ContinoidIcons.Gavel, Tint.NEUTRAL, onClick = { licences = true },
                 ) { Chevron() }
             }
-            obtainiumRow(state.update.channel, actions.setup)
         },
     )
     if (licences) {

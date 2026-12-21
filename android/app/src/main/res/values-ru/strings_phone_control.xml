@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="control_service_label">Управление Continoid</string>
-    <string name="control_service_description">Позволяет Mac, которому вы разрешили это в Continoid, нажимать, листать, возвращаться назад или на главный экран и печатать на этом телефоне, пока он видит ваш экран. Если рядом нет никого, кто разрешит видео, служба может отправлять снимки экрана Mac, которому разрешено без вопросов. Continoid никогда не считывает текст и кнопки с экрана и не использует буфер обмена. Остановить можно на телефоне в любой момент. Некоторые банковские и платёжные приложения могут перестать работать, пока эта служба специальных возможностей включена. В таком случае отключите эту службу в настройках специальных возможностей Android.</string>
-    <string name="control_indicator_text">%1$s управляет этим телефоном</string>
+    <string name="control_service_description">Позволяет Mac, которому вы разрешили это в Continoid, нажимать, листать, возвращаться назад или на главный экран и печатать на этом устройстве, пока он видит ваш экран. Если рядом нет никого, кто разрешит видео, служба может отправлять снимки экрана Mac, которому разрешено без вопросов. Continoid никогда не считывает текст и кнопки с экрана и не использует буфер обмена. Остановить можно на устройстве в любой момент. Некоторые банковские и платёжные приложения могут перестать работать, пока эта служба специальных возможностей включена. В таком случае отключите эту службу в настройках специальных возможностей Android.</string>
+    <string name="control_indicator_text">%1$s управляет этим устройством</string>
     <string name="control_stop">Стоп</string>
-    <string name="control_stop_description">Запретить %1$s управлять этим телефоном</string>
+    <string name="control_stop_description">Запретить %1$s управлять этим устройством</string>
     <string name="control_ask_channel">Запросы управления</string>
-    <string name="control_ask_channel_detail">Когда Mac, который видит ваш экран, просит управлять этим телефоном</string>
-    <string name="control_ask_title">%1$s хочет управлять этим телефоном</string>
+    <string name="control_ask_channel_detail">Когда Mac, который видит ваш экран, просит управлять этим устройством</string>
+    <string name="control_ask_title">%1$s хочет управлять этим устройством</string>
     <string name="control_ask_text">Он сможет нажимать, листать и печатать, пока вы не остановите.</string>
     <string name="control_ask_allow">Разрешить</string>
     <string name="control_ask_deny">Не разрешать</string>
-    <string name="control_sharing_title">%1$s управляет этим телефоном</string>
+    <string name="control_sharing_title">%1$s управляет этим устройством</string>
     <string name="control_sharing_text">Он видит ваш экран и может нажимать и печатать.</string>
     <string name="control_stop_control">Остановить управление</string>
-    <string name="control_settings_title">Управление телефоном с Mac</string>
+    <string name="control_settings_title">Управление устройством с Mac</string>
     <string name="control_settings_search_detail">Нажатия, жесты и ввод текста с Mac, который видит ваш экран</string>
     <string name="control_service_on">Управление Continoid включено в настройках Android</string>
     <string name="control_service_off">Включите управление Continoid в настройках Android</string>
@@ -24,19 +24,19 @@
     <string name="control_mode_ask">Спрашивать каждый раз</string>
     <string name="control_mode_always">Разрешать без вопросов</string>
     <string name="control_mode_title">Доступ с %1$s</string>
-    <string name="control_mode_off_detail">Спрашивает перед каждым показом. Не может управлять телефоном.</string>
+    <string name="control_mode_off_detail">Спрашивает перед каждым показом. Не может управлять устройством.</string>
     <string name="control_mode_ask_detail">Спрашивает перед каждым показом и перед управлением.</string>
-    <string name="control_mode_always_detail">Видит телефон и управляет им без вопросов.</string>
+    <string name="control_mode_always_detail">Видит устройство и управляет им без вопросов.</string>
     <string name="control_raise_refused">Сначала остановите управление с %1$s.</string>
     <string name="control_settings_note">Android попросит включить управление Continoid, службу специальных возможностей, прежде чем Mac сможет нажимать и печатать здесь. Она работает, только пока разрешённый Mac видит ваш экран, и никогда не считывает текст и кнопки с экрана.</string>
     <string name="control_settings_note_no_typing">Android попросит включить управление Continoid, службу специальных возможностей, прежде чем Mac сможет нажимать здесь. Она работает, только пока разрешённый Mac видит ваш экран, и никогда не считывает текст и кнопки с экрана. Ввод текста с Mac работает в Android 13 и новее.</string>
     <string name="unattended_title">Неконтролируемый доступ</string>
-    <string name="unattended_detail">Mac с настройкой «По умолчанию» видят этот телефон и управляют им без вопросов. Агентам и серверам это недоступно.</string>
-    <string name="unattended_search_detail">Видеть телефон и управлять им со своих Mac без вопросов</string>
-    <string name="unattended_needs_service">Чтобы видеть телефон, когда рядом никого нет, включите управление Continoid.</string>
-    <string name="unattended_needs_android">Чтобы видеть телефон, когда рядом никого нет, нужен Android 11 или новее. До тех пор каждый показ подтверждают здесь.</string>
+    <string name="unattended_detail">Mac с настройкой «По умолчанию» видят это устройство и управляют им без вопросов. Агентам и серверам это недоступно.</string>
+    <string name="unattended_search_detail">Видеть устройство и управлять им со своих Mac без вопросов</string>
+    <string name="unattended_needs_service">Чтобы видеть устройство, когда рядом никого нет, включите управление Continoid.</string>
+    <string name="unattended_needs_android">Чтобы видеть устройство, когда рядом никого нет, нужен Android 11 или новее. До тех пор каждый показ подтверждают здесь.</string>
     <string name="control_mode_default_detail">Как в настройке «Неконтролируемый доступ».</string>
     <string name="control_mode_default_value">По умолчанию (%1$s)</string>
     <string name="settings_summary_unattended">Неконтролируемый доступ включён</string>
-    <string name="unattended_needs_share_here">«Показ экрана на Mac» включили с Mac. Выключите и снова включите его здесь, чтобы ваши Mac видели телефон без вопросов.</string>
+    <string name="unattended_needs_share_here">«Показ экрана на Mac» включили с Mac. Выключите и снова включите его здесь, чтобы ваши Mac видели устройство без вопросов.</string>
 </resources>

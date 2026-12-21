@@ -55,8 +55,10 @@ struct SettingsCardRequest: Equatable {
 struct SettingsModel {
     var deviceName = "Mac"
     var state: PairingState = .idle
-    /// The pairing in progress only (setup's pair step draws it).
+    /// The pairing in progress only.
     var pairingFlow: PairingState = .idle
+    var pairingRequest: PairingRequest?
+    var pairingArmedSeconds = 0
     /// Connected phones; more than one shows as a count.
     var connectedCount = 0
     var trustedDevices: [TrustedDeviceInfo] = []
@@ -287,6 +289,10 @@ struct SettingsActions {
     var pair: (DeviceRing) -> Void = { _ in }
     /// Pair by a tailnet name or address typed in Pair a new device.
     var pairAddress: (String) -> Void = { _ in }
+    var pairingFlow = PairingFlowActions()
+    var allowPairing: () -> Void = {}
+    var stopAllowingPairing: () -> Void = {}
+    var dismissPairingRequest: () -> Void = {}
     var trustAsMyDevice: (String) -> Void = { _ in }
     var retryDevice: (String) -> Void = { _ in }
     var lookForDevices: () -> Void = {}
@@ -1158,7 +1164,7 @@ struct PhoneLinksRow: View {
     var body: some View {
         SettingsRow(title: L10n.text("settings.phoneLinks", fallback: "Phone links"),
                     subtitle: status,
-                    info: L10n.text("settings.phoneLinks.detail", fallback: "Open tel: links from browsers and other apps with Continoid, to call from the phone. The browser still asks first.")) {
+                    info: L10n.text("settings.phoneLinks.detail", fallback: "Open tel: links from browsers and other apps with Continoid, to call from the device. The browser still asks first.")) {
             Button(L10n.text("settings.phoneLinks.use", fallback: "Use Continoid"), action: use)
                 .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
         }
@@ -1216,17 +1222,17 @@ extension ContinoidFeature {
         switch self {
         case .clipboard: L10n.text("feature.clipboard.detail", fallback: "Copy here, paste there")
         case .files: L10n.text("feature.files.detail", fallback: "Send and receive files")
-        case .notifications: L10n.text("feature.notifications.detail", fallback: "Show the phone\u{2019}s notifications on this Mac")
+        case .notifications: L10n.text("feature.notifications.detail", fallback: "Show the device’s notifications on this Mac")
         case .battery: L10n.text("feature.battery.detail", fallback: "Share battery level both ways")
-        case .findDevice: L10n.text("feature.find.detail", fallback: "Ring the phone from here, and back")
+        case .findDevice: L10n.text("feature.find.detail", fallback: "Ring the device from here, and back")
         case .ping: L10n.text("feature.ping.detail", fallback: "A short alert, both ways")
         case .links: L10n.text("feature.links.detail", fallback: "Open links in either direction")
-        case .media: L10n.text("feature.media.detail", fallback: "Control this Mac\u{2019}s music from the phone")
-        case .calls: L10n.text("feature.calls.detail", fallback: "Start calls on the phone from this Mac")
+        case .media: L10n.text("feature.media.detail", fallback: "Control this Mac’s music from the device")
+        case .calls: L10n.text("feature.calls.detail", fallback: "Start calls on the device from this Mac")
         case .callQuiet: L10n.text("callMedia.detail", fallback: "Quiet supported media on allowed devices when a call starts. Later manual playback stays allowed.")
-        case .remoteInput: L10n.text("feature.remoteInput.detail", fallback: "Let a phone you allow move the pointer, type and change slides")
-        case .macActions: L10n.text("feature.macActions.detail", fallback: "Lock, sleep, volume, apps and Shortcuts from a phone you allow")
-        case .dialer: L10n.text("calls.window.detail", fallback: "A keypad, your phone\u{2019}s contacts and recent calls. Calls go through the phone.")
+        case .remoteInput: L10n.text("feature.remoteInput.detail", fallback: "Let a device you allow move the pointer, type and change slides")
+        case .macActions: L10n.text("feature.macActions.detail", fallback: "Lock, sleep, volume, apps and Shortcuts from a device you allow")
+        case .dialer: L10n.text("calls.window.detail", fallback: "A keypad, your device’s contacts and recent calls. Calls go through the device.")
         }
     }
 }
@@ -1302,36 +1308,56 @@ struct PairNewCard: View {
             : L10n.text("devices.pair.networks", fallback: "On Wi-Fi and Tailscale"))
         FeatureCard(card: .pair, headerAnchor: SettingsCardID.pair.title,
                     info: L10n.text("devices.pair.detail", fallback: "Open Continoid on both devices, on the same Wi-Fi or Tailscale network. Confirm only if the codes match.")) {
-            SettingsRow(
-                title: L10n.text("devices.pair.discovery", fallback: "Find devices"),
-                subtitle: discoveryStatus,
-                info: L10n.text("devices.lookAgain.detail", fallback: "Announces this Mac again and retries every paired device now")
-            ) {
-                Button(L10n.text("devices.lookAgain.action", fallback: "Refresh")) { actions.lookForDevices() }
-                    .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
-                    .disabled(model.rediscovering)
-            }
-            ForEach(nearby) { ring in
-                SettingsRow(title: ring.name, subtitle: ringStatusText(ring)) {
-                    Button(L10n.text("action.pair", fallback: "Pair")) { actions.pair(ring) }
-                        .accessibilityLabel(String(format: L10n.text("devices.pair.named", fallback: "Pair with %@"), ring.name))
-                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                        .disabled(!ring.canConnect)
+            switch model.pairingFlow {
+            case .idle, .connected:
+                if let request = model.pairingRequest {
+                    PairingRequestContent(request: request, onAllow: actions.allowPairing, onDismiss: actions.dismissPairingRequest)
+                        .settingsSearchSkip()
+                }
+                if showsAddress {
+                    AllowPairingRow(armedSeconds: model.pairingArmedSeconds, onAllow: actions.allowPairing, onStop: actions.stopAllowingPairing)
+                        .settingsSearchSkip()
+                }
+                discoveryContent(nearby: nearby, discoveryStatus: discoveryStatus)
+            default:
+                VStack(alignment: .leading, spacing: 12) {
+                    PairingFlowContent(state: model.pairingFlow, actions: actions.pairingFlow)
                 }
                 .settingsSearchSkip()
             }
-            SettingsCard(title: L10n.text("devices.pair.manual", fallback: "Pair manually")) {
-                if showsAddress { PairAddressRow(actions: actions, divider: false) }
-                SettingsRow(title: L10n.text("localPair.title", fallback: "Pair with a QR code"),
-                            subtitle: L10n.text("localPair.android.detail", fallback: "For Android phones with Continoid installed."),
-                            divider: showsAddress) {
-                    Button(L10n.text("localPair.short", fallback: "Show pairing QR"), action: actions.showLocalPairing)
-                        .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
-                }
+        }
+    }
+
+    @ViewBuilder private func discoveryContent(nearby: [DeviceRing], discoveryStatus: String) -> some View {
+        SettingsRow(
+            title: L10n.text("devices.pair.discovery", fallback: "Find devices"),
+            subtitle: discoveryStatus,
+            info: L10n.text("devices.lookAgain.detail", fallback: "Announces this Mac again and retries every paired device now")
+        ) {
+            Button(L10n.text("devices.lookAgain.action", fallback: "Refresh")) { actions.lookForDevices() }
+                .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
+                .disabled(model.rediscovering)
+        }
+        ForEach(nearby) { ring in
+            SettingsRow(title: ring.name, subtitle: ringStatusText(ring)) {
+                Button(L10n.text("action.pair", fallback: "Pair")) { actions.pair(ring) }
+                    .accessibilityLabel(String(format: L10n.text("devices.pair.named", fallback: "Pair with %@"), ring.name))
+                    .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
+                    .disabled(!ring.canConnect)
             }
-            SettingsCard(title: L10n.text("devices.pair.android", fallback: "Android app")) {
-                AndroidDownloadRow()
+            .settingsSearchSkip()
+        }
+        SettingsCard(title: L10n.text("devices.pair.manual", fallback: "Pair manually")) {
+            if showsAddress { PairAddressRow(actions: actions, divider: false) }
+            SettingsRow(title: L10n.text("localPair.title", fallback: "Pair with a QR code"),
+                        subtitle: L10n.text("localPair.android.detail", fallback: "For Android devices with Continoid installed."),
+                        divider: showsAddress) {
+                Button(L10n.text("localPair.short", fallback: "Show pairing QR"), action: actions.showLocalPairing)
+                    .buttonStyle(PillButtonStyle(kind: .tonal, height: 28))
             }
+        }
+        SettingsCard(title: L10n.text("devices.pair.android", fallback: "Android app")) {
+            AndroidDownloadRow()
         }
     }
 }
@@ -1528,14 +1554,14 @@ struct TextMessagesCard: View {
 
     private var cardInfo: String {
         [
-            L10n.text("sms.toggle.detail", fallback: "Read and answer conversations in the Messages window, and reply from text notifications. Off by default. Messages travel only between your phone and this Mac, encrypted; Continoid never becomes the phone\u{2019}s default SMS app."),
-            L10n.text("sms.limits.detail", fallback: "Group conversations and pictures: you can read them here. Reply to groups and send pictures from your phone."),
+            L10n.text("sms.toggle.detail", fallback: "Read and answer conversations in the Messages window, and reply from text notifications. Off by default. Messages travel only between your device and this Mac, encrypted; Continoid never becomes the device’s default SMS app."),
+            L10n.text("sms.limits.detail", fallback: "You can read them here. Reply to groups and send pictures from your device."),
         ].joined(separator: "\n\n")
     }
 
     var body: some View {
         FeatureCard(card: .messages,
-                    toggle: CardToggle(title: L10n.text("sms.toggle", fallback: "Your phone\u{2019}s texts on this Mac"), isOn: model.smsEnabled,
+                    toggle: CardToggle(title: L10n.text("sms.toggle", fallback: "Your device’s texts on this Mac"), isOn: model.smsEnabled,
                                        synced: model.syncs(.featureSms), set: actions.setSmsEnabled),
                     info: cardInfo) {
             SyncStatusLine(key: .featureSms, model: model, actions: actions)
@@ -1552,7 +1578,7 @@ struct TextMessagesCard: View {
 
     private var phoneTitle: String {
         switch model.smsPhone {
-        case .noPhone: L10n.text("sms.state.noPhone", fallback: "No phone connected")
+        case .noPhone: L10n.text("sms.state.noPhone", fallback: "No Android device connected")
         case let .phoneOff(name), let .waiting(name), let .ready(name, _): name
         }
     }
@@ -1567,14 +1593,14 @@ struct TextMessagesCard: View {
 
     private var phoneDetail: String {
         switch model.smsPhone {
-        case .noPhone: return L10n.text("sms.state.noPhone.detail", fallback: "Conversations show while your phone is connected.")
-        case .phoneOff: return L10n.text("sms.state.phoneOff", fallback: "Off on the phone. Turn on Text messages in Continoid there.")
-        case .waiting: return L10n.text("sms.state.waiting", fallback: "Waiting for the phone\u{2026}")
+        case .noPhone: return L10n.text("sms.state.noPhone.detail", fallback: "Conversations show while your device is connected.")
+        case .phoneOff: return L10n.text("sms.state.phoneOff", fallback: "Off on the device. Turn on Text messages in Continoid there.")
+        case .waiting: return L10n.text("sms.state.waiting", fallback: "Waiting for the device…")
         case let .ready(_, status):
-            guard status.read else { return L10n.text("sms.state.permission", fallback: "SMS is not allowed on the phone yet. Allow it on Continoid\u{2019}s Permissions page there.") }
+            guard status.read else { return L10n.text("sms.state.permission", fallback: "SMS is not allowed on the device yet. Allow it on Continoid’s Permissions page there.") }
             var lines = [status.send ? L10n.text("sms.state.ready", fallback: "Reading and sending allowed")
-                                     : L10n.text("sms.state.readOnly", fallback: "Reading allowed; sending is not allowed on the phone")]
-            if !status.contacts { lines.append(L10n.text("sms.state.noContacts", fallback: "Names hidden until Contacts is allowed on the phone")) }
+                                     : L10n.text("sms.state.readOnly", fallback: "Reading allowed; sending is not allowed on the device")]
+            if !status.contacts { lines.append(L10n.text("sms.state.noContacts", fallback: "Names hidden until Contacts is allowed on the device")) }
             if status.sims.count > 1 {
                 lines.append(String(format: L10n.text("sms.state.sims", fallback: "SIMs: %@"), status.sims.map(simTitle).joined(separator: ", ")))
             }
@@ -1592,10 +1618,10 @@ struct TextMessagesStorageCard: View {
     var body: some View {
         SettingsCard(title: L10n.text("sms.onThisMac", fallback: "On this Mac")) {
             SettingsToggle(title: L10n.text("sms.keep", fallback: "Keep conversations on this Mac"),
-                           info: L10n.text("sms.keep.detail", fallback: "Up to 200 conversations, readable only by your account, so they open instantly. Off: they load from the phone each time. Images are never kept."),
+                           info: L10n.text("sms.keep.detail", fallback: "Up to 200 conversations, readable only by your account, so they open instantly. Off: they load from the device each time. Images are never kept."),
                            divider: false, isOn: model.smsKeepOnMac, set: actions.setSmsKeepOnMac)
             SettingsRow(title: L10n.text("sms.delete", fallback: "Delete messages on this Mac"),
-                        info: L10n.text("sms.delete.detail", fallback: "Your phone keeps every message."), divider: true) {
+                        info: L10n.text("sms.delete.detail", fallback: "Your device keeps every message."), divider: true) {
                 Button(L10n.text("sms.delete.button", fallback: "Delete")) { confirmDelete = true }
                     .buttonStyle(PillButtonStyle(kind: .danger, height: 28))
             }
@@ -1603,7 +1629,7 @@ struct TextMessagesStorageCard: View {
         .confirmationDialog(L10n.text("sms.delete.confirm", fallback: "Delete messages on this Mac?"), isPresented: $confirmDelete) {
             Button(L10n.text("sms.delete.button", fallback: "Delete"), role: .destructive, action: actions.deleteMessages)
         } message: {
-            Text(L10n.text("sms.delete.detail", fallback: "Your phone keeps every message."))
+            Text(L10n.text("sms.delete.detail", fallback: "Your device keeps every message."))
         }
     }
 }
@@ -1627,7 +1653,7 @@ struct LoggingCard: View {
         FeatureCard(card: .logging,
                     info: L10n.text("settings.logging.note", fallback: "Logs stay on this device; you choose what goes into exported diagnostics. Names and text only reach the local log.")) {
             SettingsRow(title: L10n.text("settings.diagnostics.export", fallback: "Save Logs"),
-                        info: L10n.text("settings.diagnostics.detail", fallback: "Saves logs from this Mac and connected phones in one JSON file. Excludes clipboard and notification content, file names, addresses and device identifiers.")) {
+                        info: L10n.text("settings.diagnostics.detail", fallback: "Saves logs from this Mac and connected devices in one JSON file. Excludes clipboard and notification content, file names, addresses and device identifiers.")) {
                 Button(L10n.text("action.export", fallback: "Export\u{2026}"), action: actions.exportDiagnostics)
                     .buttonStyle(PillButtonStyle(kind: .outline, height: 28))
             }
@@ -1757,7 +1783,7 @@ struct DeveloperPane: View {
             // Facts and an empty list, not settings: search skips them.
             SettingsCard(title: L10n.text("developer.transfers", fallback: "How files travel now")) {
                 if model.transferPaths.isEmpty {
-                    SettingsRow(title: L10n.text("developer.noPhones", fallback: "No phone connected"), subtitle: nil, divider: false) { EmptyView() }
+                    SettingsRow(title: L10n.text("developer.noPhones", fallback: "No Android device connected"), subtitle: nil, divider: false) { EmptyView() }
                 }
                 ForEach(Array(model.transferPaths.enumerated()), id: \.element.id) { index, path in
                     SettingsRow(title: path.name, subtitle: Self.describe(path), divider: index > 0) { EmptyView() }
@@ -1959,6 +1985,8 @@ struct LiveSettingsView: View {
         model.deviceName = settings.deviceName
         model.state = pairing.state
         model.pairingFlow = pairing.pairingFlow
+        model.pairingRequest = pairing.pairingRequest
+        model.pairingArmedSeconds = pairing.armedRemainingSeconds
         model.connectedCount = pairing.connectedPhones.count
         model.trustedDevices = pairing.trustedDevices
         model.restrictedDevices = settings.agentDevices
@@ -2204,6 +2232,10 @@ struct LiveSettingsView: View {
                          addresses: ring.peer?.addresses ?? [])
         }
         actions.pairAddress = { pairing.pairTailnet($0) }
+        actions.pairingFlow = .live(pairing)
+        actions.allowPairing = { pairing.armPairing() }
+        actions.stopAllowingPairing = { pairing.disarmPairing() }
+        actions.dismissPairingRequest = { pairing.dismissPairingRequest() }
         actions.trustAsMyDevice = { pairing.trustAsMyDevice($0) }
         actions.retryDevice = { pairing.retryNow(deviceID: $0) }
         actions.lookForDevices = { pairing.lookForDevices() }

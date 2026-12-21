@@ -164,9 +164,9 @@ func cameraStatusText(_ status: CameraStatus, phone: String) -> String {
 
 /// Shortcuts: "Take Photo with Phone". Waits up to two minutes and returns the photo.
 struct TakePhotoIntent: AppIntent {
-    static var title: LocalizedStringResource = LocalizedStringResource("intent.camera.title", defaultValue: "Take Photo with Phone")
-    static var description = IntentDescription(LocalizedStringResource("intent.camera.description", defaultValue: "Opens the camera on a paired phone and returns the photo when you take it."))
-    @Parameter(title: LocalizedStringResource("intent.phone", defaultValue: "Phone"))
+    static var title: LocalizedStringResource = LocalizedStringResource("intent.camera.title", defaultValue: "Take Photo with Device")
+    static var description = IntentDescription(LocalizedStringResource("intent.camera.description", defaultValue: "Opens the camera on a paired device and returns the photo when you take it."))
+    @Parameter(title: LocalizedStringResource("intent.phone", defaultValue: "Android device"))
     var phone: PhoneEntity?
 
     @MainActor

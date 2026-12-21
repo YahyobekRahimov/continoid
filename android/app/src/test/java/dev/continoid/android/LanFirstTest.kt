@@ -99,6 +99,11 @@ class LanFirstTest {
         assertEquals(DuplicateVerdict.DIALLED_EXISTING, verdict(new = SessionTier.LAN, old = SessionTier.LAN, newLower = false, oldLower = true))
         assertEquals(DuplicateVerdict.DIALLED_NEW, verdict(new = SessionTier.LAN, old = SessionTier.LAN, newLower = true, oldLower = false))
         assertEquals(DuplicateVerdict.DIALLED_NEW, verdict(new = SessionTier.TUNNEL, old = SessionTier.TUNNEL, newLower = false, oldLower = false))
+        // An authenticated cable is preferred even before the peer's feature map arrived.
+        assertEquals(DuplicateVerdict.TIER_NEW, verdict(key = false, new = SessionTier.USB, old = SessionTier.LAN))
+        assertEquals(DuplicateVerdict.TRANSFER, verdict(transfer = true, new = SessionTier.USB, old = SessionTier.LAN))
+        assertEquals(DuplicateVerdict.TIER_EXISTING, verdict(key = false, new = SessionTier.LAN, old = SessionTier.USB))
+        assertEquals(DuplicateVerdict.STALE, verdict(stale = true, new = SessionTier.LAN, old = SessionTier.USB))
         // 2 again, features not yet received on the live session: a remembered peer (lan_first_draft2) gets rules 3
         // and 4 exactly as with them; one that is not remembered gets the old rule.
         val tiers = SessionTier.entries

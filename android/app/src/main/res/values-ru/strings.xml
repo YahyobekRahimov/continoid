@@ -63,7 +63,7 @@
     <string name="stream_clipboard_auto">Автоматически</string>
     <string name="stream_clipboard_received_auto">Автоматически, можно вставить</string>
     <string name="stream_clipboard_failed_title">Буфер обмена не сохранён</string>
-    <string name="stream_clipboard_failed_detail">Не удалось записать на этом телефоне</string>
+    <string name="stream_clipboard_failed_detail">Не удалось записать на этом устройстве</string>
     <string name="stream_file_unnamed">Файл</string>
     <string name="stream_file_sent_detail">Отправлен на %1$s</string>
     <string name="stream_file_received_detail">С %1$s, в Download/Continoid</string>
@@ -104,18 +104,18 @@
     <string name="settings_show_previews_detail">Текст буфера, названия приложений и абоненты. Если выключено, хранятся только события.</string>
     <string name="stream_shown_on">Показано на %1$s</string>
     <string name="stream_call_started_title">Звонок начат с %1$s</string>
-    <string name="stream_call_started_detail">Звонок с этого телефона</string>
+    <string name="stream_call_started_detail">Звонок с этого устройства</string>
     <string name="stream_ping_sent_title">Пинг на %1$s</string>
     <string name="stream_ping_received_title">Пинг с %1$s</string>
     <string name="stream_ping_detail">Пинг</string>
     <string name="stream_find_mac_title">Звонок на %1$s</string>
-    <string name="stream_find_phone_title">%1$s искал этот телефон</string>
+    <string name="stream_find_phone_title">%1$s искал это устройство</string>
     <string name="stream_find_detail">Поиск устройства</string>
     <string name="stream_paired_title">Связано с %1$s</string>
     <string name="stream_paired_detail">Доверенное устройство</string>
 
     <string name="live_link_title">Ссылка с %1$s</string>
-    <string name="live_ringing_title">%1$s ищет этот телефон</string>
+    <string name="live_ringing_title">%1$s ищет это устройство</string>
     <string name="live_ringing_detail">Поиск устройства</string>
 
     <string name="media_title">%1$s на другом устройстве</string>
@@ -147,13 +147,13 @@
     <string name="ring_disconnected_by_you">Отключено</string>
     <string name="device_tab_activity">Активность</string>
     <string name="device_tab_permissions">Разрешения</string>
-    <string name="device_permissions_intro">Чем этот телефон делится с %1$s.</string>
+    <string name="device_permissions_intro">Чем это устройство делится с %1$s.</string>
     <string name="device_battery">Батарея %1$d%%</string>
     <string name="device_battery_charging">Батарея %1$d%%, заряжается</string>
     <string name="device_activity_empty_title">С этим устройством пока ничего</string>
-    <string name="device_activity_empty_body">Всё, что передаётся между этим телефоном и %1$s, хранится здесь 7 дней.</string>
+    <string name="device_activity_empty_body">Всё, что передаётся между этим устройством и %1$s, хранится здесь 7 дней.</string>
     <string name="forget_title">Забыть %1$s?</string>
-    <string name="forget_body">Телефон перестанет доверять этому устройству. Чтобы снова пользоваться им, свяжите устройства и сравните код ещё раз.</string>
+    <string name="forget_body">Устройство перестанет доверять этому устройству. Чтобы снова пользоваться им, свяжите устройства и сравните код ещё раз.</string>
 
     <string name="feature_clipboard">Буфер обмена</string>
     <string name="feature_clipboard_detail">Копируйте здесь, вставляйте там</string>
@@ -172,13 +172,13 @@
     <string name="feature_media">Управление медиа</string>
     <string name="feature_media_detail">Управляйте музыкой на %1$s отсюда</string>
     <string name="feature_find_ping">Поиск и пинг</string>
-    <string name="feature_find_ping_detail">Звонок на этот телефон с %1$s и обратно</string>
+    <string name="feature_find_ping_detail">Звонок на это устройство с %1$s и обратно</string>
     <string name="feature_find">Поиск устройства</string>
     <string name="feature_ping">Пинг</string>
     <string name="feature_links">Ссылки</string>
     <string name="feature_links_detail">Открывайте ссылки в обе стороны</string>
     <string name="feature_battery">Батарея</string>
-    <string name="feature_battery_detail">Показывать заряд этого телефона на %1$s</string>
+    <string name="feature_battery_detail">Показывать заряд этого устройства на %1$s</string>
     <string name="permission_off_everywhere">Выключено для всех устройств в настройках</string>
     <string name="permission_off_remote">Выключено на %1$s</string>
     <string name="permission_needs_notification_access">Нужен доступ к уведомлениям, нажмите</string>
@@ -194,13 +194,13 @@
     <string name="settings_status_connecting">Подключение к %1$s</string>
     <string name="settings_status_not_connected">Не подключено</string>
     <string name="settings_forwarding_title">Пересылка уведомлений</string>
-    <string name="settings_notifications_detail">Показывать уведомления этого телефона на других устройствах</string>
+    <string name="settings_notifications_detail">Показывать уведомления этого устройства на других устройствах</string>
     <string name="settings_calls_detail">Разрешить сопряжённому устройству начинать, принимать и завершать звонки</string>
     <string name="settings_media_detail">Управляйте отсюда музыкой на других устройствах</string>
-    <string name="settings_find_detail">Вызвать звонок на этом телефоне с другого устройства</string>
+    <string name="settings_find_detail">Вызвать звонок на этом устройстве с другого устройства</string>
     <string name="settings_ping_detail">Вызвать звук на другом устройстве для проверки связи</string>
-    <string name="settings_battery_detail">Показывать заряд этого телефона на других устройствах</string>
-    <string name="settings_turn_off_detail">Прекратить обмен и закрыть Continoid на этом телефоне</string>
+    <string name="settings_battery_detail">Показывать заряд этого устройства на других устройствах</string>
+    <string name="settings_turn_off_detail">Прекратить обмен и закрыть Continoid на этом устройстве</string>
     <string name="settings_connection_notification">Уведомление о подключении</string>
     <string name="settings_connection_notification_detail">Скрыть карточку подключения в настройках уведомлений Android</string>
     <string name="settings_version">Версия</string>
@@ -234,13 +234,13 @@
     <string name="settings_app_notifications_off">Рекомендуются для управления в фоне</string>
     <string name="auto_clipboard_title">Автоматический буфер обмена</string>
     <string name="auto_clipboard_detail">Скопируйте на одном устройстве, вставьте на другом.</string>
-    <string name="auto_clipboard_explain">С других устройств: всегда. С этого телефона: когда Continoid открыт. Для отправки в фоновом режиме используйте дополнительные кнопки в уведомлении или плитку быстрых настроек.</string>
+    <string name="auto_clipboard_explain">С других устройств: всегда. С этого устройства: когда Continoid открыт. Для отправки в фоновом режиме используйте дополнительные кнопки в уведомлении или плитку быстрых настроек.</string>
     <string name="clipboard_notification_title">Уведомление «Отправить скопированное»</string>
     <string name="clipboard_notification_detail">Показывать кнопки буфера обмена в уведомлении о подключении</string>
     <string name="bg_clipboard_title">Буфер обмена в фоне (для продвинутых)</string>
-    <string name="bg_clipboard_detail">Отправлять скопированное на этом телефоне, даже когда Continoid закрыт. Нужна разовая настройка с компьютера.</string>
-    <string name="bg_clipboard_step1">На телефонах OnePlus, Oppo, Realme и Xiaomi: в параметрах разработчика включите «Отключить мониторинг разрешений», затем перезагрузите телефон.</string>
-    <string name="bg_clipboard_step2">Включите отладку по USB и подключите телефон к компьютеру.</string>
+    <string name="bg_clipboard_detail">Отправлять скопированное на этом устройстве, даже когда Continoid закрыт. Нужна разовая настройка с компьютера.</string>
+    <string name="bg_clipboard_step1">На устройствах OnePlus, Oppo, Realme и Xiaomi: в параметрах разработчика включите «Отключить мониторинг разрешений», затем перезагрузите устройство.</string>
+    <string name="bg_clipboard_step2">Включите отладку по USB и подключите устройство к компьютеру.</string>
     <string name="bg_clipboard_step3">Выполните эту команду:</string>
     <string name="bg_clipboard_step4">Снова откройте Continoid и разрешите доступ к логам, когда Android спросит.</string>
     <string name="bg_clipboard_status_ready">Готово</string>
@@ -256,12 +256,12 @@
     <string name="settings_tile_add">Добавить</string>
     <string name="settings_reduce_motion">Меньше движения</string>
     <string name="settings_reduce_motion_detail">Плавная смена экранов без движения и отскоков</string>
-    <string name="settings_this_phone">Этот телефон</string>
+    <string name="settings_this_phone">Это устройство</string>
     <string name="settings_device_name">Имя устройства</string>
     <string name="rename_body">Это имя видят ваши другие устройства.</string>
     <string name="settings_privacy">Конфиденциальность</string>
     <string name="settings_activity">Активность</string>
-    <string name="settings_activity_detail">Хранится только на этом телефоне 7 дней. Не попадает в диагностику.</string>
+    <string name="settings_activity_detail">Хранится только на этом устройстве 7 дней. Не попадает в диагностику.</string>
     <string name="logging_note">Журналы остаются на этом устройстве; вы выбираете, что попадёт в экспорт диагностики. Имена и текст пишутся только в локальный журнал.</string>
     <string name="logging_connection">События подключения</string>
     <string name="logging_connection_detail">Поиск, сопряжение, подключения и переподключения</string>
@@ -282,24 +282,23 @@
     <string name="logging_remote">Сеансы удалённого управления</string>
     <string name="logging_remote_detail">Начало и конец сеанса, но не то, что вы вводили</string>
     <string name="logging_clear">Очистить журналы</string>
-    <string name="logging_clear_detail">Удаляет журнал диагностики на этом телефоне</string>
+    <string name="logging_clear_detail">Удаляет журнал диагностики на этом устройстве</string>
     <string name="logging_clear_title">Очистить журналы?</string>
-    <string name="logging_clear_body">Журнал диагностики на этом телефоне будет удалён. Другие устройства хранят свои журналы.</string>
+    <string name="logging_clear_body">Журнал диагностики на этом устройстве будет удалён. Другие устройства хранят свои журналы.</string>
     <string name="settings_diagnostics">Диагностика</string>
     <string name="settings_diagnostics_detail">Журнал без текста буфера, содержимого уведомлений, имён файлов и адресов</string>
     <string name="settings_turn_off">Выключить Continoid</string>
     <string name="clear_activity_title">Очистить активность?</string>
-    <string name="clear_activity_body">История будет удалена с этого телефона. Другие устройства хранят свою историю.</string>
+    <string name="clear_activity_body">История будет удалена с этого устройства. Другие устройства хранят свою историю.</string>
 
     <string name="updates_not_checked">Ещё не проверялось</string>
     <string name="updates_checking">Проверка обновлений…</string>
     <string name="updates_channel">Канал обновлений</string>
     <string name="channel_stable">Стабильный</string>
     <string name="channel_beta">Бета</string>
-    <string name="channel_nightly">Ночной</string>
+    <string name="version_nightly">Ночной</string>
     <string name="channel_stable_detail">Проверенные выпуски. Подходит большинству.</string>
     <string name="channel_beta_detail">Новые функции до выхода в стабильном канале.</string>
-    <string name="channel_nightly_detail">Сборка после каждого изменения. Возможны шероховатости.</string>
     <string name="updates_channel_note">При переходе на более стабильный канал Continoid ждёт его следующего выпуска; версия не понижается.</string>
     <string name="updates_auto_title">Проверка каждый день</string>
     <string name="updates_auto_detail">Устанавливает, когда вы нажимаете «Установить» или «Обновить всё»</string>
@@ -339,7 +338,7 @@
     <string name="notification_apps_empty">Нет доступных приложений.</string>
 
     <string name="pair_title">Связать устройство</string>
-    <string name="pair_body">Откройте Continoid на другом устройстве в той же сети Wi-Fi, что и этот телефон. Выберите его ниже и убедитесь, что код на обоих экранах совпадает.</string>
+    <string name="pair_body">Откройте Continoid на другом устройстве. Подключитесь к той же сети Wi-Fi или подключите Mac через USB. Выберите устройство и убедитесь, что код на обоих экранах совпадает.</string>
     <string name="pair_searching">Поиск устройств в этой сети Wi-Fi…</string>
     <string name="pair_paired_suffix">Связано, нажмите для подключения</string>
     <string name="pair_new_suffix">Новое устройство, нажмите для связи</string>
@@ -429,7 +428,7 @@
     <string name="perf_notification_text">Измеряем стоимость проверки файлов</string>
     <string name="perf_intro">Записывает тестовый файл блоками по 1 МиБ в пяти режимах проверки и измеряет время, нагрузку на процессор и расход батареи. Файл лежит в закрытом кэше приложения и после теста удаляется.</string>
     <string name="perf_unplug_hint">Перед запуском отключите зарядку. Во время зарядки данные о батарее ничего не значат.</string>
-    <string name="perf_plugged_warning">Телефон заряжается. Сначала отключите зарядку, иначе данные о батарее будут неверными.</string>
+    <string name="perf_plugged_warning">Устройство заряжается. Сначала отключите зарядку, иначе данные о батарее будут неверными.</string>
     <string name="perf_run_quick">Быстрый (256 МБ)</string>
     <string name="perf_run_full">Полный (1 ГБ)</string>
     <string name="perf_cancel">Остановить</string>
@@ -468,7 +467,7 @@
     <string name="action_allow_named">Разрешить: %1$s</string>
     <string name="action_not_now">Не сейчас</string>
     <string name="look_again">Искать устройства снова</string>
-    <string name="look_again_detail">Заново объявляет этот телефон и сразу пробует подключить все сопряжённые устройства</string>
+    <string name="look_again_detail">Заново объявляет это устройство и сразу пробует подключить все сопряжённые устройства</string>
     <string name="rediscover_looking">Поиск устройств…</string>
     <string name="rediscover_found">Найдено: %1$s</string>
     <string name="rediscover_missing">По-прежнему нет связи: %1$s</string>
@@ -480,15 +479,15 @@
         <item quantity="many">%1$d устройств</item>
         <item quantity="other">%1$d устройства</item>
     </plurals>
-    <string name="settings_background_title">Оставаться на связи, пока телефон спит</string>
+    <string name="settings_background_title">Оставаться на связи, пока устройство спит</string>
     <string name="settings_background_on">Разрешено: Continoid может поддерживать связь между устройствами ночью</string>
-    <string name="settings_background_off">Оптимизация батареи может приостанавливать Continoid, пока телефон не используется</string>
+    <string name="settings_background_off">Оптимизация батареи может приостанавливать Continoid, пока устройство не используется</string>
     <string name="settings_background_open">Открыть настройки батареи</string>
-    <string name="settings_background_note">Некоторые телефоны добавляют свои ограничения. На OnePlus откройте «О приложении», затем «Использование батареи» и разрешите работу в фоне.</string>
+    <string name="settings_background_note">Некоторые устройства добавляют свои ограничения. На OnePlus откройте «О приложении», затем «Использование батареи» и разрешите работу в фоне.</string>
     <string name="settings_wifi_awake_title">Не давать Wi-Fi засыпать</string>
     <string name="settings_wifi_awake_detail">Меньше обрывов связи ценой небольшого расхода батареи. Android 13 и более ранние версии.</string>
-    <string name="battery_prompt_title">Оставаться на связи, пока телефон спит?</string>
-    <string name="battery_prompt_body">Когда телефон не используется, Android может приостановить Continoid, и другие устройства потеряют связь ночью. Разрешите Continoid работать в фоне. Когда ничего не происходит, приложение не мешает.</string>
+    <string name="battery_prompt_title">Оставаться на связи, пока устройство спит?</string>
+    <string name="battery_prompt_body">Когда устройство не используется, Android может приостановить Continoid, и другие устройства потеряют связь ночью. Разрешите Continoid работать в фоне. Когда ничего не происходит, приложение не мешает.</string>
 
     <!-- Remote control (draft remote_input_draft1): touchpad, keyboard and slides. -->
     <string name="settings_remote_control">Удалённое управление</string>
@@ -521,8 +520,8 @@
     <string name="settings_summary_general_reduced">Работает в фоне, меньше движения</string>
     <string name="settings_summary_general_battery">Оптимизация батареи может приостанавливать Continoid</string>
     <string name="settings_summary_version">Версия %1$s</string>
-    <string name="settings_remote_detail">Телефон как тачпад, клавиатура и пульт для презентаций на Mac, который это разрешает</string>
-    <string name="remote_settings_note">Mac должен разрешить этот телефон в настройках Continoid › Управление › Удалённое управление. Пока вы управляете, Mac это показывает и может остановить вас в любой момент.</string>
+    <string name="settings_remote_detail">Устройство как тачпад, клавиатура и пульт для презентаций на Mac, который это разрешает</string>
+    <string name="remote_settings_note">Mac должен разрешить это устройство в настройках Continoid › Управление › Удалённое управление. Пока вы управляете, Mac это показывает и может остановить вас в любой момент.</string>
     <string name="remote_speed_title">Скорость указателя</string>
     <string name="remote_speed_1">Медленно</string>
     <string name="remote_speed_2">Спокойно</string>
@@ -532,7 +531,7 @@
     <string name="remote_volume_keys_title">Клавиши громкости листают слайды</string>
     <string name="remote_volume_keys_detail">В пульте слайдов уменьшение громкости открывает следующий слайд, а увеличение открывает предыдущий</string>
     <string name="feature_remote_input">Удалённое управление</string>
-    <string name="feature_remote_input_detail">Телефон как тачпад и пульт слайдов для %1$s</string>
+    <string name="feature_remote_input_detail">Устройство как тачпад и пульт слайдов для %1$s</string>
     <string name="remote_entry_title">Удалённое управление</string>
     <string name="remote_entry_detail">Тачпад, клавиатура и слайды</string>
     <string name="remote_default_name">Mac</string>
@@ -578,9 +577,9 @@
     <string name="remote_start">Начать</string>
     <string name="remote_start_again">Начать снова</string>
     <string name="remote_overlay_ready">Управлять %1$s</string>
-    <string name="remote_overlay_ready_detail">%1$s показывает, что этот телефон управляет, и может остановить его в любой момент.</string>
+    <string name="remote_overlay_ready_detail">%1$s показывает, что это устройство управляет, и может остановить его в любой момент.</string>
     <string name="remote_overlay_connecting">Подключение к %1$s…</string>
-    <string name="remote_overlay_connecting_detail">%1$s покажет, что этот телефон управляет.</string>
+    <string name="remote_overlay_connecting_detail">%1$s покажет, что это устройство управляет.</string>
     <string name="remote_overlay_stopped">Удалённое управление остановлено</string>
     <string name="remote_overlay_stopped_on_mac">Остановлено на %1$s</string>
     <string name="remote_overlay_not_allowed">Пока не разрешено</string>
@@ -589,8 +588,8 @@
     <string name="remote_reason_user">Вы перестали управлять %1$s.</string>
     <string name="remote_reason_left">Пауза: вы ушли с этого экрана. %1$s больше не управляется.</string>
     <string name="remote_reason_local_stop">Кто-то остановил управление на %1$s.</string>
-    <string name="remote_reason_timeout">%1$s остановил управление: 6 секунд без связи с телефоном.</string>
-    <string name="remote_reason_disabled">На %1$s откройте настройки Continoid › Управление › Удалённое управление и разрешите этот телефон. Здесь удалённое управление тоже должно быть включено.</string>
+    <string name="remote_reason_timeout">%1$s остановил управление: 6 секунд без связи с устройством.</string>
+    <string name="remote_reason_disabled">На %1$s откройте настройки Continoid › Управление › Удалённое управление и разрешите это устройство. Здесь удалённое управление тоже должно быть включено.</string>
     <string name="remote_reason_permission">На %1$s разрешите Continoid в Системных настройках › Конфиденциальность и безопасность › Универсальный доступ, затем начните снова.</string>
     <string name="remote_reason_busy">Сейчас %1$s управляет другое устройство.</string>
     <string name="remote_reason_unsupported">Эта версия не может управлять %1$s. Обновите Continoid на обоих устройствах.</string>
@@ -733,7 +732,7 @@
     <string name="notification_lost_access">Continoid потерял доступ к %1$s</string>
     <string name="notification_lost_access_detail">Выдайте доступ снова: Настройки, Обмен, Файлы, Места.</string>
     <string name="notification_channel_folder_questions">Вопросы о папках</string>
-    <string name="notification_channel_folder_questions_detail">Куда сохранять папки, присланные на этот телефон, и что делать, если папка уже есть</string>
+    <string name="notification_channel_folder_questions_detail">Куда сохранять папки, присланные на это устройство, и что делать, если папка уже есть</string>
     <string name="notification_channel_received_folders">Полученные папки</string>
     <string name="notification_folder_destination_title">Сохранить папку %1$s с %2$s</string>
     <string name="notification_folder_destination_text">Нажмите, чтобы выбрать, куда сохранить. Отмена через 3 минуты.</string>
@@ -747,7 +746,7 @@
     <string name="sheet_save_to_title">Сохранить «%1$s»</string>
     <string name="sheet_save_to_subtitle">С %1$s · %2$s · %3$s</string>
     <string name="sheet_reason_default_unavailable">Папка по умолчанию %1$s больше недоступна.</string>
-    <string name="sheet_reason_no_destination">%1$s не выбрал папку. Выберите, куда сохранить на этом телефоне.</string>
+    <string name="sheet_reason_no_destination">%1$s не выбрал папку. Выберите, куда сохранить на этом устройстве.</string>
     <string name="sheet_recent">Недавние</string>
     <string name="sheet_places">Места</string>
     <string name="sheet_other_folder">Другая папка…</string>
@@ -774,9 +773,9 @@
     <string name="conflict_new_folder_detail">Отдельная папка рядом с существующей</string>
 
     <!-- Папки: Настройки, Файлы -->
-    <string name="settings_folders_mode">Папки, присланные на этот телефон</string>
+    <string name="settings_folders_mode">Папки, присланные на это устройство</string>
     <string name="folder_mode_sender">Выбирать на Mac при отправке</string>
-    <string name="folder_mode_receiver">Каждый раз спрашивать на телефоне</string>
+    <string name="folder_mode_receiver">Каждый раз спрашивать на устройстве</string>
     <string name="folder_mode_fixed">Всегда сохранять в: %1$s</string>
     <string name="settings_default_folder">Папка по умолчанию</string>
     <string name="settings_folder_conflict">Если папка уже есть</string>
@@ -785,7 +784,7 @@
     <string name="conflict_policy_replace">Заменять файлы</string>
     <string name="conflict_policy_new_folder">Сохранять как новую папку</string>
     <string name="settings_allow_replace">Разрешить другим устройствам менять файлы здесь</string>
-    <string name="settings_allow_replace_detail">Mac сможет загружать файлы в ваши папки. Пока выключено, загрузки отклоняются, а замена, выбранная на Mac, сначала спрашивает на телефоне</string>
+    <string name="settings_allow_replace_detail">Mac сможет загружать файлы в ваши папки. Пока выключено, загрузки отклоняются, а замена, выбранная на Mac, сначала спрашивает на устройстве</string>
     <string name="settings_places">Места</string>
     <plurals name="settings_places_detail">
         <item quantity="one">Download/Continoid и %1$d добавленная папка</item>
@@ -810,37 +809,37 @@
     <string name="places_rename">Переименовать</string>
     <string name="places_name">Название</string>
     <string name="places_may_be_slow">Может работать медленно</string>
-    <string name="places_removed_default">%1$s была папкой по умолчанию. Пока вы не выберете другую, папки будут спрашивать на телефоне.</string>
+    <string name="places_removed_default">%1$s была папкой по умолчанию. Пока вы не выберете другую, папки будут спрашивать на устройстве.</string>
     <string name="places_added">%1$s добавлена</string>
 
     <!-- Codes from messages and the Code reader test (edition) -->
     <string name="codes_title">Коды из сообщений</string>
     <string name="codes_access_allowed">Доступ к кодам: разрешён</string>
     <string name="codes_access_hidden">Доступ к кодам: скрыт Android</string>
-    <string name="codes_access_not_linked">Доступ к кодам: телефон не связан</string>
-    <string name="codes_link">Связать телефон с Mac</string>
+    <string name="codes_access_not_linked">Доступ к кодам: устройство не связано</string>
+    <string name="codes_link">Связать устройство с Mac</string>
     <string name="codes_link_detail">Один диалог Android, один раз. По Bluetooth ничего не подключается.</string>
     <string name="codes_link_asking">Обращаемся к Mac…</string>
     <string name="codes_link_searching">Выберите Mac в диалоге Android и нажмите «Разрешить»</string>
     <string name="codes_link_done">Связано. Continoid заново подключил доступ к уведомлениям.</string>
     <string name="codes_link_failed_no_mac">Сначала подключитесь к Mac</string>
-    <string name="codes_link_failed_mac_old">Обновите Continoid на Mac, чтобы связать телефон</string>
+    <string name="codes_link_failed_mac_old">Обновите Continoid на Mac, чтобы связать устройство</string>
     <string name="codes_link_failed_no_answer">Mac не ответил. Откройте Continoid на Mac и попробуйте снова.</string>
     <string name="codes_link_failed_bluetooth_off">Включите Bluetooth на Mac и попробуйте снова</string>
     <string name="codes_link_failed_bluetooth_denied">Разрешите Bluetooth для Continoid на Mac: Системные настройки, Конфиденциальность и безопасность, Bluetooth</string>
     <string name="codes_link_failed_mac_unsupported">Mac не может работать по Bluetooth так, как нужно. Используйте команду ADB ниже.</string>
-    <string name="codes_link_failed_phone">Этот телефон не умеет связываться с устройствами. Используйте команду ADB ниже.</string>
-    <string name="codes_link_failed_cancelled">Не связано. Если Android не нашёл Mac, включите на телефоне Bluetooth и геолокацию и попробуйте снова.</string>
+    <string name="codes_link_failed_phone">Это устройство не умеет связываться с устройствами. Используйте команду ADB ниже.</string>
+    <string name="codes_link_failed_cancelled">Не связано. Если Android не нашёл Mac, включите на устройстве Bluetooth и геолокацию и попробуйте снова.</string>
     <string name="codes_link_failed">Связать не получилось. Попробуйте снова или используйте команду ADB ниже.</string>
-    <string name="codes_note">Коды распознаются на Mac: включите «Коды из сообщений» в Continoid на Mac. Начиная с Android 15 система скрывает текст сообщений с кодами от приложений вроде Continoid, если телефон не связан с Mac. Если удалить связь в настройках Android, может отключиться и доступ Continoid к уведомлениям.</string>
+    <string name="codes_note">Коды распознаются на Mac: включите «Коды из сообщений» в Continoid на Mac. Начиная с Android 15 система скрывает текст сообщений с кодами от приложений вроде Continoid, если устройство не связано с Mac. Если удалить связь в настройках Android, может отключиться и доступ Continoid к уведомлениям.</string>
     <string name="codes_adb_title">Если связать не получается</string>
-    <string name="codes_adb_step1">Включите отладку по USB и подключите телефон к компьютеру с ADB.</string>
+    <string name="codes_adb_step1">Включите отладку по USB и подключите устройство к компьютеру с ADB.</string>
     <string name="codes_adb_step2">Выполните эту команду один раз:</string>
     <string name="codes_adb_step3">Снова откройте Continoid. После следующего сообщения с кодом доступ станет «разрешён».</string>
     <string name="codes_adb_copied">Команда скопирована</string>
     <string name="codes_channel">Связывание для кодов</string>
-    <string name="codes_channel_detail">Просит связать телефон, когда вы начинаете это на Mac</string>
-    <string name="codes_link_notification_title">Свяжите телефон с %1$s</string>
+    <string name="codes_channel_detail">Просит связать устройство, когда вы начинаете это на Mac</string>
+    <string name="codes_link_notification_title">Свяжите устройство с %1$s</string>
     <string name="codes_link_notification_text">Нажмите, чтобы Android показывал Continoid коды из SMS. Android спросит один раз.</string>
     <string name="pair_tailnet_title">Сопряжение по имени или адресу в Tailscale</string>
     <string name="pair_tailnet_detail">При включённом Tailscale, для устройства в вашей сети Tailscale. Сначала нажмите там «Разрешить сопряжение».</string>
@@ -848,17 +847,17 @@
     <string name="pair_tailnet_pair">Сопрячь</string>
     <string name="pair_tailnet_not_found">Это имя или адрес не в вашей сети Tailscale. Проверьте, что Tailscale включён.</string>
     <string name="codes_email">Также читать коды в письмах</string>
-    <string name="codes_email_detail">Gmail, Outlook, Proton Mail и Spark. Continoid отправляет на Mac текст уведомления, который телефон уже показывает, а коды читает Mac.</string>
+    <string name="codes_email_detail">Gmail, Outlook, Proton Mail и Spark. Continoid отправляет на Mac текст уведомления, который устройство уже показывает, а коды читает Mac.</string>
     <string name="codetest_title">Тест распознавания кодов</string>
     <string name="codetest_open_detail">Насколько хорошо Continoid находит коды в ваших SMS</string>
-    <string name="codetest_intro">Тест проверяет, насколько хорошо Continoid находит коды в последних SMS. Тест проходит на телефоне и сохраняет только итоги. Android попросит доступ к SMS. После теста его можно отозвать.</string>
+    <string name="codetest_intro">Тест проверяет, насколько хорошо Continoid находит коды в последних SMS. Тест проходит на устройстве и сохраняет только итоги. Android попросит доступ к SMS. После теста его можно отозвать.</string>
     <string name="codetest_count">Сколько сообщений прочитать</string>
     <string name="codetest_count_value">Последние %1$d</string>
     <string name="codetest_start">Начать</string>
     <string name="codetest_stop">Остановить</string>
     <string name="codetest_reading">Читаем сообщения: %1$d</string>
     <string name="codetest_review_title">Какой здесь код? %1$d из %2$d</string>
-    <string name="codetest_review_hint">Ваш ответ остаётся на телефоне. Снимки экрана здесь запрещены.</string>
+    <string name="codetest_review_hint">Ваш ответ остаётся на устройстве. Снимки экрана здесь запрещены.</string>
     <string name="codetest_no_code">Кода нет</string>
     <string name="codetest_other">Другой</string>
     <string name="codetest_other_hint">Введите код</string>
@@ -885,7 +884,7 @@
     <!-- Mac actions (draft mac_actions_draft1), connection health, Open on Mac, controls, widget, tile. -->
     <string name="feature_mac_actions">Действия на Mac</string>
     <string name="feature_mac_actions_detail">Блокировка, сон, громкость и приложения, которые разрешает %1$s</string>
-    <string name="settings_mac_actions_detail">Блокировка, сон, громкость, приложения и быстрые команды, которые Mac разрешает этому телефону</string>
+    <string name="settings_mac_actions_detail">Блокировка, сон, громкость, приложения и быстрые команды, которые Mac разрешает этому устройству</string>
     <string name="action_mac_lock">Блокировка</string>
     <string name="action_mac_sleep">Сон</string>
     <string name="action_mac_screensaver">Заставка</string>
@@ -916,7 +915,7 @@
     <string name="health_route_other">Другая сеть</string>
     <string name="health_route_unknown">Не подключено</string>
     <string name="health_connected">Подключено</string>
-    <string name="health_connected_since_here">С %1$s, подключился этот телефон</string>
+    <string name="health_connected_since_here">С %1$s, подключилось это устройство</string>
     <string name="health_connected_since_there">С %1$s, подключился %2$s</string>
     <string name="health_not_connected">Сейчас не подключено</string>
     <string name="health_latency">Задержка</string>
@@ -932,7 +931,7 @@
     <string name="health_battery">Оптимизация батареи</string>
     <string name="health_battery_off">Выключена для Continoid, связь не прерывается</string>
     <string name="health_battery_on">Включена: Android может приостанавливать связь во сне</string>
-    <string name="health_note">Хранится только на этом телефоне, без адресов, имён и содержимого. Входит в экспорт диагностики в разделе «Конфиденциальность».</string>
+    <string name="health_note">Хранится только на этом устройстве, без адресов, имён и содержимого. Входит в экспорт диагностики в разделе «Конфиденциальность».</string>
     <string name="health_reason_heartbeat">Нет ответа 30 секунд</string>
     <string name="health_reason_user">Вы отключили</string>
     <string name="health_reason_peer">Закрыто другим устройством</string>
@@ -968,14 +967,14 @@
     <string name="tile_lock_unavailable">Не разрешено</string>
     <!-- Focus sync (focus_sync_draft1) -->
     <string name="focus_section">Фокусирование</string>
-    <string name="call_control_keypad_on_phone">Клавиатура на телефоне</string>
+    <string name="call_control_keypad_on_phone">Клавиатура на устройстве</string>
     <string name="dialer_controls_title">Управление звонками Continoid</string>
     <string name="dialer_controls_description">Позволяет связанным Mac включать и выключать громкую связь во время звонка, считывая распознанные подписи кнопок приложения «Телефон». Некоторые банковские и платёжные приложения могут перестать работать, пока эта служба специальных возможностей включена. В таком случае отключите эту службу в настройках специальных возможностей Android.</string>
     <string name="dialer_controls_settings_detail">Разрешите управление звонками Continoid в специальных возможностях Android, чтобы управлять громкой связью с Mac во время звонка.</string>
     <string name="dialer_controls_enabled">Управление громкой связью разрешено в специальных возможностях Android</string>
     <string name="accessibility_banking_warning">Некоторые банковские и платёжные приложения могут перестать работать, пока это разрешение специальных возможностей включено. В таком случае отключите разрешение для этой службы Continoid в настройках специальных возможностей Android.</string>
-    <string name="control_accessibility_explanation">Разрешите управление Continoid в специальных возможностях Android, чтобы блокировать телефон и управлять им с разрешённого Mac.</string>
-    <string name="dialer_control_open">Открыть звонок на телефоне</string>
+    <string name="control_accessibility_explanation">Разрешите управление Continoid в специальных возможностях Android, чтобы блокировать устройство и управлять им с разрешённого Mac.</string>
+    <string name="dialer_control_open">Открыть звонок на устройстве</string>
     <string name="dialer_control_speaker">Динамик</string>
     <string name="dialer_control_audio">Вывод звука</string>
     <string name="dialer_control_handset">Телефон</string>
@@ -991,7 +990,7 @@
     <string name="dialer_control_video">Перейти к видеозвонку</string>
     <string name="dialer_control_more">Другие параметры звонка</string>
     <string name="focus_share_title">Передавать «Не беспокоить» на Mac</string>
-    <string name="focus_share_detail">Mac, которые следуют за телефоном, включают фокусирование, пока здесь включён режим «Не беспокоить»</string>
+    <string name="focus_share_detail">Mac, которые следуют за устройством, включают фокусирование, пока здесь включён режим «Не беспокоить»</string>
     <string name="focus_follow_title">Следовать за фокусированием Mac</string>
     <string name="focus_follow_detail">Режим «Не беспокоить» включается здесь, пока на Mac включено фокусирование</string>
     <string name="focus_access_title">Доступ к режиму «Не беспокоить»</string>
@@ -1015,7 +1014,7 @@
     <!-- Phone camera to Mac (camera_draft1) -->
     <string name="feature_camera">Сделать фото для другого устройства</string>
     <string name="feature_camera_detail">%1$s может попросить снимок, а вы снимаете здесь</string>
-    <string name="settings_camera_detail">Другое устройство может запросить фото, которое вы сделаете на этом телефоне</string>
+    <string name="settings_camera_detail">Другое устройство может запросить фото, которое вы сделаете на этом устройстве</string>
     <string name="camera_title">Снимок для %1$s</string>
     <string name="camera_hint">Фото отправится на запросившее устройство сразу после съёмки</string>
     <string name="camera_shutter">Сделать снимок</string>
@@ -1032,8 +1031,8 @@
     <string name="camera_allow">Разрешить камеру</string>
     <string name="camera_open_settings">Открыть настройки приложения</string>
     <string name="camera_channel">Фото для других устройств</string>
-    <string name="camera_channel_detail">Когда другое устройство запрашивает фото с этого телефона</string>
-    <string name="camera_unlock_title">Разблокируйте телефон, чтобы сделать снимок</string>
+    <string name="camera_channel_detail">Когда другое устройство запрашивает фото с этого устройства</string>
+    <string name="camera_unlock_title">Разблокируйте устройство, чтобы сделать снимок</string>
     <string name="camera_unlock_text">%1$s просит снимок</string>
     <string name="camera_ask_title">%1$s просит снимок</string>
     <string name="camera_ask_text">Нажмите, чтобы открыть камеру</string>
@@ -1042,7 +1041,7 @@
     <string name="connect_away_detail">Требуется настроенный сервис Continoid. Tailscale работает и при выключенной функции.</string>
     <string name="connect_how">Устройства соединяются напрямую, когда это возможно, или через ретранслятор Continoid, который видит только зашифрованные данные. Ретрансляторы и сервис Continoid никогда не видят имена, файлы и сообщения. Учётная запись Continoid не нужна. Выключение останавливает маршруты через сервис Continoid. Подключения по одной сети Wi-Fi или Tailscale продолжат работать.</string>
     <string name="connect_status">Состояние</string>
-    <string name="connect_status_online">Включено. Ваши устройства видят этот телефон из других сетей.</string>
+    <string name="connect_status_online">Включено. Ваши устройства видят это устройство из других сетей.</string>
     <plurals name="connect_status_online_devices">
         <item quantity="one">Включено. Сейчас доступно %d ваше устройство.</item>
         <item quantity="few">Включено. Сейчас доступно %d ваших устройства.</item>
@@ -1073,7 +1072,7 @@
     <string name="health_route_direct">Напрямую через интернет</string>
     <string name="health_route_relay">Через ретранслятор, со сквозным шифрованием</string>
     <!-- Update all (draft updates_draft1) -->
-    <string name="update_all_this_phone">Этот телефон</string>
+    <string name="update_all_this_phone">Это устройство</string>
     <string name="update_all_action">Обновить всё</string>
     <plurals name="update_all_card_title">
         <item quantity="one">Обновление для %1$d устройства</item>
@@ -1082,10 +1081,10 @@
         <item quantity="other">Обновления для %1$d устройства</item>
     </plurals>
     <plurals name="update_all_summary_phone_and_macs">
-        <item quantity="one">Обновит этот телефон и %1$d подключённый Mac</item>
-        <item quantity="few">Обновит этот телефон и %1$d подключённых Mac</item>
-        <item quantity="many">Обновит этот телефон и %1$d подключённых Mac</item>
-        <item quantity="other">Обновит этот телефон и %1$d подключённого Mac</item>
+        <item quantity="one">Обновит это устройство и %1$d подключённый Mac</item>
+        <item quantity="few">Обновит это устройство и %1$d подключённых Mac</item>
+        <item quantity="many">Обновит это устройство и %1$d подключённых Mac</item>
+        <item quantity="other">Обновит это устройство и %1$d подключённого Mac</item>
     </plurals>
     <plurals name="update_all_summary_macs">
         <item quantity="one">Обновит %1$d подключённый Mac</item>
@@ -1093,8 +1092,8 @@
         <item quantity="many">Обновит %1$d подключённых Mac</item>
         <item quantity="other">Обновит %1$d подключённого Mac</item>
     </plurals>
-    <string name="update_all_summary_phone">Обновит этот телефон</string>
-    <string name="update_all_order">%1$s, затем этот телефон</string>
+    <string name="update_all_summary_phone">Обновит это устройство</string>
+    <string name="update_all_order">%1$s, затем это устройство</string>
     <string name="update_all_preview_title">Обновить всё</string>
     <string name="update_all_preview_note">Каждое устройство проверяет свой канал и устанавливает только сборку, которую проверило само. Mac перезапускает Continoid без вопросов.</string>
     <string name="update_all_from_to">%1$s → %2$s</string>
@@ -1113,7 +1112,7 @@
     <string name="update_all_capsule_restarting">Перезапуск…</string>
     <string name="update_all_capsule_slow">%1$s обновляется дольше обычного · %2$d мин</string>
     <string name="update_all_capsule_waiting_for">Ждёт вас на %1$s</string>
-    <string name="update_all_capsule_waiting_here">Ждёт вашего подтверждения на этом телефоне</string>
+    <string name="update_all_capsule_waiting_here">Ждёт вашего подтверждения на этом устройстве</string>
     <string name="update_all_capsule_progress">Обновлено %1$d из %2$d</string>
     <string name="update_all_capsule_failed_one">%1$s: обновление не завершено</string>
     <string name="update_all_capsule_not_applied_one">%1$s: обновление не применилось</string>
@@ -1123,7 +1122,7 @@
         <item quantity="many">%1$d не завершены</item>
         <item quantity="other">%1$d не завершены</item>
     </plurals>
-    <string name="update_all_capsule_ready_later">Этот телефон готов. Установите, когда удобно.</string>
+    <string name="update_all_capsule_ready_later">Это устройство готово. Установите, когда удобно.</string>
     <string name="update_all_capsule_done">Всё обновлено</string>
     <string name="update_all_row_waiting">Ожидание</string>
     <string name="update_all_row_starting">Запуск</string>
@@ -1168,8 +1167,8 @@
     <string name="update_all_state_failed">Обновление не завершено</string>
     <string name="update_all_state_not_applied">Прошлое обновление не применилось</string>
     <string name="update_all_state_manual">Обновите его вручную</string>
-    <string name="update_all_remote_start_title">Разрешить связанным устройствам запускать обновления на этом телефоне</string>
-    <string name="update_all_remote_start_detail">Запускает только собственное подписанное обновление Continoid из канала этого телефона.</string>
+    <string name="update_all_remote_start_title">Разрешить связанным устройствам запускать обновления на этом устройстве</string>
+    <string name="update_all_remote_start_detail">Запускает только собственное подписанное обновление Continoid из канала этого устройства.</string>
     <string name="update_attention_channel">Обновления, которым нужны вы</string>
     <string name="update_attention_channel_detail">Когда Android просит нажать, чтобы завершить обновление Continoid</string>
     <string name="update_attention_confirm_title">Нажмите, чтобы завершить обновление Continoid</string>
@@ -1183,27 +1182,27 @@
     <string name="updates_not_applied_detail">Версия %1$s была установлена, но Continoid снова запустился с %2$s. Сам он повторять не будет.</string>
     <!-- Text messages: Block on phone, from the Mac's Messages window -->
     <string name="sms_block_channel">Блокировка номеров с Mac</string>
-    <string name="sms_block_channel_detail">Когда Mac просит открыть заблокированные номера на этом телефоне</string>
+    <string name="sms_block_channel_detail">Когда Mac просит открыть заблокированные номера на этом устройстве</string>
     <string name="sms_block_notification_title">Открыть заблокированные номера</string>
     <string name="sms_block_notification_text">Нажмите, чтобы открыть заблокированные номера Android, и добавьте туда %1$s.</string>
     <string name="sms_block_notification_text_plain">Нажмите, чтобы открыть заблокированные номера Android, и добавьте туда номер.</string>
     <string name="sms_block_toast">Добавьте здесь %1$s, чтобы заблокировать</string>
     <!-- Update all devices automatically -->
     <string name="update_auto_title">Обновлять все устройства автоматически</string>
-    <string name="update_auto_detail">Новые версии ставятся сначала на подключённые устройства, потом на этот телефон. Ждёт, пока вы говорите по телефону или отправляете файлы.</string>
+    <string name="update_auto_detail">Новые версии ставятся сначала на подключённые устройства, потом на это устройство. Ждёт, пока вы говорите по телефону или отправляете файлы.</string>
     <string name="update_auto_every_30_minutes">Проверка каждые 30 минут</string>
     <string name="update_auto_every_6_hours">Проверка каждые 6 часов</string>
     <string name="update_auto_waiting">Ждём: %1$s</string>
     <string name="update_auto_waiting_on">Ждём: %1$s на %2$s</string>
     <string name="update_auto_put_off">Отложено до %1$s</string>
-    <string name="update_auto_idle_only">Ждёт, пока экран выключен и телефон заряжается</string>
+    <string name="update_auto_idle_only">Ждёт, пока экран выключен и устройство заряжается</string>
     <string name="update_auto_yield">Эти обновления запускает %1$s</string>
     <string name="update_auto_last">Последнее автообновление: %1$s</string>
     <string name="update_auto_last_to">Последнее автообновление: %1$s · %2$s</string>
     <string name="update_auto_result">Обновлено: %1$d из %2$d</string>
     <string name="update_auto_result_failed">Обновлено: %1$d из %2$d, не завершено: %3$d</string>
-    <string name="update_auto_result_later">Обновлено: %1$d из %2$d, этот телефон отложен кнопкой «Позже»</string>
-    <string name="update_auto_result_failed_later">Обновлено: %1$d из %2$d, не завершено: %3$d, этот телефон отложен кнопкой «Позже»</string>
+    <string name="update_auto_result_later">Обновлено: %1$d из %2$d, это устройство отложеноо кнопкой «Позже»</string>
+    <string name="update_auto_result_failed_later">Обновлено: %1$d из %2$d, не завершено: %3$d, это устройство отложеноо кнопкой «Позже»</string>
     <plurals name="update_auto_card_detail">
         <item quantity="one">Автообновление · %1$d устройство</item>
         <item quantity="few">Автообновление · %1$d устройства</item>
@@ -1214,18 +1213,18 @@
     <string name="update_busy_screen_share">идёт трансляция экрана</string>
     <string name="update_busy_remote_control">идёт удалённое управление</string>
     <string name="update_busy_transfer">передаются файлы</string>
-    <string name="update_busy_phone_files">загрузка из «Файлов телефона»</string>
+    <string name="update_busy_phone_files">загрузка из «Файлов устройства»</string>
     <string name="update_busy_setup">идёт настройка или связывание</string>
     <string name="update_busy_other">устройство занято</string>
     <string name="update_auto_channel">Автоматические обновления</string>
     <string name="update_auto_channel_detail">Когда Continoid сам обновляет ваши устройства</string>
     <string name="update_auto_notice_title">Continoid обновляется до %1$s</string>
     <string name="update_auto_notice_title_plain">Continoid обновляется</string>
-    <string name="update_auto_notice_first">Сначала %1$s, потом этот телефон</string>
+    <string name="update_auto_notice_first">Сначала %1$s, потом это устройство</string>
     <string name="update_auto_notice_devices">Обновляется: %1$s</string>
-    <string name="update_auto_notice_phone">Телефон перезапустится после отсчёта в одну минуту</string>
-    <string name="update_auto_notice_countdown">Телефон перезапустится через минуту. «Позже» отложит это на час.</string>
-    <string name="update_auto_notice_restarting">Телефон перезапускается…</string>
+    <string name="update_auto_notice_phone">Устройство перезапустится после отсчёта в одну минуту</string>
+    <string name="update_auto_notice_countdown">Устройство перезапустится через минуту. «Позже» отложит это на час.</string>
+    <string name="update_auto_notice_restarting">Устройство перезапускается…</string>
     <string name="update_auto_started_by">Запущено автоматически с %1$s</string>
     <string name="update_auto_skip_offline">не подключено</string>
     <string name="update_auto_skip_by_hand">оно обновляется вручную</string>
@@ -1233,26 +1232,26 @@
     <string name="update_auto_skip_remote_off">обновления с других устройств выключены</string>
     <string name="update_auto_retry">Попробует снова в %1$s</string>
     <string name="stream_update_auto_not_applied_title">Автообновление не применилось на %1$s</string>
-    <string name="stream_update_auto_not_applied_here">Автообновление не применилось на этом телефоне</string>
+    <string name="stream_update_auto_not_applied_here">Автообновление не применилось на этом устройстве</string>
     <string name="stream_update_auto_done_title">Обновлено автоматически до %1$s</string>
     <string name="stream_update_auto_skipped_title">Пропущено %1$s: %2$s</string>
     <string name="stream_update_auto_skipped_plain">Пропущено %1$s</string>
     <string name="stream_update_auto_started_by_title">Обновление запущено автоматически с %1$s</string>
     <string name="stream_update_auto_failed_title">Автообновление не завершилось на %1$s: %2$s</string>
-    <string name="stream_update_auto_failed_here">Автообновление не завершилось на этом телефоне: %1$s</string>
+    <string name="stream_update_auto_failed_here">Автообновление не завершилось на этом устройстве: %1$s</string>
     <string name="stream_update_auto_detail">Обновлять все устройства автоматически</string>
     <!-- Transfer speed test (SpeedTest.kt, files_fast_draft1) -->
     <string name="settings_speed_test">Проверить скорость передачи</string>
     <string name="settings_speed_test_detail">Около 15 секунд с подключённым Mac, по вашему настоящему соединению</string>
     <string name="speed_title">Скорость передачи</string>
-    <string name="speed_intro">Около 7 секунд тестовых данных в каждую сторону между этим телефоном и Mac, зашифрованных как ваши файлы, по тому же соединению, что и файлы. На устройствах ничего не сохраняется.</string>
+    <string name="speed_intro">Около 7 секунд тестовых данных в каждую сторону между этим устройством и Mac, зашифрованных как ваши файлы, по тому же соединению, что и файлы. На устройствах ничего не сохраняется.</string>
     <string name="speed_no_mac">Подключите Mac с Continoid 0.10 или новее, чтобы проверить.</string>
     <string name="speed_start">Проверить с %1$s</string>
     <string name="speed_stop">Остановить</string>
-    <string name="speed_phone_to_mac">С телефона на Mac</string>
-    <string name="speed_mac_to_phone">С Mac на телефон</string>
+    <string name="speed_phone_to_mac">С устройства на Mac</string>
+    <string name="speed_mac_to_phone">С Mac на устройство</string>
     <string name="speed_round_trip">Задержка туда и обратно</string>
-    <string name="speed_this_phone">Этот телефон</string>
+    <string name="speed_this_phone">Это устройство</string>
     <string name="speed_mac">Mac</string>
     <string name="speed_copy">Скопировать результаты</string>
     <string name="speed_copied">Результаты скопированы</string>
@@ -1261,8 +1260,8 @@
     <string name="speed_unknown">Не удалось прочитать</string>
     <string name="speed_phase_connecting">Спрашиваем Mac…</string>
     <string name="speed_phase_round_trips">Измеряем задержку…</string>
-    <string name="speed_phase_sending">С телефона на Mac: %1$s</string>
-    <string name="speed_phase_receiving">С Mac на телефон…</string>
+    <string name="speed_phase_sending">С устройства на Mac: %1$s</string>
+    <string name="speed_phase_receiving">С Mac на устройство…</string>
     <string name="speed_failed_cancelled">Остановлено.</string>
     <string name="speed_failed_busy">На Mac уже идёт проверка скорости.</string>
     <string name="speed_failed_disconnected">Mac отключился во время проверки.</string>
@@ -1282,25 +1281,25 @@
     <string name="speed_lock_screen_off">Энергосбережение Wi-Fi отключено, но экран был выключен, поэтому Android всё равно мог экономить</string>
     <string name="speed_lock_not_held">Энергосбережение Wi-Fi не было отключено</string>
     <string name="speed_route_same_router">Маршрут: оба устройства на одном роутере, поэтому каждый байт дважды проходит по воздуху.</string>
-    <string name="speed_route_mac_wired">Маршрут: Mac по Ethernet, телефон по Wi-Fi.</string>
-    <string name="speed_route_hotspot">Маршрут: Mac на точке доступа этого телефона, один участок Wi-Fi.</string>
+    <string name="speed_route_mac_wired">Маршрут: Mac по Ethernet, устройство по Wi-Fi.</string>
+    <string name="speed_route_hotspot">Маршрут: Mac на точке доступа этого устройства, один участок Wi-Fi.</string>
     <string name="speed_route_unknown">Маршрут: не Wi-Fi и не Ethernet с обеих сторон (например, кабель, VPN или эмулятор), поэтому сравнить не с чем.</string>
     <string name="speed_estimate_link_rates">Оценка: от %1$d до %2$d МБ/с, по скоростям соединения Wi-Fi (Wi-Fi обычно передаёт от половины до трёх четвертей скорости соединения).</string>
     <string name="speed_estimate_typical">Оценка: от %1$d до %2$d МБ/с, обычно для Wi-Fi 6 (скорость соединения не удалось прочитать).</string>
     <string name="speed_verdict_ok">Проверка достигла оценки.</string>
     <string name="speed_verdict_slow">Проверка показала меньше оценки.</string>
-    <string name="speed_advice_phone24">Этот телефон на 2,4 ГГц. Подключитесь к сети роутера на 5 ГГц или подойдите ближе.</string>
+    <string name="speed_advice_phone24">Это устройство на 2,4 ГГц. Подключитесь к сети роутера на 5 ГГц или подойдите ближе.</string>
     <string name="speed_advice_mac24">Mac на 2,4 ГГц. Подключите его к сети роутера на 5 ГГц или поставьте ближе.</string>
     <string name="speed_advice_screen_off">Держите экран включённым при больших передачах: при выключенном экране Android экономит энергию Wi-Fi.</string>
     <string name="speed_advice_weak">Возможно, сигнал слабый или сеть занята. Подойдите ближе к роутеру.</string>
-    <string name="speed_advice_hotspot">Чтобы было быстрее, подключите Mac к точке доступа этого телефона: один участок Wi-Fi вместо двух.</string>
+    <string name="speed_advice_hotspot">Чтобы было быстрее, подключите Mac к точке доступа этого устройства: один участок Wi-Fi вместо двух.</string>
 
     <!-- Developer and experimental menu (DeveloperMenu.kt) -->
     <string name="settings_developer">Для разработчиков и эксперименты</string>
     <string name="settings_summary_developer">Проверки скорости и производительности, эксперименты</string>
     <string name="developer_on">Меню для разработчиков и экспериментов включено</string>
     <string name="developer_tools">Проверки</string>
-    <string name="developer_perf_detail">Во что этому телефону обходится проверка полученных файлов</string>
+    <string name="developer_perf_detail">Во что этому устройству обходится проверка полученных файлов</string>
     <string name="developer_transfers">Как файлы передаются сейчас</string>
     <string name="developer_no_devices">Нет подключённых устройств</string>
     <string name="developer_path_fast">Быстрая передача: двоичные кадры по 256 КиБ</string>
@@ -1331,11 +1330,11 @@
     <string name="smart_routing_title">Умный выбор Mac для уведомлений</string>
     <string name="smart_routing_detail">Уведомлять на Mac, которым вы пользуетесь, затем на предпочтительном Mac. Вызовы могут появляться и на неактивном Mac. Остальные Mac получат копию без сигналов.</string>
     <string name="smart_routing_preferred">Предпочтительный Mac</string>
-    <string name="smart_routing_none">Не выбран · если активность неизвестна, обычные уведомления останутся на телефоне</string>
+    <string name="smart_routing_none">Не выбран · если активность неизвестна, обычные уведомления останутся на устройстве</string>
     <string name="smart_routing_status">Куда идут обычные уведомления</string>
     <string name="smart_routing_active_status">%1$s · сейчас используется</string>
     <string name="smart_routing_preferred_status">%1$s · предпочтительный Mac</string>
-    <string name="smart_routing_phone_status">Только телефон · нет активного или доступного предпочтительного Mac</string>
+    <string name="smart_routing_phone_status">Только устройство · нет активного или доступного предпочтительного Mac</string>
     <string name="smart_routing_all_status">Все разрешённые устройства · умный выбор выключен</string>
     <string name="smart_routing_note">Доверенные устройства получают только время с последнего ввода и состояние блокировки. Названия приложений и окон, а также нажатия клавиш не передаются.</string>
     <string name="screen_destination_title">Трансляция экрана</string>
@@ -1360,4 +1359,6 @@
     <string name="local_pair_title">Подключить Mac</string>
     <string name="local_pair_detail">Подключение к Mac по адресу %1$s. Подтвердите сопряжение, только если шестизначный код совпадает на обоих устройствах.</string>
     <string name="local_pair_start">Подключить</string>
+    <string name="route_usb">USB</string>
+    <string name="pair_usb_mac">Mac через USB</string>
 </resources>

@@ -1,10 +1,10 @@
 # Continoid
 
-Continoid connects an Android phone and a Mac locally first: sync the clipboard, forward notifications and one-time codes, handle calls and text messages, and transfer or browse files (`com.continoid.app`).
+Continoid connects Android phones and tablets to a Mac over Wi-Fi or USB: sync the clipboard, forward notifications and one-time codes, handle calls and text messages, and transfer or browse files (`com.continoid.app`).
 
 ## Install
 
-Requires macOS 13 or later and Android 8 or later.
+Requires macOS 13 or later and Android 8 or later. Android downloads support ARM64, 32-bit ARM (`armeabi-v7a`), and x86_64 devices.
 
 - **Mac (Homebrew):**
   ```sh
@@ -17,7 +17,7 @@ Requires macOS 13 or later and Android 8 or later.
 
 Release packages include `Continoid-<version>-Android.apk`, separate macOS DMG and ZIP downloads for Apple silicon and Intel, browser extension zips, and `SHA256SUMS`.
 
-In-app updates and optional hosted services are configured in [continoid-edition.properties](continoid-edition.properties). Local pairing and all LAN features work out of the box with no accounts or servers.
+In-app updates and optional hosted services are configured in [continoid-edition.properties](continoid-edition.properties). Pair over Wi-Fi or a compatible USB data cable with no accounts or servers. Both apps include Stable and Beta update channels.
 
 ## What it does
 
@@ -29,6 +29,7 @@ In-app updates and optional hosted services are configured in [continoid-edition
 - **Files and folders:** Send files and folders in either direction, resume interrupted transfers, and browse the phone's granted folders and photos from the Mac.
 - **Browser:** Send the active tab or any link from Chrome, Edge, Firefox, Brave, or Arc with the [browser extension](docs/browser-extensions.md).
 - **Remote control and screen sharing:** Use the phone as a touchpad/keyboard/slides remote, view and control the phone's screen from the Mac, view and control the Mac's screen from the phone, or use an Android tablet as an extended Mac display.
+- **USB:** Pair or connect through a data cable using Android Open Accessory. Continoid prefers USB when available, reconnects over Wi-Fi when unplugged, and can resume screen sharing and an extended display during a brief route change. [USB setup](docs/user-guide.md#connect-over-usb).
 - **Away from home:** Pair and connect over Tailscale, or configure an optional self-hosted encrypted relay ([deploy guide](docs/connect-anywhere-deploy.md)).
 
 Most features are off until enabled in setup or Settings, and permissions are requested only when needed. See the [user guide](docs/user-guide.md) and [compatibility notes](docs/compatibility.md).
@@ -79,5 +80,7 @@ Continoid is free software under the [GNU Affero General Public License, version
 The licence covers the code, not the Continoid name or icon; see [TRADEMARK.md](TRADEMARK.md).
 
 ## Contributing
+
+Visit the [Continoid website](https://continoid.github.io/) or [support development](https://buymeacoffee.com/continoid).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for commit sign-off (DCO) and review expectations, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) for private security advisories.

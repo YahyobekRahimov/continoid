@@ -167,7 +167,7 @@ struct BatteryCard: View {
 
     var body: some View {
         FeatureCard(card: .battery, toggle: featureToggle(.battery, model, actions),
-                    info: L10n.text("battery.alerts.detail", fallback: "A notification when the phone runs low, and when it has charged. Once per charge.")) {
+                    info: L10n.text("battery.alerts.detail", fallback: "A notification when the device runs low, and when it has charged. Once per charge.")) {
             FeatureSyncLine(feature: .battery, model: model, actions: actions)
             if model.showsDeviceChoices {
                 DeviceChoicesRow(feature: SettingsCardID.battery.title, chips: DeviceChoices.feature(.battery, model, actions))
@@ -223,7 +223,7 @@ struct ClipboardCard: View {
                            isOn: model.clipboardHistory, set: actions.setClipboardHistory)
                 .disabled(!on)
             SettingsToggle(title: L10n.text("settings.autoScreenshot", fallback: "Send screenshots automatically"),
-                           info: L10n.text("settings.autoScreenshot.detail", fallback: "New screenshots on this Mac go to the selected phone through Files. To send them in the other direction, turn this on on the phone."),
+                           info: L10n.text("settings.autoScreenshot.detail", fallback: "New screenshots on this Mac go to the selected device through Files. To send them in the other direction, turn this on on the device."),
                            isOn: model.autoScreenshotSync, set: actions.setAutoScreenshotSync)
                 .disabled(!on)
             HandoffTakeoverRows(model: model, actions: actions)
@@ -300,10 +300,10 @@ struct FilesCard: View {
                                isOn: model.tagReceivedFiles, set: actions.setTagReceivedFiles)
             }
             SettingsCard {
-                SettingsToggle(title: L10n.text("camera.settings.clipboard", fallback: "Copy photos from the phone camera to the clipboard"),
+                SettingsToggle(title: L10n.text("camera.settings.clipboard", fallback: "Copy photos from the device camera to the clipboard"),
                                info: [
                                    L10n.text("camera.settings.clipboard.detail", fallback: "Ready to paste as soon as the photo arrives"),
-                                   L10n.text("camera.settings.note", fallback: "In the menu bar panel, File > Take Photo with your phone. The phone opens its camera once it is unlocked; the photo lands in Received files."),
+                                   L10n.text("camera.settings.note", fallback: "In the menu bar panel, File > Take Photo with your device. The device opens its camera once it is unlocked; the photo lands in Received files."),
                                ].joined(separator: "\n\n"),
                                divider: false, isOn: model.cameraCopyToClipboard, set: actions.setCameraCopyToClipboard)
             }
@@ -324,8 +324,8 @@ struct MediaCard: View {
                     footnote: model.mediaDetail.isEmpty ? nil : model.mediaDetail) {
             FeatureSyncLine(feature: .media, model: model, actions: actions)
             MediaPlayerRow(model: model, actions: actions)
-            SettingsToggle(title: L10n.text("phoneMedia.keys", fallback: "Use the media keys for the phone"),
-                           info: L10n.text("phoneMedia.keys.detail", fallback: "The Mac\u{2019}s media keys control the selected phone while it has an active player. This Mac only."),
+            SettingsToggle(title: L10n.text("phoneMedia.keys", fallback: "Use the media keys for the device"),
+                           info: L10n.text("phoneMedia.keys.detail", fallback: "The Mac’s media keys control the selected device while it has an active player. This Mac only."),
                            isOn: model.phoneMediaKeys, set: actions.setPhoneMediaKeys)
             if model.showsDeviceChoices {
                 DeviceChoicesRow(feature: SettingsCardID.media.title, chips: DeviceChoices.feature(.media, model, actions))
@@ -366,7 +366,7 @@ struct NotificationsCard: View {
             NotificationPermissionRow(model: model, actions: actions)
             SettingsRow(title: NotificationQuietText.row,
                         subtitle: model.notificationQuietSummary,
-                        info: L10n.text("quiet.detail", fallback: "Hide this phone\u{2019}s notifications on this Mac for 1 to 24 hours, or until you turn them back on. Calls still ring.")) {
+                        info: L10n.text("quiet.detail", fallback: "Hide this device’s notifications on this Mac for 1 to 24 hours, or until you turn them back on. Calls still ring.")) {
                 Picker("", selection: Binding(get: { model.notificationQuiet }, set: actions.setNotificationQuiet)) {
                     ForEach(NotificationQuietDuration.allCases) { Text($0.title).tag($0) }
                 }

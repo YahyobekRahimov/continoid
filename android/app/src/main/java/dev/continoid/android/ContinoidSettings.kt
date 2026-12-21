@@ -174,7 +174,7 @@ data class ContinoidSettingsState(
     val updatesRemoteStart: Boolean = true,
     /**
      * Updates > Update all devices automatically, as the person set it, or null when they never did:
-     * then it follows the release channel (on for Beta and Nightly, off for Stable, see
+     * then it follows the release channel (on for Beta, off for Stable, see
      * [dev.continoid.android.updates.AutoUpdateRules.enabled]). A choice they made sticks across channel changes.
      */
     val updatesAutoAll: Boolean? = null,

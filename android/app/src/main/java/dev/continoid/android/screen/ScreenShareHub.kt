@@ -52,6 +52,7 @@ class ScreenShareHub(
     val state: StateFlow<ScreenShareState> = mutableState.asStateFlow()
 
     @Volatile private var stream: ScreenStream? = null
+    @Volatile private var controlCapable = false
 
     /** Writes screen.stop off the main thread. */
     private val stopWriter = java.util.concurrent.Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "continoid-screen-stop") }
@@ -179,6 +180,7 @@ class ScreenShareHub(
             mode = mode,
         )
         val hub = phoneControl()
+        controlCapable = control
         if (control && hub != null && hub.controlCapable(deviceId)) created.control = hub.attach(created, deviceId, macName)
         created.onStarted = { if (stream === created) mutableState.value = ScreenShareState(ScreenShareState.Phase.SHARING, deviceId, macName, mode = mode) }
         created.onStats = { stats -> if (stream === created) mutableState.value = mutableState.value.copy(stats = stats) }
@@ -452,6 +454,18 @@ class ScreenShareHub(
     override fun input(deviceId: String, plaintext: ByteArray, connection: ByteArray) {
         if (stream?.takeIf { it.deviceId == deviceId }?.control == null) return
         phoneControl()?.input(deviceId, plaintext, connection)
+    }
+
+    override fun routeChanging(deviceId: String) {
+        stream?.takeIf { it.deviceId == deviceId }?.suspendForRouteChange()
+    }
+
+    override fun routeReady(deviceId: String) {
+        val current = stream?.takeIf { it.deviceId == deviceId && it.phase == ScreenStreamPhase.HANDOFF } ?: return
+        val link = linkFor(deviceId) ?: return
+        current.resume(link) { resumed ->
+            phoneControl()?.takeIf { controlCapable && it.controlCapable(deviceId) }?.attach(resumed, deviceId, current.macName)
+        }
     }
 
     override fun disconnected(deviceId: String) {

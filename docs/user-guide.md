@@ -1,11 +1,10 @@
 # User guide
 
-Continoid connects an Android phone and a Mac over your own Wi-Fi, and away from
-home through Continoid's connect service (on by default, see
+Continoid connects an Android phone or tablet and a Mac over Wi-Fi or USB. Away from home, connect through Tailscale or a configured Continoid service (see
 [Connect away from home](#connect-away-from-home)). It has no account. This guide covers the common tasks. For what has
 been tried on which devices, see [compatibility](compatibility.md).
 
-Contents: [install](#install), [pair](#pair-a-phone-and-a-mac), [clipboard and files](#send-the-clipboard-and-files),
+Contents: [install](#install), [pair](#pair-a-phone-and-a-mac), [USB](#connect-over-usb), [clipboard and files](#send-the-clipboard-and-files),
 [notifications](#notifications), [calls](#calls), [codes from messages](#codes-from-messages),
 [remote control](#remote-control), [connect away from home](#connect-away-from-home), [updates](#update-channels-and-updates), [permissions](#permissions),
 [reset](#reset-local-data), [uninstall](#uninstall), [troubleshooting](#troubleshooting).
@@ -14,12 +13,12 @@ Contents: [install](#install), [pair](#pair-a-phone-and-a-mac), [clipboard and f
 
 Both apps are on the
 [releases page](https://github.com/continoid/continoid/releases) of
-`continoid/continoid`. Each release has an Android APK, a Mac DMG and ZIP, and a
+`continoid/continoid`. Each release has an Android APK, Mac DMG and ZIP packages for both Apple silicon and Intel, and a
 `SHA256SUMS` file.
 
-Quick ways in: on a Mac, `brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid`; on Android,
-[Obtainium](#android-with-obtainium) keeps the app updated from the same releases. The steps below
-use the files directly.
+On a Mac, you can also install using Homebrew:
+`brew tap continoid/tap && brew trust --cask continoid/tap/continoid && brew install --cask continoid/tap/continoid`.
+Both apps have [built-in updates](#update-channels-and-updates).
 
 ### Android
 
@@ -27,26 +26,13 @@ use the files directly.
    newest release without a "Pre-release" label.
 2. Open the file. Android asks you to allow installs from that app (your browser or Files). Allow it
    for this install.
-3. Open **Continoid CONTINOID** (the launcher name) and follow the welcome screen.
+3. Open **Continoid** and follow the welcome screen.
 
 To check the download, compare its SHA-256 with the line for that file in `SHA256SUMS`.
 Android requires every update to be signed with the same key as the installed app, so Continoid only
 installs updates from its own releases.
 
-Continoid supports Android 8.0 and later.
-
-#### Android with Obtainium
-
-[Obtainium](https://obtainium.imranr.dev) installs and updates apps straight from GitHub releases.
-With it installed, open one of these links on the phone. It adds Continoid with the right release
-filter for the channel, and Android still shows its own confirmation for every install.
-
-<!-- obtainium:start markdown -->
-[Stable](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.continoid.app%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fcontinoid%252Fcontinoid%2522%252C%2522author%2522%253A%2522Continoid%2522%252C%2522name%2522%253A%2522Continoid%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%257D%2522%257D) | [Beta](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.continoid.app%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fcontinoid%252Fcontinoid%2522%252C%2522author%2522%253A%2522Continoid%2522%252C%2522name%2522%253A%2522Continoid%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255B0-9%255D%252B%255B.%255D%255B0-9%255D%252B%255B.%255D%255B0-9%255D%252B%28-rev%255B.%255D%255B0-9%255D%252B%29%253F%28-beta%255B.%255D%255B0-9%255D%252B%29%253F%2524%255C%2522%257D%2522%257D)
-<!-- obtainium:end -->
-
-Stable follows releases not marked "Pre-release". Beta follows Stable and Beta releases. Nightly
-(`python3 scripts/continoid/obtainium.py links --channels nightly`) follows every build.
+Continoid supports Android 8.0 and later on ARM64, 32-bit ARM and x86_64 devices.
 
 ### Mac
 
@@ -68,7 +54,7 @@ continoid` removes the app and its data.
 
 With the DMG:
 
-1. Download the file ending in `-macOS.dmg` and open it.
+1. Download the file ending in `-macOS.dmg` for Apple silicon or `-macOS-x86_64.dmg` for Intel and open it.
 2. Drag **Continoid** to Applications.
 3. The first time, right-click the app and choose **Open**, or open System Settings > Privacy &
    Security and press **Open Anyway**. The app is ad-hoc signed without an Apple Developer ID certificate, so macOS
@@ -82,7 +68,7 @@ before you run the other on a Mac.
 
 ## Pair a phone and a Mac
 
-Keep both on the same Wi-Fi. Open Continoid on both.
+Keep both on the same Wi-Fi or [connect over USB](#connect-over-usb). Open Continoid on both.
 
 1. On the Mac, the menu-bar panel lists nearby phones. On the phone, open **Settings > Devices > Pair a new
    device** (or tap **Add** on the home screen).
@@ -110,7 +96,7 @@ The apps use the same six settings categories.
 
 - **Devices:** device name, paired devices, pairing, Tailscale and connecting away from home.
 - **Sharing:** clipboard, files, links and related sharing preferences.
-- **Phone:** notifications, codes, focus, messages, calls, battery, Find Device and Ping.
+- **Device:** notifications, codes, focus, messages, calls, battery, Find Device and Ping.
 - **Control:** remote control, screen sharing and control permissions.
 - **Privacy:** activity, permissions, logging and reset.
 - **App:** updates, general preferences, settings sync and about.
@@ -198,7 +184,7 @@ a paired device.
 
 Phone notifications can appear on the Mac.
 
-1. On the phone, open **Settings > Phone** and turn on **Notification forwarding**.
+1. On the phone, open **Settings > Device** and turn on **Notification forwarding**.
 2. Choose **Notification forwarding** and allow **notification access** for Continoid in Android's
    own screen.
 3. On the Mac, allow notifications for Continoid when asked.
@@ -210,7 +196,7 @@ Continoid's notification history on the Mac is off by default.
 
 ### Mute phone notifications for a while
 
-On the Mac, open Settings > Phone > Notifications and choose a length under **Mute phone
+On the Mac, open Settings > Device > Notifications and choose a length under **Mute device
 notifications**: 1, 4, 8, 12 or 24 hours, or until you turn them back on. The phone and its apps
 are not changed, and incoming calls still ring. What arrived meanwhile stays in the phone's own
 shade, and in the Mac's notification history when that is on.
@@ -231,9 +217,9 @@ Settings > Privacy > **Unlock to reveal** on the Mac.
 ## Calls
 
 - **Call from the Mac:** copy a phone number and press **Call** in Continoid or Control-Option-P. In
-  apps with macOS Services, select a number and choose **Services > Call with Continoid CONTINOID**. By
+  apps with macOS Services, select a number and choose **Services > Call with Continoid**. By
   default the phone shows a notification; tap it to review the number in the dialer.
-- **Call status and answer controls on the Mac:** on the phone open **Settings > Phone > Calls** and turn on
+- **Call status and answer controls on the Mac:** on the phone open **Settings > Device > Calls** and turn on
   **Call status and controls**. Android asks for Phone permissions. After that the Mac shows incoming
   and active calls with **Answer**, **Decline** or **Hang Up**, and **Mute**. To use **Speaker**,
   enable **Continoid dialer controls** in Android Accessibility from the Calls settings.
@@ -242,13 +228,13 @@ Settings > Privacy > **Unlock to reveal** on the Mac.
   corresponding permission in Android Accessibility settings. Call status and controls does not ask
   for contacts or call history, and Continoid never dials emergency numbers itself.
 - **Calls window:** a keypad, your phone's contacts and recent calls on the Mac. Turn it on in
-  the **Calls window** card under Settings > Phone on Android and allow the Mac there. The phone
+  the **Calls window** card under Settings > Device on Android and allow the Mac there. The phone
   asks for Phone, Contacts and Call history. Open the window from the Mac's menu bar panel.
   Each recent call appears separately, including repeat calls to the same number. Use Refresh to
   update the history. Type digits or a name, then press Return to call; Option-Return starts a WhatsApp call through
   the phone's WhatsApp and Shift-Option-Return a WhatsApp video call. Command-1 and Command-2 pick the
   SIM. The phone places every call, so the call audio stays on the phone or its earbuds.
-- **Phone links:** on the Mac, Settings > Phone > Calls > More options > **Phone links** > **Use Continoid** sends `tel:` links
+- **Phone links:** on the Mac, Settings > Device > Calls > More options > **Phone links** > **Use Continoid** sends `tel:` links
   from your browser to Continoid.
 
 ## Codes from messages
@@ -257,12 +243,12 @@ When Continoid finds a one-time code in a text or email, the Mac notification of
 The preview masks the code and shows **Code copied** below the message after you copy it. Code
 detection is off by default.
 
-1. **On the Mac:** Settings > Phone > **Codes from messages** > turn on **Show codes from text
+1. **On the Mac:** Settings > Device > **Codes from messages** > turn on **Show codes from text
    messages**. Continoid uses Apple Intelligence on an eligible Mac with
    macOS 26 or later and the system model ready. If Apple Intelligence is unavailable, Continoid
    can use a downloaded Gemma model (253 MB). See [the edition notes](continoid-edition.md#codes-from-text-messages-draft-protocol) for the details.
 2. **On the phone (Android 15 and later):** Android hides code text from apps it does not trust. Open
-   **Settings > Phone > Codes from messages** and tap **Link this phone to the Mac**. The
+   **Settings > Device > Codes from messages** and tap **Link this device to the Mac**. The
    Mac advertises over Bluetooth for a minute, Android's own dialog finds it, and you tap **Allow**
    once. Turn on Bluetooth (and, if Android finds no Mac, Location) on the phone. The Mac asks for
    Bluetooth permission the first time.
@@ -280,10 +266,10 @@ seconds. Codes and message text are never written to logs or diagnostics.
 
 Read and answer your phone's text messages on the Mac. It is off until you turn it on.
 
-1. On the phone, open **Settings > Phone > Text messages** and turn it on. With several paired Macs, choose which
+1. On the phone, open **Settings > Device > Text messages** and turn it on. With several paired Macs, choose which
    may use it in the Devices row. Allow SMS access
    when asked; contacts access is optional (without it you see numbers instead of names).
-2. On the Mac, open **Settings > Phone > Text messages** and turn it on.
+2. On the Mac, open **Settings > Device > Text messages** and turn it on.
 
 Then:
 
@@ -302,7 +288,7 @@ Then:
 - Right-click a message to copy its text or code, forward it, see its details, or delete it.
 - These choices stay on the Mac; your phone's messaging app is not changed. Two things reach the
   phone: marking a conversation read also uses your messaging app's own **Mark as read** while its
-  notification is still showing (the window says when it did), and **Block on phone…** opens
+  notification is still showing (the window says when it did), and **Block on device…** opens
   Android's Blocked numbers screen, where you add the number yourself.
 - Deleting removes a conversation or message from this Mac only; it stays on your phone. A deleted
   conversation comes back when a new message arrives in it, and so does an archived one unless
@@ -358,8 +344,8 @@ Continoid updates itself. Open **Settings > App > Updates** on either device.
 | --- | --- |
 | **Stable** (default) | Tested releases. Best for most people. |
 | **Beta** | New features before they reach Stable. |
-| **Nightly** | Built from every change. Expect rough edges. |
 
+Existing Nightly selections are migrated to Beta.
 Switching to a steadier channel never downgrades; it waits for that channel's next newer build.
 The apps check daily, and **Check now** checks at once. An update installs when you tap **Install**
 (the Mac shows each step with **Install**, **Later** and **Skip**), when you use **Update all** on a
@@ -393,13 +379,13 @@ on this device** in its Settings > App > Updates (More options).
 
 ### Update all devices automatically
 
-With **Update all devices automatically** on (Settings > App > Updates; on by default for Beta and Nightly,
+With **Update all devices automatically** on (Settings > App > Updates; on by default for Beta,
 off for Stable), a new version reaches every connected device without a tap. Your devices check every
 30 minutes on all channels, and when they start or wake up (at least 10 minutes between checks). When one finds a new
 version, the other connected devices update first and it restarts last.
 
 - It waits while you are on a call, sharing your screen, using remote control, sending or receiving
-  files, downloading from Phone files, or in setup or pairing, on any of your connected devices, and
+  files, downloading from Android files, or in setup or pairing, on any of your connected devices, and
   looks again every few minutes.
 - A short notice says what is updating. Continoid restarts after 60 seconds; choose **Later** to put it
   off for an hour. After three Laters it waits until you step away (the Mac idle or locked, or the
@@ -461,7 +447,7 @@ Settings > Privacy (Activity, Logging). Resetting one device does not change the
 ## Uninstall
 
 1. On each device, **Forget** the other, so no stale trust record is left.
-2. **Android:** uninstall Continoid CONTINOID from Android's app settings. If you linked the phone for codes,
+2. **Android:** uninstall Continoid from Android's app settings. If you linked the phone for codes,
    also remove the link in Android's companion-device settings.
 3. **Mac:** quit Continoid, move **Continoid** from Applications to the Bin. Then, if you want
    the data gone, delete `~/Library/Application Support/com.continoid.app` (pairing keys, activity,
@@ -476,17 +462,34 @@ Files you received stay in `Download/Continoid` and `Downloads/Continoid`.
 - **Active notifications** in the panel updates while it is open. Still-active notifications return
   to the list when the phone reconnects or a mute ends.
 - The phone’s menu-bar status shows its network type and cellular signal when Android provides them.
-- **Playing on the phone** shows the current player and its supported controls, cover art, and seeking when the player supports it. In Settings, turn on
-  **Use the media keys for the phone** to control the selected phone’s active player with the Mac’s keys.
+- **Playing on the device** shows the current player and its supported controls, cover art, and seeking when the player supports it. In Settings, turn on
+  **Use the media keys for the device** to control the selected phone’s active player with the Mac’s keys.
   The phone needs notification access to read its active player.
-- In the phone’s menu, **What is on the phone now** asks for its current notifications once. Use
+- In the phone’s menu, **On the device now** asks for its current notifications once. Use
   **Refresh** for another look and the bell menu to mute an app on this Mac. Manage muted apps in
-  **Settings > Notifications**. **Show screen** opens the existing screen-sharing flow, which asks the
+  **Settings > Notifications**. **Show Android Screen** opens the existing screen-sharing flow, which asks the
   phone for permission when required.
 - Caller photos appear in contacts, recent calls, and incoming call cards when Android provides them.
 
-These features use the existing pairing over the local network. USB and Wireless debugging are optional
-for other workflows and unnecessary for these actions.
+These features use the existing encrypted pairing over the local network or USB.
+
+## Connect over USB
+
+Open Continoid on both devices and connect the Android phone or tablet to the Mac with a USB data cable.
+Unlock the Android device and allow Continoid to use the USB accessory when Android asks. On a Mac that
+requires approval for new USB accessories, allow the connection there as well.
+
+- A paired device automatically prefers USB. The connection route shows **USB**.
+- To pair for the first time, choose **Mac via USB** in the Android app’s pairing list and allow pairing on the Mac.
+  Compare the six-digit codes on both screens in the usual way.
+- When you unplug, Continoid reconnects over Wi-Fi using the same pairing. An active screen share keeps its capture
+  and extended display during a brief route change (up to 15 seconds), then resumes with a fresh video key frame.
+  If you were controlling the shared screen, you can start control again after the change.
+- Continoid waits for an active file transfer to finish before moving a Wi-Fi session onto USB.
+
+USB uses Android Open Accessory and macOS’s USB host APIs. USB debugging, ADB and a tethering driver are unnecessary.
+A compatible Android device must expose its USB data interface to the Mac. If the device is unavailable over USB,
+check that the cable carries data, unlock it and allow USB access. Wi-Fi connections continue to work independently.
 
 
 ## Troubleshooting
@@ -497,7 +500,7 @@ Security > Local Network allows Continoid. Press **Look for devices again** (the
 **Retry now** on a paired device. Check the original Continoid is not running on the Mac.
 
 **It disconnects overnight or when the phone sleeps.** Allow Continoid to stay connected: Settings >
-App > General > "Stay connected while the phone sleeps". Many phones add their own limit; see
+App > General > "Stay connected while the device sleeps". Many phones add their own limit; see
 [compatibility](compatibility.md#phone-makers-and-skins). On OnePlus, open App info > Battery usage and
 allow background activity.
 

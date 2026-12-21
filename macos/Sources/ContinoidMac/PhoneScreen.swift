@@ -17,6 +17,9 @@ protocol PhoneScreenPresenter: AnyObject {
     /// second, because nobody approved video there; the header says it is a slower mode.
     func open(deviceID: String, phoneName: String, width: Int, height: Int, controllable: Bool, stillFrames: Bool,
               onClose: @escaping () -> Void) -> ScreenDisplaySink?
+    /// Rebind the current window to a new authenticated stream, keeping its last picture.
+    func resume(deviceID: String, phoneName: String, width: Int, height: Int, controllable: Bool, stillFrames: Bool,
+                onClose: @escaping () -> Void) -> ScreenDisplaySink?
     func update(deviceID: String, stats: ScreenStats)
     func resize(deviceID: String, width: Int, height: Int)
     func bringToFront(deviceID: String)
@@ -24,6 +27,14 @@ protocol PhoneScreenPresenter: AnyObject {
     func close(deviceID: String, message: String?)
     /// Phone control's state for the window's bar.
     func updateControl(deviceID: String, control: PhoneControlView)
+}
+
+extension PhoneScreenPresenter {
+    func resume(deviceID: String, phoneName: String, width: Int, height: Int, controllable: Bool, stillFrames: Bool,
+                onClose: @escaping () -> Void) -> ScreenDisplaySink? {
+        open(deviceID: deviceID, phoneName: phoneName, width: width, height: height, controllable: controllable,
+             stillFrames: stillFrames, onClose: onClose)
+    }
 }
 
 /// What the window shows about controlling the phone.
@@ -66,11 +77,13 @@ final class PhoneScreen: ObservableObject {
 
     final class Stream {
         let streamID: String
+        let continuityID: String
         let deviceID: String
         let phoneName: String
         let receiver: ScreenStreamReceiver
         var macSequence = 0
         var stats: ScreenStats?
+        var handoffUntil: Date?
         /// phone_control_draft1: the control object of screen.start, the current geometry and this session's nonce.
         let offer: PhoneControlOffer?
         var geometry: ScreenControl.Geometry?
@@ -81,8 +94,9 @@ final class PhoneScreen: ObservableObject {
         var sent: [String: Int] = [:]
 
         init(streamID: String, deviceID: String, phoneName: String, receiver: ScreenStreamReceiver, offer: PhoneControlOffer? = nil,
-             connection: [UInt8] = []) {
+             connection: [UInt8] = [], resumeFrom: String? = nil) {
             self.streamID = streamID
+            self.continuityID = resumeFrom ?? streamID
             self.deviceID = deviceID
             self.phoneName = phoneName
             self.receiver = receiver
@@ -140,7 +154,7 @@ final class PhoneScreen: ObservableObject {
         defaults?.set(on, forKey: Self.defaultsKey)
         enabled = on
         if !on {
-            for stream in Array(streams.values) { stop(stream, reason: .disabled, message: L10n.text("screen.ended.disabledHere", fallback: "Show phone screens is off on this Mac")) }
+            for stream in Array(streams.values) { stop(stream, reason: .disabled, message: L10n.text("screen.ended.disabledHere", fallback: "Show device screens is off on this Mac")) }
             pending.removeAll()
         }
         onSettingsChange()
@@ -199,17 +213,31 @@ final class PhoneScreen: ObservableObject {
             return
         }
         guard !isKnown(start.streamID) else { return }
-        if let previous = streams[deviceID] {
-            // The phone started a new stream: the old one ends here without a message.
-            end(previous, message: nil)
+        let previous = streams[deviceID]
+        let resuming = start.resumeFrom != nil && start.resumeFrom == previous?.continuityID &&
+            previous?.handoffUntil.map { clock() < $0 } == true
+        let stillRequested = previous == nil && start.requestID != nil && start.requestID == pending[deviceID]?.id
+        if start.resumeFrom != nil, !resuming, !stillRequested {
+            // The viewer may have been closed during the transition. Never reopen it.
+            refuse(start.streamID, deviceID: deviceID, reason: .closed)
+            return
+        }
+        if let previous {
+            if resuming {
+                previous.receiver.finish()
+                remember(previous.streamID)
+            } else {
+                end(previous, message: nil)
+            }
         }
         let receiver = ScreenStreamReceiver(streamID: start.streamID, deviceID: deviceID, key: key, startSequence: start.sequence)
         // A control-capable stream (phone_control_draft1): only from a phone that shows the key; a bad object means view only.
         let offer = phoneControlAvailable(deviceID) ? start.control : nil
         let stream = Stream(streamID: start.streamID, deviceID: deviceID, phoneName: phoneName, receiver: receiver, offer: offer,
-                            connection: offer == nil ? [] : ScreenControl.connectionNonce(sessionKey: key, sessionID: sessionID))
+                            connection: offer == nil ? [] : ScreenControl.connectionNonce(sessionKey: key, sessionID: sessionID),
+                            resumeFrom: start.resumeFrom)
         receiver.onAck = { [weak self, weak stream] frame, decodeMs, keyframe in
-            guard let self, let stream, self.streams[deviceID] === stream else { return }
+            guard let self, let stream, self.streams[deviceID] === stream, stream.handoffUntil == nil else { return }
             _ = self.send(deviceID, "screen.ack", screenAckPayload(streamID: stream.streamID, sequence: stream.nextSequence(),
                                                                    frame: frame, decodeMs: decodeMs, keyframe: keyframe))
         }
@@ -227,7 +255,7 @@ final class PhoneScreen: ObservableObject {
             self.geometryChanged(stream, message.geometry)
         }
         receiver.onControl = { [weak self, weak stream] message in
-            guard let self, let stream, self.streams[deviceID] === stream else { return }
+            guard let self, let stream, self.streams[deviceID] === stream, stream.handoffUntil == nil else { return }
             self.controlMessage(stream, message.state)
         }
         receiver.onStop = { [weak self, weak stream] reason in
@@ -241,14 +269,16 @@ final class PhoneScreen: ObservableObject {
             pending.removeValue(forKey: deviceID)
         }
         status = nil
-        if let sink = presenter?.open(deviceID: deviceID, phoneName: phoneName, width: start.width, height: start.height,
-                                      controllable: offer != nil, stillFrames: start.stillFrames,
-                                      onClose: { [weak self, weak stream] in
-                                          guard let self, let stream, self.streams[deviceID] === stream else { return }
-                                          self.stop(stream, reason: .closed, message: nil)
-                                      }) {
-            receiver.attach(sink)
+        let onClose: () -> Void = { [weak self, weak stream] in
+            guard let self, let stream, self.streams[deviceID] === stream else { return }
+            self.stop(stream, reason: .closed, message: nil)
         }
+        let sink = resuming
+            ? presenter?.resume(deviceID: deviceID, phoneName: phoneName, width: start.width, height: start.height,
+                                controllable: offer != nil, stillFrames: start.stillFrames, onClose: onClose)
+            : presenter?.open(deviceID: deviceID, phoneName: phoneName, width: start.width, height: start.height,
+                              controllable: offer != nil, stillFrames: start.stillFrames, onClose: onClose)
+        if let sink { receiver.attach(sink) }
         if offer != nil { presenter?.updateControl(deviceID: deviceID, control: stream.control) }
         _ = send(deviceID, "screen.started", screenStartedPayload(streamID: start.streamID, sequence: stream.nextSequence()))
         ContinoidLog.screen.notice("screen started stream=\(String(start.streamID.prefix(8)), privacy: .public) size=\(start.width, privacy: .public)x\(start.height, privacy: .public) fps=\(start.fps, privacy: .public) bitrate=\(start.bitrate, privacy: .public) requested=\(start.requestID != nil, privacy: .public) screenshots=\(start.stillFrames, privacy: .public)")
@@ -257,7 +287,7 @@ final class PhoneScreen: ObservableObject {
 
     /// `screen.frame`, `screen.stats` or `screen.stop` from `deviceID`, still encrypted.
     func receiveStream(kind: String, nonce: String, ciphertext: String, from deviceID: String) {
-        guard enabled, let stream = streams[deviceID] else { return }
+        guard enabled, let stream = streams[deviceID], stream.handoffUntil == nil else { return }
         stream.receiver.receive(kind: kind, nonce: nonce, ciphertext: ciphertext)
     }
 
@@ -265,6 +295,16 @@ final class PhoneScreen: ObservableObject {
     func stopShowing(_ deviceID: String) {
         guard let stream = streams[deviceID] else { return }
         stop(stream, reason: .closed, message: nil)
+    }
+
+    /// An authenticated USB/Wi-Fi change permits a short pause, without granting new control.
+    func routeChanging(_ deviceID: String) {
+        guard let stream = streams[deviceID], stream.handoffUntil == nil else { return }
+        stream.handoffUntil = clock().addingTimeInterval(usbHandoffTimeout)
+        endControlLocally(stream, note: nil)
+        stream.control.allowed = false
+        publishControl(stream)
+        stream.receiver.finish()
     }
 
     func disconnected(_ deviceID: String) {
@@ -283,8 +323,12 @@ final class PhoneScreen: ObservableObject {
             pending.removeValue(forKey: deviceID)
             status = String(format: L10n.text("screen.status.expired", fallback: "No answer from %@"), request.phoneName)
         }
-        for stream in Array(streams.values) where now.timeIntervalSince(stream.receiver.lastActivity) >= Self.streamTimeout {
-            stop(stream, reason: .timeout, message: String(format: L10n.text("screen.ended.timeout", fallback: "Lost the screen of %@"), stream.phoneName))
+        for stream in Array(streams.values) {
+            if let until = stream.handoffUntil {
+                if now >= until { end(stream, message: String(format: L10n.text("screen.ended.disconnected", fallback: "%@ disconnected"), stream.phoneName)) }
+            } else if now.timeIntervalSince(stream.receiver.lastActivity) >= Self.streamTimeout {
+                stop(stream, reason: .timeout, message: String(format: L10n.text("screen.ended.timeout", fallback: "Lost the screen of %@"), stream.phoneName))
+            }
         }
         if pending.isEmpty && streams.isEmpty {
             ticker?.invalidate()
@@ -296,7 +340,7 @@ final class PhoneScreen: ObservableObject {
 
     /// Control in the window: asks the phone, which checks its grant and may ask the person there.
     func beginControl(_ deviceID: String) {
-        guard let stream = streams[deviceID], stream.offer != nil, stream.control.allowed, stream.control.phase == .off else { return }
+        guard let stream = streams[deviceID], stream.handoffUntil == nil, stream.offer != nil, stream.control.allowed, stream.control.phase == .off else { return }
         stream.control.phase = .starting
         stream.control.note = nil
         _ = send(deviceID, PhoneControlKinds.control, phoneControlBeginPayload(streamID: stream.streamID, sequence: stream.nextSequence()))
@@ -345,7 +389,7 @@ final class PhoneScreen: ObservableObject {
     /// The phone's latest map shows phone_control_draft1 or no longer does. Without it nothing more may be sent: control
     /// ends here as turned off on the phone (its own `ended` may never be read once the key is gone).
     func phoneControlChanged(_ deviceID: String, available: Bool) {
-        guard let stream = streams[deviceID], stream.offer != nil else { return }
+        guard let stream = streams[deviceID], stream.offer != nil, stream.handoffUntil == nil else { return }
         if available {
             if !stream.control.allowed {
                 stream.control.allowed = true

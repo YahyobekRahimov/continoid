@@ -158,7 +158,7 @@ enum SetupFeatures {
         SetupFeature(id: "notifications", title: SettingsPane.notifications.title, detail: ContinoidFeature.notifications.subtitle,
                      on: [.on(.featureNotifications)], off: [.off(.featureNotifications)], main: .featureNotifications, pane: .notifications),
         SetupFeature(id: "messages", title: textMessagesTitle,
-                     detail: L10n.setup("setup.feature.messages.detail", fallback: "Your phone\u{2019}s texts in a Messages window, and Reply on text notifications"),
+                     detail: L10n.setup("setup.feature.messages.detail", fallback: "Your device’s texts in a Messages window, and Reply on text notifications"),
                      on: [.on(.featureMessages)], off: [.off(.featureMessages)], main: .featureMessages, pane: .messages),
         SetupFeature(id: "calls", title: SettingsPane.calls.title, detail: ContinoidFeature.calls.subtitle,
                      on: [.on(.featureCalls)], off: [.off(.featureCalls)], main: .featureCalls, pane: .calls),
@@ -251,9 +251,9 @@ enum SetupQuestions {
     static let all: [SetupQuestion] = [
         SetupQuestion(
             id: "pair", section: .devices, feature: nil,
-            title: L10n.setup("setup.q.pair.title", fallback: "Let\u{2019}s connect your phone"),
-            context: L10n.setup("setup.q.pair.context", fallback: "Pairing happens once, so your phone and this Mac can trust each other."),
-            summary: L10n.setup("setup.q.pair.summary", fallback: "Paired with your phone"),
+            title: L10n.setup("setup.q.pair.title", fallback: "Let’s connect your Android device"),
+            context: L10n.setup("setup.q.pair.context", fallback: "Pairing happens once, so your device and this Mac can trust each other."),
+            summary: L10n.setup("setup.q.pair.summary", fallback: "Paired with your device"),
             answers: [], pane: .devices, covers: [.pairing],
             asks: { !$0.paired }
         ),
@@ -271,7 +271,7 @@ enum SetupQuestions {
         SetupQuestion(
             id: "clipboard", section: .clipboard, feature: "clipboard",
             title: L10n.setup("setup.q.clipboard.title", fallback: "How should copying work?"),
-            context: L10n.setup("setup.q.clipboard.context", fallback: "Text and links you copy move between your phone and this Mac."),
+            context: L10n.setup("setup.q.clipboard.context", fallback: "Text and links you copy move between your device and this Mac."),
             summary: L10n.setup("setup.q.clipboard.summary", fallback: "Copy and paste between devices"),
             answers: [
                 SetupAnswer(key: SetupAnswerKey.auto, label: L10n.setup("setup.a.clipboard.auto", fallback: "Automatically"),
@@ -299,19 +299,19 @@ enum SetupQuestions {
         SetupQuestion(
             id: "messages", section: .notifications, feature: "messages",
             title: L10n.setup("setup.q.messages.title", fallback: "Keep your conversations on this Mac?"),
-            context: L10n.setup("setup.q.messages.context", fallback: "Your texts stay on the phone either way. Kept here, they open instantly and only your account can read them."),
+            context: L10n.setup("setup.q.messages.context", fallback: "Your texts stay on the device either way. Kept here, they open instantly and only your account can read them."),
             summary: L10n.setup("setup.q.messages.summary", fallback: "Text messages"),
             answers: [
                 SetupAnswer(key: SetupAnswerKey.yes, label: L10n.setup("setup.a.messages.yes", fallback: "Yes, so they open instantly"),
                             changes: [.on(.featureMessages), .on(.smsKeepOnMac)]),
-                SetupAnswer(key: SetupAnswerKey.no, label: L10n.setup("setup.a.messages.no", fallback: "No, load them from the phone each time"),
+                SetupAnswer(key: SetupAnswerKey.no, label: L10n.setup("setup.a.messages.no", fallback: "No, load them from the device each time"),
                             changes: [.on(.featureMessages), .off(.smsKeepOnMac)]),
             ],
             pane: .messages, covers: [.featureMessages, .smsKeepOnMac]
         ),
         SetupQuestion(
             id: "calls_ring", section: .calls, feature: "calls",
-            title: L10n.setup("setup.q.callsRing.title", fallback: "Ring on this Mac when your phone rings?"),
+            title: L10n.setup("setup.q.callsRing.title", fallback: "Ring on this Mac when your device rings?"),
             context: L10n.setup("setup.q.callsRing.context", fallback: "A soft ring repeats until you answer, decline or hide the call."),
             summary: L10n.setup("setup.q.callsRing.summary", fallback: "Ring for incoming calls"),
             answers: yesNo(.ringForCalls),
@@ -320,7 +320,7 @@ enum SetupQuestions {
         SetupQuestion(
             id: "files_photos", section: .files, feature: "files",
             title: L10n.setup("setup.q.filesPhotos.title", fallback: "Should photos be made smaller before sending?"),
-            context: L10n.setup("setup.q.filesPhotos.context", fallback: "Smaller photos send faster and take less space on your phone."),
+            context: L10n.setup("setup.q.filesPhotos.context", fallback: "Smaller photos send faster and take less space on your device."),
             summary: L10n.setup("setup.q.filesPhotos.summary", fallback: "Smaller photos when sending"),
             answers: [
                 SetupAnswer(key: SetupAnswerKey.yes, label: L10n.setup("setup.a.filesPhotos.yes", fallback: "Yes, make them smaller"),
@@ -333,8 +333,8 @@ enum SetupQuestions {
         SetupQuestion(
             id: "media", section: .macControl, feature: "media",
             title: L10n.setup("setup.q.media.title", fallback: "Which player do you use on this Mac?"),
-            context: L10n.setup("setup.q.media.context", fallback: "Play, pause and skip from your phone. Automatic follows whatever is playing. For Music or Spotify, macOS asks once to let Continoid control it. You can pick another app in Settings."),
-            summary: L10n.setup("setup.q.media.summary", fallback: "Media controls from your phone"),
+            context: L10n.setup("setup.q.media.context", fallback: "Play, pause and skip from your device. Automatic follows whatever is playing. For Music or Spotify, macOS asks once to let Continoid control it. You can pick another app in Settings."),
+            summary: L10n.setup("setup.q.media.summary", fallback: "Media controls from your device"),
             answers: [
                 SetupAnswer(key: SetupAnswerKey.auto, label: L10n.setup("setup.a.media.automatic", fallback: "Automatic (whatever is playing)"),
                             changes: [.on(.featureMedia), .set(.mediaPlayer, "auto")]),
@@ -347,8 +347,8 @@ enum SetupQuestions {
         ),
         SetupQuestion(
             id: "links", section: .quickActions, feature: "links",
-            title: L10n.setup("setup.q.links.title", fallback: "Open links from your phone right away?"),
-            context: L10n.setup("setup.q.links.context", fallback: "Share a link from your phone and it opens in your browser here."),
+            title: L10n.setup("setup.q.links.title", fallback: "Open links from your device right away?"),
+            context: L10n.setup("setup.q.links.context", fallback: "Share a link from your device and it opens in your browser here."),
             summary: L10n.setup("setup.q.links.summary", fallback: "Open links on the other device"),
             answers: [
                 SetupAnswer(key: SetupAnswerKey.rightAway, label: L10n.setup("setup.a.links.rightAway", fallback: "Yes, open them right away"),
@@ -367,7 +367,7 @@ enum SetupQuestions {
         "focus": [SetupAnswerKey.both: [.on(.focusShare), .on(.focusFollow)], SetupAnswerKey.no: [.off(.focusShare), .off(.focusFollow)]],
         "updates": [SetupAnswerKey.steady: [.set(.updateChannel, "stable"), .off(.updatesAutoAll)],
                     SetupAnswerKey.early: [.set(.updateChannel, "beta"), .on(.updatesAutoAll)],
-                    SetupAnswerKey.newest: [.set(.updateChannel, "nightly"), .on(.updatesAutoAll)]],
+                    SetupAnswerKey.newest: [.set(.updateChannel, "beta"), .on(.updatesAutoAll)]],
         "updates_auto": [SetupAnswerKey.yes: [.on(.updatesAutoAll)], SetupAnswerKey.no: [.off(.updatesAutoAll)]],
     ]
 
@@ -380,10 +380,8 @@ enum SetupQuestions {
             (L10n.setup("setup.q.focus.summary", fallback: "Do Not Disturb in step"), L10n.setup("setup.a.no", fallback: "No"), .notifications)
         case ("updates", SetupAnswerKey.steady):
             (L10n.setup("setup.q.updates.summary", fallback: "Updates"), L10n.setup("setup.a.updates.steady", fallback: "Steady"), .updates)
-        case ("updates", SetupAnswerKey.early):
+        case ("updates", SetupAnswerKey.early), ("updates", SetupAnswerKey.newest):
             (L10n.setup("setup.q.updates.summary", fallback: "Updates"), L10n.setup("setup.a.updates.earlyAuto", fallback: "Early, all devices update automatically"), .updates)
-        case ("updates", SetupAnswerKey.newest):
-            (L10n.setup("setup.q.updates.summary", fallback: "Updates"), L10n.setup("setup.a.updates.newestAuto", fallback: "Newest every day, all devices update automatically"), .updates)
         case ("updates_auto", SetupAnswerKey.yes):
             (AutoUpdateText.title, L10n.setup("setup.a.yes", fallback: "Yes"), .updates)
         case ("updates_auto", SetupAnswerKey.no):
@@ -487,8 +485,7 @@ enum SetupTyped {
         Rule(id: "links", answer: SetupAnswerKey.pick, stems: ["link", "url", "browser", "ссылк", "браузер"]),
         Rule(id: "find", answer: SetupAnswerKey.pick, stems: ["find my", "lost", "ring", "найти", "потерял"]),
         Rule(id: "battery", answer: SetupAnswerKey.pick, stems: ["battery", "батаре", "заряд"]),
-        Rule(id: "updates", answer: SetupAnswerKey.newest, stems: ["nightly", "newest", "every day", "ночн", "каждый день"], negatable: false),
-        Rule(id: "updates", answer: SetupAnswerKey.early, stems: ["beta", "early", "бета", "раньше"], negatable: false),
+        Rule(id: "updates", answer: SetupAnswerKey.early, stems: ["beta", "early", "бета", "раньше", "nightly", "newest", "every day", "ночн", "каждый день"], negatable: false),
         Rule(id: "updates", answer: SetupAnswerKey.steady, stems: ["stable", "steady", "стабил"], negatable: false),
         Rule(id: "updates_auto", answer: SetupAnswerKey.yes,
              stems: ["update automatically", "updates automatically", "updating automatically", "install automatically", "devices automatically",
@@ -579,10 +576,10 @@ enum SetupBundles {
                     detail: L10n.setup("setup.bundle.clipboard", fallback: "Copy on one device, paste on the other."),
                     answers: [("clipboard", SetupAnswerKey.pick)]),
         SetupBundle(id: "notifications", pane: .notifications,
-                    detail: L10n.setup("setup.bundle.notifications", fallback: "Your phone\u{2019}s notifications on this Mac."),
+                    detail: L10n.setup("setup.bundle.notifications", fallback: "Your device’s notifications on this Mac."),
                     answers: [("notifications", SetupAnswerKey.pick)]),
         SetupBundle(id: "messages", pane: .messages,
-                    detail: L10n.setup("setup.bundle.messages", fallback: "Read and answer your phone\u{2019}s texts here."),
+                    detail: L10n.setup("setup.bundle.messages", fallback: "Read and answer your device’s texts here."),
                     answers: [("messages", SetupAnswerKey.pick)]),
         SetupBundle(id: "calls", pane: .calls,
                     detail: L10n.setup("setup.bundle.calls", fallback: "See who\u{2019}s calling, and answer here."),
@@ -591,7 +588,7 @@ enum SetupBundles {
                     detail: L10n.setup("setup.bundle.files", fallback: "Send files and photos both ways."),
                     answers: [("files", SetupAnswerKey.pick)]),
         SetupBundle(id: "remote", pane: .remoteControl,
-                    detail: L10n.setup("setup.bundle.remote", fallback: "Your phone as a touchpad and slide clicker, and Mac actions."),
+                    detail: L10n.setup("setup.bundle.remote", fallback: "Your device as a touchpad and slide clicker, and Mac actions."),
                     answers: [("remote", SetupAnswerKey.pick), ("mac_actions", SetupAnswerKey.pick)]),
         SetupBundle(id: "away", pane: .away,
                     detail: L10n.setup("setup.bundle.away.service", fallback: "Use a configured Continoid service away from home, or use Tailscale independently."),

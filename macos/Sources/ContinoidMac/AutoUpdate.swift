@@ -46,7 +46,7 @@ enum AutoUpdateRules {
         return paired.contains { !ready.contains($0) }
     }
 
-    /// On by default for Beta and Nightly, off for Stable.
+    /// On by default for Beta, off for Stable.
     static func defaultOn(_ channel: UpdateChannel) -> Bool { channel != .stable }
 
     /// The setting: the person's own choice when they made one, otherwise the channel's default.

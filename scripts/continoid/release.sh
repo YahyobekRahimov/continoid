@@ -1,8 +1,8 @@
 #!/bin/sh
 # Continoid release: build, checksum, feeds, signed appcast; publish only with --publish.
 #
-# Usage: scripts/continoid/release.sh <stable|beta|nightly> [options]
-#   --version V          version name (stable defaults to EDITION_NEXT_VERSION; beta requires it; nightly is generated)
+# Usage: scripts/continoid/release.sh <stable|beta> [options]
+#   --version V          version name (stable defaults to EDITION_NEXT_VERSION; beta requires it)
 #   --notes-file F       release notes (plain text) for GitHub, the feeds and the appcast
 #   --mac-host HOST      build macOS on HOST over ssh
 #   --mac-sign           sign the Mac build with the Continoid code signing identity (see docs/continoid-mac-signing.md)
@@ -12,10 +12,10 @@
 #   --apk FILE           use an existing signed APK instead of building one
 #   --android-deps FILE  the Android dependency listing for the SBOM (scripts/continoid/android-deps.sh output), instead of
 #                        running Gradle for it here (the hosted Android job makes it next to the APK)
-#   --now ISO            UTC time the version, build number and tag derive from (default now; the hosted
-#                        nightly passes one value to its Android, macOS and publish jobs)
+#   --now ISO            UTC time the version, build number and tag derive from (default now; the hosted release
+#                        passes one value to its Android, macOS and publish jobs)
 #   --publish            create the GitHub release and update the channel feeds (default: dry run into dist/)
-#   --bump-cask          after --publish of a beta, also update the Homebrew cask (stable always does; nightly never;
+#   --bump-cask          after --publish of a beta, also update the Homebrew cask (stable always does;
 #                        CONTINOID_BUMP_CASK=1 does the same). Needs GH_TOKEN with push access to the tap. A
 #                        failure only warns: the release stays published. See scripts/continoid/bump-cask.py.
 #
@@ -27,7 +27,7 @@ set -eu
 . "$(dirname -- "$0")/common.sh"
 
 CHANNEL=${1:-}
-case "$CHANNEL" in stable|beta|nightly) shift ;; *) sed -n '2,18p' "$0"; exit 2 ;; esac
+case "$CHANNEL" in stable|beta) shift ;; *) sed -n '2,18p' "$0"; exit 2 ;; esac
 VERSION="" NOTES_FILE="" MAC_HOST="" MAC_ARTIFACTS="" SKIP_MAC=0 SKIP_ANDROID=0 APK_IN="" ANDROID_DEPS_IN="" PUBLISH=0 NOW="" BUMP_CASK=${CONTINOID_BUMP_CASK:-0}
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -72,15 +72,13 @@ if [ $SKIP_ANDROID = 0 ]; then
   fi
   set -- "$@" --apk "$WORK/app-release.apk"
   [ ! -f "$WORK/app-release.apk.build-info" ] || set -- "$@" --android-build-info "$WORK/app-release.apk.build-info"
-  # SBOM input. A listing that fails stops beta and stable; a nightly ships without the Android SBOM.
+  # SBOM input. Every release requires an Android dependency listing.
   if [ -n "$ANDROID_DEPS_IN" ]; then
     [ -s "$ANDROID_DEPS_IN" ] || die "the Android dependency listing $ANDROID_DEPS_IN is empty or missing"
     cp "$ANDROID_DEPS_IN" "$WORK/android-dependencies.txt"
     set -- "$@" --android-deps "$WORK/android-dependencies.txt"
   elif sh "$CONTINOID_ROOT/scripts/continoid/android-deps.sh" "$WORK/android-dependencies.txt"; then
     set -- "$@" --android-deps "$WORK/android-dependencies.txt"
-  elif [ "$CHANNEL" = nightly ]; then
-    echo "warning: no Android SBOM in this nightly (the dependency listing failed)" >&2
   else
     die "the Android dependency listing for the SBOM failed"
   fi
@@ -113,7 +111,7 @@ rm -rf "$WORK"
 
 if [ $PUBLISH = 1 ]; then
   sh "$CONTINOID_ROOT/scripts/continoid/publish.sh" "$DIST"
-  # Homebrew cask: stable always, beta only with --bump-cask, never nightly. It points at the release
+  # Homebrew cask: stable always, beta only with --bump-cask. It points at the release
   # just published, so it needs a macOS build; a failure here warns and leaves the release as it is.
   case "$CHANNEL" in stable) CASK_WANTED=1 ;; beta) CASK_WANTED=$BUMP_CASK ;; *) CASK_WANTED=0 ;; esac
   if [ "$CASK_WANTED" = 1 ] && [ $SKIP_MAC = 0 ]; then

@@ -230,8 +230,8 @@ class AutoUpdateControllerTest {
         )
         assertEquals(AutoCondition.Waiting(UpdateBusy.CALL, "MacBook Pro"), autoCondition(AutoDecision.Running, held, UpdateBusy.CALL to "MacBook Pro", now))
         assertNull(autoCondition(AutoDecision.Running, held.copy(hold = null), null, now))
-        assertEquals(30L * 60_000, AutoUpdateView(on = true, channel = WireChannel.NIGHTLY).checkEvery)
-        assertEquals(24L * 60 * 60_000, AutoUpdateView(supported = false, on = true, channel = WireChannel.NIGHTLY).checkEvery)
+        assertEquals(30L * 60_000, AutoUpdateView(on = true, channel = WireChannel.fromWire("nightly")!!).checkEvery)
+        assertEquals(24L * 60 * 60_000, AutoUpdateView(supported = false, on = true, channel = WireChannel.fromWire("nightly")!!).checkEvery)
     }
 
     @Test fun theNoticeShowsTheVersionWhoGoesFirstAndTheCountdown() {

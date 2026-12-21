@@ -13,7 +13,7 @@ import java.text.DateFormatSymbols
 @Composable
 fun versionWords(): VersionWords {
     val beta = stringResource(R.string.channel_beta)
-    val nightly = stringResource(R.string.channel_nightly)
+    val nightly = stringResource(R.string.version_nightly)
     val locale = LocalConfiguration.current.locales[0]
     return remember(beta, nightly, locale) {
         val months = DateFormatSymbols.getInstance(locale).shortMonths.filter { it.isNotEmpty() }.map { it.trimEnd('.') }

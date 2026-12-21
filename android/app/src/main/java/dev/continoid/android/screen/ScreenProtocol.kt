@@ -157,9 +157,10 @@ private fun streamBase(streamId: String, sequence: Long): JSONObject =
     JSONObject().put("version", 1).put("streamId", streamId).put("sequence", sequence)
 
 /** [control]: the control object of a control-capable stream (phone_control_draft1), only to a Mac that shows the key. */
-fun screenStartPayload(streamId: String, sequence: Long, info: ScreenStartInfo, control: JSONObject? = null): JSONObject =
+fun screenStartPayload(streamId: String, sequence: Long, info: ScreenStartInfo, control: JSONObject? = null, resumeFrom: String? = null): JSONObject =
     streamBase(streamId, sequence).apply {
         info.requestId?.let { put("requestId", it) }
+        resumeFrom?.let { put("resumeFrom", it) }
         put("codec", "h264")
         put("width", info.width)
         put("height", info.height)

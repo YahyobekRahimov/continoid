@@ -54,27 +54,27 @@ enum SetupPermission: String, CaseIterable, Identifiable, Codable {
 
     var why: String {
         switch self {
-        case .localNetwork: L10n.setup("permission.localNetwork.why", fallback: "Finds your phone and talks to it on this network.")
-        case .notifications: L10n.setup("permission.notifications.why", fallback: "Shows your phone\u{2019}s notifications, calls, codes and text replies on this Mac. Used by Notifications, Text messages and Calls.")
-        case .bluetooth: L10n.setup("permission.bluetooth.why", fallback: "Lets your phone link to this Mac so Android shows Continoid your codes.")
-        case .accessibility: L10n.setup("permission.accessibility.why", fallback: "Lets your phone move the pointer and type when you turn on remote control, and lock this Mac with Mac actions.")
-        case .automation: L10n.setup("permission.automation.why", fallback: "Lets your phone play, pause and skip in Music or Spotify.")
-        case .browserAutomation: L10n.setup("permission.browserAutomation.why", fallback: "Lets you send the front Safari or Chrome tab to your phone.")
-        case .screenRecording: L10n.setup("permission.screenRecording.why", fallback: "Lets a phone you allow view this Mac’s screen.")
+        case .localNetwork: L10n.setup("permission.localNetwork.why", fallback: "Finds your device and talks to it on this network.")
+        case .notifications: L10n.setup("permission.notifications.why", fallback: "Shows your device’s notifications, calls, codes and text replies on this Mac. Used by Notifications, Text messages and Calls.")
+        case .bluetooth: L10n.setup("permission.bluetooth.why", fallback: "Lets your device link to this Mac so Android shows Continoid your codes.")
+        case .accessibility: L10n.setup("permission.accessibility.why", fallback: "Lets your device move the pointer and type when you turn on remote control, and lock this Mac with Mac actions.")
+        case .automation: L10n.setup("permission.automation.why", fallback: "Lets your device play, pause and skip in Music or Spotify.")
+        case .browserAutomation: L10n.setup("permission.browserAutomation.why", fallback: "Lets you send the front Safari or Chrome tab to your device.")
+        case .screenRecording: L10n.setup("permission.screenRecording.why", fallback: "Lets a device you allow view this Mac’s screen.")
         case .contacts: L10n.setup("permission.contacts.why", fallback: "Lets the Calls window search contacts stored on this Mac.")
         }
     }
 
     var without: String {
         switch self {
-        case .localNetwork: L10n.setup("permission.localNetwork.without", fallback: "The Mac cannot find or reach your phone.")
-        case .notifications: L10n.setup("permission.notifications.without", fallback: "Phone alerts, call cards and codes stay silent.")
+        case .localNetwork: L10n.setup("permission.localNetwork.without", fallback: "The Mac cannot find or reach your device.")
+        case .notifications: L10n.setup("permission.notifications.without", fallback: "Device alerts, call cards and codes stay silent.")
         case .bluetooth: L10n.setup("permission.bluetooth.without", fallback: "Codes from messages may show \u{201C}hidden\u{201D} on Android 15 and later.")
-        case .accessibility: L10n.setup("permission.accessibility.without", fallback: "Remote control cannot move the pointer or type, and Lock from the phone is refused.")
-        case .automation: L10n.setup("permission.automation.without", fallback: "Media controls from the phone do nothing.")
+        case .accessibility: L10n.setup("permission.accessibility.without", fallback: "Remote control cannot move the pointer or type, and Lock from the device is refused.")
+        case .automation: L10n.setup("permission.automation.without", fallback: "Media controls from the device do nothing.")
         case .browserAutomation: L10n.setup("permission.browserAutomation.without", fallback: "Send the Current Browser Tab cannot read the tab\u{2019}s address.")
-        case .screenRecording: L10n.setup("permission.screenRecording.without", fallback: "Phones cannot view this Mac’s screen.")
-        case .contacts: L10n.setup("permission.contacts.without", fallback: "You can still dial a number or use contacts from the phone.")
+        case .screenRecording: L10n.setup("permission.screenRecording.without", fallback: "Devices cannot view this Mac’s screen.")
+        case .contacts: L10n.setup("permission.contacts.without", fallback: "You can still dial a number or use contacts from the device.")
         }
     }
 

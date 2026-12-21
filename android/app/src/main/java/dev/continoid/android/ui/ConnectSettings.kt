@@ -49,6 +49,7 @@ internal fun connectSummary(connect: ConnectSettingsState): String = when {
 /** A connected device's route in plain words: Same Wi-Fi, Private network, Direct, or the relay's city. */
 @Composable
 fun connectRouteLabel(route: ConnectRoute): String = when (route.route) {
+    "usb" -> stringResource(R.string.route_usb)
     "lan" -> stringResource(R.string.ring_same_wifi)
     "vpn" -> stringResource(if (route.vpn == "tailscale") R.string.route_tailscale else R.string.route_private_network)
     "direct" -> stringResource(R.string.route_direct)

@@ -498,6 +498,8 @@ struct TransferRouteChip: Equatable {
 /// socket, and a tunnel's own route (Same Wi-Fi, Private network, Direct, or Relay with its place).
 func makeTransferRouteChip(tier: SessionTier, socketRoute: ConnectionRoute, tunnelRoute: String?, relay: String?) -> TransferRouteChip? {
     switch tier {
+    case .usb:
+        return TransferRouteChip(text: L10n.text("connect.route.usb", fallback: "USB"), style: .lan)
     case .lan:
         return TransferRouteChip(text: L10n.text("connect.route.lan", fallback: "Same Wi-Fi"), style: .lan)
     case .socket:

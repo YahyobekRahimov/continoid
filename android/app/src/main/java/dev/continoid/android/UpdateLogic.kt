@@ -15,13 +15,12 @@ import org.json.JSONObject
 enum class UpdateChannel(val key: String, val title: String, val detail: String) {
     STABLE("stable", "Stable", "Tested releases. Recommended."),
     BETA("beta", "Beta", "Upcoming features before they reach Stable."),
-    NIGHTLY("nightly", "Nightly", "Daily builds. Expect rough edges."),
     ;
 
     val feedChannels: List<UpdateChannel> get() = entries.filter { it.ordinal <= ordinal }
 
     companion object {
-        fun fromKey(key: String?): UpdateChannel = entries.firstOrNull { it.key == key } ?: STABLE
+        fun fromKey(key: String?): UpdateChannel = if (key == "nightly") BETA else entries.firstOrNull { it.key == key } ?: STABLE
     }
 }
 
@@ -58,11 +57,11 @@ object UpdateFeeds {
     }
 
     /**
-     * Version names carry their channel: 1.0.0 for Stable, 1.0.0-beta.N or 1.0.0-nightly.YYYYMMDD otherwise.
+     * Version names carry their channel: 1.0.0 for Stable, 1.0.0-beta.N for Beta.
      * Names from before 1.0 (0.11.0-rev.1, 0.11.0-rev.1-beta.3) are accepted too; see [VersionNames].
      */
     fun versionNameMatchesChannel(versionName: String, channel: UpdateChannel): Boolean =
-        VersionNames.parse(versionName)?.channel == channel
+        VersionNames.parse(versionName)?.channel == channel.key
 
     /**
      * Parses one channel feed and returns its Android entry, or null when the
@@ -186,7 +185,7 @@ object VersionNames {
         val patch: Int,
         /** The Continoid count of a name from before 1.0, null from 1.0. */
         val continoid: Int?,
-        val channel: UpdateChannel,
+        val channel: String,
         /** Beta number or nightly date (YYYYMMDD); null for Stable. */
         val number: Int?,
     ) {
@@ -202,11 +201,7 @@ object VersionNames {
         return runCatching {
             Parsed(
                 major.toInt(), minor.toInt(), patch.toInt(), continoid.ifEmpty { null }?.toInt(),
-                when (pre) {
-                    "beta" -> UpdateChannel.BETA
-                    "nightly" -> UpdateChannel.NIGHTLY
-                    else -> UpdateChannel.STABLE
-                },
+                pre.ifEmpty { "stable" },
                 number.ifEmpty { null }?.toInt(),
             )
         }.getOrNull()
@@ -235,14 +230,15 @@ object VersionNames {
     }
 
     private fun pre(version: Parsed, words: VersionWords): String? = when (version.channel) {
-        UpdateChannel.STABLE -> null
-        UpdateChannel.BETA -> "${words.beta} ${version.number}"
-        UpdateChannel.NIGHTLY -> {
+        "stable" -> null
+        "beta" -> "${words.beta} ${version.number}"
+        "nightly" -> {
             val date = version.number ?: 0
             val day = date % 100
             val month = (date / 100) % 100
             if (month in 1..12 && day in 1..31) "${words.nightly} $day ${words.months.getOrElse(month - 1) { "$month" }}" else "${words.nightly} $date"
         }
+        else -> null
     }
 
     /** About: the full name and the build number, "1.0.0-beta.2 (263201200)". */

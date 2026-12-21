@@ -35,6 +35,43 @@ class ScreenStreamTest {
 
     private fun key(size: Int = 100) = ByteArray(size).also { it[3] = 1; it[4] = 0x67 }
 
+    @Test fun usbHandoffKeepsCaptureAndRestartsWithFreshStreamAndKeyFrame() {
+        val stream = make()
+        stream.start(720, 1600)
+        started(stream)
+        val originalEncoder = stream.encoder
+        assertTrue(stream.suspendForRouteChange())
+        now += 7_000
+        stream.tick()
+        assertEquals(ScreenStreamPhase.HANDOFF, stream.phase)
+        assertNull(ended)
+        assertTrue(stream.resume(link) { null })
+        val resumed = json.last().second
+        assertEquals(STREAM, resumed.getString("resumeFrom"))
+        val id = resumed.getString("streamId")
+        assertFalse(id == STREAM)
+        assertEquals(1L, resumed.getLong("sequence"))
+        assertTrue(originalEncoder === stream.encoder)
+        started(stream, sequence = 9)
+        assertEquals(ScreenStreamPhase.STARTING, stream.phase)
+        stream.receive(ScreenMacMessage.Started(id, 1))
+        assertEquals(ScreenStreamPhase.STREAMING, stream.phase)
+        stream.onEncodedFrame(key(), key = true, parameterSets = true, captureMillis = now, captureMicros = 1)
+        assertEquals(id, ScreenFrameCodec.decode(frames.single())!!.first.streamId)
+    }
+
+    @Test fun aStoppedOrExpiredHandoffCannotResumeCapture() {
+        val stream = make()
+        stream.start(720, 1600)
+        started(stream)
+        assertTrue(stream.suspendForRouteChange())
+        now += 15_001
+        stream.tick()
+        assertEquals(ScreenStreamPhase.ENDED, stream.phase)
+        assertFalse(stream.resume(link) { null })
+        assertEquals(ScreenStopReason.TIMEOUT to false, ended)
+    }
+
     @Test fun startCarriesTheSizeAndRequest() {
         val stream = make(requestId = REQUEST)
         assertTrue(stream.start(720, 1600))

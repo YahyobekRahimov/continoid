@@ -17,7 +17,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         switch self {
         case .devices: L10n.text("settings.group.devices", fallback: "Devices")
         case .sharing: L10n.text("settings.group.sharing", fallback: "Sharing")
-        case .phone: L10n.text("settings.group.phone", fallback: "Phone")
+        case .phone: L10n.text("settings.group.phone", fallback: "Device")
         case .control: L10n.text("settings.group.control", fallback: "Control")
         case .privacy: L10n.text("settings.group.privacy", fallback: "Privacy")
         case .app: L10n.text("settings.group.app", fallback: "App")

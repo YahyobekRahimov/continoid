@@ -64,7 +64,7 @@ struct UpdateAllDevicesCard: View {
                         .foregroundStyle(c.on)
                     SettingsInfoButton(
                         title: L10n.text("updateAll.devices", fallback: "Your devices"),
-                        text: L10n.text("updateAll.devices.detail", fallback: "This Mac and the phones connected to it. Macs are not connected to each other.")
+                        text: L10n.text("updateAll.devices.detail", fallback: "This Mac and the devices connected to it. Macs are not connected to each other.")
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -51,6 +51,8 @@ enum SessionTier: Int, Comparable {
     case socket = 1
     /// A socket to a private address on the local network, or loopback.
     case lan = 2
+    /// A local Android Open Accessory bridge.
+    case usb = 3
 
     static func < (lhs: SessionTier, rhs: SessionTier) -> Bool { lhs.rawValue < rhs.rawValue }
 
@@ -59,6 +61,7 @@ enum SessionTier: Int, Comparable {
         case .tunnel: "tunnel"
         case .socket: "socket"
         case .lan: "lan"
+        case .usb: "usb"
         }
     }
 }

@@ -26,7 +26,7 @@ enum ResetChoice: String, CaseIterable, Identifiable {
         case .activity: L10n.setup("reset.activity.summary", fallback: "Activity, notification history, text messages kept here, diagnostics and the remote control and Mac actions logs. Keeps settings and pairings.")
         case .caches: L10n.setup("reset.caches.summary", fallback: "The code model, clipboard cache and folder transfer journals. Keeps settings, pairings and history.")
         case .settings: L10n.setup("reset.settings.summary", fallback: "Every setting back to its default; setup runs again. Keeps pairings, history and caches.")
-        case .everything: L10n.setup("reset.everything.summary", fallback: "All of the above, plus trusted devices and this Mac\u{2019}s identity. Phones need pairing again.")
+        case .everything: L10n.setup("reset.everything.summary", fallback: "All of the above, plus trusted devices and this Mac’s identity. Devices need pairing again.")
         }
     }
 
@@ -89,11 +89,11 @@ enum ResetItem: String, CaseIterable {
         case .remoteAudit: L10n.setup("reset.item.remoteAudit", fallback: "Remote control audit log")
         case .transferHistory: L10n.setup("reset.item.transfers", fallback: "Transfer history")
         case .macActionsAudit: L10n.setup("reset.item.macActionsAudit", fallback: "Mac actions log")
-        case .textMessages: L10n.setup("reset.item.textMessages", fallback: "Text messages kept on this Mac (your phone keeps them)")
+        case .textMessages: L10n.setup("reset.item.textMessages", fallback: "Text messages kept on this Mac (your device keeps them)")
         case .codeModel: L10n.setup("reset.item.codeModel", fallback: "Code model (Codes from messages, On this Mac)")
         case .clipboardCache: L10n.setup("reset.item.clipboardCache", fallback: "Clipboard cache")
         case .folderJournals: L10n.setup("reset.item.folderJournals", fallback: "Folder transfer journals (interrupted folders will not resume)")
-        case .otherCaches: L10n.setup("reset.item.otherCaches", fallback: "Other caches (notification icons, phone thumbnails, optimised copies, downloaded updates)")
+        case .otherCaches: L10n.setup("reset.item.otherCaches", fallback: "Other caches (notification icons, device thumbnails, optimised copies, downloaded updates)")
         case .settings: L10n.setup("reset.item.settings", fallback: "Every setting: feature switches, per-device settings, update channel, logging switches, folder destinations, send and drop options, Mac actions lists, Focus, battery alerts and camera options. Setup runs again.")
         case .trustedDevices: L10n.setup("reset.item.trusted", fallback: "Trusted devices")
         case .identityKeys: L10n.setup("reset.item.identity", fallback: "This Mac\u{2019}s identity keys")

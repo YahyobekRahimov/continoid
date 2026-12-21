@@ -222,6 +222,30 @@ final class PhoneScreenTests: XCTestCase {
         XCTAssertTrue(screen.endedStreamIDs.contains(ids[16]))
     }
 
+    func testUSBRouteChangeKeepsViewerAndClosingRejectsLateResume() {
+        let screen = make()
+        screen.receiveStart(start(), from: "a", phoneName: "Tablet", key: key)
+        screen.routeChanging("a")
+        now = now.addingTimeInterval(7)
+        screen.tick()
+        XCTAssertTrue(screen.streaming.contains("a"))
+        let newID = UUID().uuidString.lowercased()
+        screen.receiveStart(start(["streamId": newID, "resumeFrom": streamID]), from: "a", phoneName: "Tablet", key: key)
+        XCTAssertEqual(screen.streams["a"]?.streamID, newID)
+        XCTAssertTrue(presenter.closed.isEmpty)
+        XCTAssertEqual(presenter.opened, ["a"])
+        XCTAssertEqual(presenter.resumed, ["a"])
+        screen.routeChanging("a")
+        let finalID = UUID().uuidString.lowercased()
+        screen.receiveStart(start(["streamId": finalID, "resumeFrom": streamID]), from: "a", phoneName: "Tablet", key: key)
+        XCTAssertEqual(screen.streams["a"]?.streamID, finalID)
+        screen.routeChanging("a")
+        screen.stopShowing("a")
+        screen.receiveStart(start(["streamId": UUID().uuidString.lowercased(), "resumeFrom": streamID]), from: "a", phoneName: "Tablet", key: key)
+        XCTAssertTrue(screen.streaming.isEmpty)
+        XCTAssertEqual(sent.last?.payload["reason"] as? String, "closed")
+    }
+
     func testTimeoutDisconnectAndSwitchingOffEndTheStream() {
         let screen = make()
         screen.receiveStart(start(), from: "a", phoneName: "OnePlus 11", key: key)
@@ -308,6 +332,7 @@ final class PhoneScreenTests: XCTestCase {
 @MainActor
 final class PhoneScreenFakePresenter: PhoneScreenPresenter {
     var opened: [String] = []
+    var resumed: [String] = []
     var size: [Int] = []
     var fronted: [String] = []
     var closed: [(String, String?)] = []
@@ -323,6 +348,13 @@ final class PhoneScreenFakePresenter: PhoneScreenPresenter {
         size = [width, height]
         self.controllable.append(controllable)
         self.stillFrames.append(stillFrames)
+        return nil
+    }
+
+    func resume(deviceID: String, phoneName: String, width: Int, height: Int, controllable: Bool, stillFrames: Bool,
+                onClose: @escaping () -> Void) -> ScreenDisplaySink? {
+        resumed.append(deviceID)
+        size = [width, height]
         return nil
     }
 

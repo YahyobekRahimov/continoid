@@ -1,13 +1,14 @@
-# Continoid 1.0.4
+# Continoid 1.0.5
 
-Continoid connects an Android phone and a Mac locally first: sync your clipboard, handle notifications, calls, and texts, share screens, and transfer files over your local network, Tailscale, or an optional self-hosted encrypted relay.
+Continoid connects an Android phone and a Mac locally first: sync your clipboard, handle notifications, calls, and texts, share screens, and transfer files over Wi-Fi, USB, Tailscale, or an optional self-hosted encrypted relay.
 
-## What's new in 1.0.4
+## What's new in 1.0.5
 
-- **Extend display:** Use an Android tablet as a second monitor for your Mac. Move apps and the Mac's keyboard and pointer between displays, with full-screen viewing, landscape and portrait support, and optional touch control when enabled. Stop or disconnect to remove the monitor automatically.
-- **Phone quiet status:** See Do Not Disturb, Silent and Vibrate changes on the Mac, including changes made on Android. Focus sync also shares read-only Do Not Disturb status.
-- **Clipboard:** Improved reliability of the Android clipboard change watcher.
-- **macOS distribution:** Separate Apple silicon and Intel installers and update feeds, with architecture-aware Homebrew updates.
+- **USB:** Pair Android with your Mac using a compatible USB data cable or connect an existing paired device. The app automatically prefers USB and reconnects over Wi-Fi when unplugged. Android Open Accessory uses the existing encrypted pairing and requires no USB debugging.
+- **Screen-sharing handoff:** Screen sharing in either direction and extended Mac displays on Android tablets can resume when you plug in or unplug during a brief handoff. Screen control can be started again after the switch. Active file transfers defer switching onto USB until they finish.
+- **Android support:** The APK now includes 32-bit ARM (`armeabi-v7a`) native libraries in addition to ARM64 and x86_64.
+- **Setup and settings:** Updated wording and controls across phone and tablet experiences on both apps.
+- **Updates:** Stable and Beta are the available channels. Existing Nightly selections migrate to Beta, and setup uses the built-in app updater.
 
 ## Install
 
@@ -25,7 +26,8 @@ Continoid connects an Android phone and a Mac locally first: sync your clipboard
 - The macOS app is ad-hoc signed without an Apple Developer ID certificate. Using Homebrew removes the download quarantine attribute automatically; manual DMG installs require allowing the app once in **System Settings → Privacy & Security**.
 - Most permissions and features (SMS, Calls, remote control, screen sharing) remain off until explicitly enabled in setup or Settings.
 - Update both Android and macOS together. If a pairing stops reconnecting across major changes, forget and pair again.
-- Extended display uses macOS virtual-display technology and the existing Screen Recording permission. Tablet viewing requires no additional Android permissions. This feature was tested on macOS 15.8.4 with an Android 16 tablet emulator; physical tablet and other macOS configurations still need testing.
+- USB requires a data-capable cable, a compatible Android device that exposes its USB interface, and accessory permission when prompted. Screen-sharing handoff keeps the approved capture for up to 15 seconds. See the [USB guide](https://github.com/continoid/continoid/blob/main/docs/user-guide.md#connect-over-usb).
+- Extended display uses macOS virtual-display technology and the existing Screen Recording permission. Tablet viewing requires no additional Android permissions.
 - The optional on-device code model is downloaded separately under the Gemma Terms of Use; the app works without it.
 
 ## Licence and source

@@ -252,7 +252,10 @@ internal fun applySetupChange(
         SetupSetting.SHOW_PREVIEWS -> uiPreferences.setShowPreviews(on)
         SetupSetting.REDUCE_MOTION -> uiPreferences.setReduceMotion(on)
         SetupSetting.LOGGING_CONNECTION -> settings.setLogging(settings.state.value.logging.copy(connection = on))
-        SetupSetting.UPDATE_CHANNEL -> UpdateChannel.entries.firstOrNull { it.name == change.value }?.let(updater::setChannel)
+        SetupSetting.UPDATE_CHANNEL -> {
+            val name = if (change.value == "NIGHTLY") UpdateChannel.BETA.name else change.value
+            UpdateChannel.entries.firstOrNull { it.name == name }?.let(updater::setChannel)
+        }
         SetupSetting.AUTO_UPDATES -> settings.setUpdatesAutoAll(on)
         SetupSetting.KEEP_WIFI_AWAKE -> settings.setKeepWifiAwake(on)
         SetupSetting.SETTINGS_SYNC -> setSettingsSync(on)
