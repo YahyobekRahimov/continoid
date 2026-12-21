@@ -1,5 +1,6 @@
 package dev.continoid.android
 
+import dev.continoid.android.agents.isTailnetAddress
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -270,8 +271,13 @@ data class LocalIPv4Network(val address: Long, val prefixLength: Int) {
  * Only addresses on a network this phone is on are dialled: on mobile data or another Wi-Fi, the
  * old home address is unreachable or someone else's, and dialling it would wake the radio for
  * nothing. IPv6 and `.local` names are dialled whenever a local network is up.
+ *
+ * Tailscale addresses (100.64.0.0/10, fd7a:115c:a1e0::/48) are on no local network: Tailscale
+ * carries them over any connection, mobile data included, so they are dialled whenever the phone
+ * is [online]. Without this a device paired or trusted over the tailnet is never dialled again.
  */
-fun isDialable(host: String, networks: List<LocalIPv4Network>): Boolean {
+fun isDialable(host: String, networks: List<LocalIPv4Network>, online: Boolean = networks.isNotEmpty()): Boolean {
+    if (isTailnetAddress(host)) return online || networks.isNotEmpty()
     if (networks.isEmpty()) return false
     val value = parseIPv4(host) ?: return true
     return networks.any { it.contains(value) }
@@ -421,6 +427,8 @@ class ReconnectEngine(
 ) {
     private val schedule = ReconnectSchedule(delayFor)
     @Volatile var networks: () -> List<LocalIPv4Network> = { emptyList() }
+    /** Whether the phone has any network (mobile data included): tailnet addresses are dialled then. */
+    @Volatile var online: () -> Boolean = { false }
     @Volatile var isTrusted: (String) -> Boolean = { false }
     @Volatile var isConnected: (String) -> Boolean = { false }
 
@@ -564,10 +572,11 @@ class ReconnectEngine(
         // remembered ones only on a network this phone is on now, and not when NSD now shows that
         // address for another device (DHCP moved it, or the device was reset and has a new identity).
         val networks = networks()
+        val online = online()
         val seen = HashSet<String>()
         val elsewhere = livePeers.filter { it.deviceId != id }.flatMap { peer -> peer.addresses.mapNotNull(::normalizedHost) }.toSet()
         return live.filter { seen.add(it.host) } +
-            addressBook.addresses(id).filter { seen.add(it.host) && it.host !in elsewhere && isDialable(it.host, networks) }
+            addressBook.addresses(id).filter { seen.add(it.host) && it.host !in elsewhere && isDialable(it.host, networks, online) }
     }
 
     /** One timer for every device: it fires at the earliest due attempt of a device with no dial in flight. */

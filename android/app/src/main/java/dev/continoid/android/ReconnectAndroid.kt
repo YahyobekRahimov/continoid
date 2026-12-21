@@ -81,6 +81,9 @@ internal class NetworkWatcher(
      * IPv4 networks of every Wi-Fi and Ethernet link: what the reconnect engine may dial. Before
      * the callbacks have reported anything, the active network is asked directly.
      */
+    /** Whether any network is up (mobile data included): tailnet addresses are reachable then. */
+    fun isOnline(): Boolean = defaultNetwork != null || runCatching { connectivity.activeNetwork != null }.getOrDefault(false)
+
     fun localNetworks(): List<LocalIPv4Network> {
         val known = localLinks.values.flatten().distinct()
         if (known.isNotEmpty()) return known

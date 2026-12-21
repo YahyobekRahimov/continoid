@@ -126,6 +126,17 @@ class ReconnectTest {
         assertTrue(isDialable("Test-Mac.local", homeLan))
     }
 
+    @Test fun tailnetAddressesAreDialledOnAnyNetwork() {
+        // Mobile data: no local network, but Tailscale still carries its own addresses.
+        assertTrue(isDialable("100.94.132.85", emptyList(), online = true))
+        assertTrue(isDialable("fd7a:115c:a1e0::1", emptyList(), online = true))
+        assertTrue(isDialable("100.94.132.85", homeLan))
+        assertFalse(isDialable("100.94.132.85", emptyList(), online = false))
+        // Only Tailscale's range: other CGNAT-adjacent and LAN addresses keep the on-link rule.
+        assertFalse(isDialable("100.128.0.1", emptyList(), online = true))
+        assertFalse(isDialable("192.168.29.148", emptyList(), online = true))
+    }
+
     // endregion
 
     // region Schedule and debounce
@@ -191,7 +202,7 @@ class ReconnectTest {
 
     // region Engine
 
-    private class Harness(trusted: Set<String>, networks: List<LocalIPv4Network>) {
+    private class Harness(trusted: Set<String>, networks: List<LocalIPv4Network>, val online: Boolean = networks.isNotEmpty()) {
         val clock = ManualClock()
         val engine = ReconnectEngine(KnownAddressBook(MemoryAddressBookStore()), clock)
         val connected = HashSet<String>()
@@ -202,6 +213,7 @@ class ReconnectTest {
             engine.isTrusted = { it in trusted }
             engine.isConnected = { it in connected }
             engine.networks = { networks }
+            engine.online = { online }
             engine.dial = { id, address -> dials += id to address.host }
             engine.onEvent = { events += it }
         }
@@ -333,6 +345,25 @@ class ReconnectTest {
         harness.clock.advance(600_000)
         assertTrue(harness.dials.isEmpty())
         assertEquals(ReconnectEvent.NoAddress(mac, 1, "backoff"), harness.events.first())
+    }
+
+    /** Paired by typing the Mac's tailnet address, then trusted (which drops the session): the phone dials it again. */
+    @Test fun aTrustedMacOnTheTailnetIsRedialledOnMobileData() {
+        val harness = Harness(setOf(mac), emptyList(), online = true)
+        harness.connected += mac
+        harness.engine.connected(mac, "100.94.132.85", 42_458, AddressSource.OUTBOUND)
+        harness.connected -= mac
+        harness.engine.disconnected(mac)
+        harness.clock.advance(2_100)
+        assertEquals(listOf(mac to "100.94.132.85"), harness.dials)
+    }
+
+    @Test fun aTailnetAddressWaitsWhileThePhoneIsOffline() {
+        val harness = Harness(setOf(mac), emptyList(), online = false)
+        harness.engine.addressBook.learn(mac, "100.94.132.85", 42_458, AddressSource.OUTBOUND, harness.clock.wall)
+        harness.engine.disconnected(mac)
+        harness.clock.advance(600_000)
+        assertTrue(harness.dials.isEmpty())
     }
 
     @Test fun nsdFindingTheMacTriesItNowEvenOffTheKnownNetworks() {

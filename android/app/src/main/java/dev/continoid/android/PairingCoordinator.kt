@@ -571,6 +571,9 @@ class PairingCoordinator(
 
     /** Set by the application: the Wi-Fi and Ethernet networks this phone is on. */
     @Volatile var localNetworks: () -> List<LocalIPv4Network> = { emptyList() }
+
+    /** Set by the application: whether the phone has any network (mobile data included). */
+    @Volatile var isOnline: () -> Boolean = { false }
     @Volatile private var reconnecting = false
     @Volatile private var lastPeers: List<DiscoveredPeer> = emptyList()
     private val discoveryLock = Any()
@@ -865,6 +868,7 @@ class PairingCoordinator(
         reconnect.isTrusted = { reconnecting && it in trust.trustedDeviceIds.value && !held.isHeld(it) }
         reconnect.isConnected = { registry.session(it) != null }
         reconnect.networks = { localNetworks() }
+        reconnect.online = { isOnline() }
         reconnect.dial = ::dialTrusted
         reconnect.onEvent = ::recordReconnect
         reconnect.onChange = ::publishReconnectStates
