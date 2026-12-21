@@ -21,8 +21,8 @@ final class CallRequestTests: XCTestCase {
         XCTAssertTrue(CallRequestSource.link.isFromOtherApp)
         XCTAssertTrue(CallRequestSource.service.isFromOtherApp)
         XCTAssertEqual(callConfirmationTitle(number: "+12345", phoneName: "OnePlus 11"), "Call +12345 from OnePlus 11?")
-        XCTAssertEqual(callConfirmationTitle(number: "12345", phoneName: nil), "Call 12345 from your phone?")
-        XCTAssertEqual(callConfirmationTitle(number: "12345", phoneName: ""), "Call 12345 from your phone?")
+        XCTAssertEqual(callConfirmationTitle(number: "12345", phoneName: nil), "Call 12345 from your device?")
+        XCTAssertEqual(callConfirmationTitle(number: "12345", phoneName: ""), "Call 12345 from your device?")
     }
 
     func testOtherAppCallsFollowThePolicy() {

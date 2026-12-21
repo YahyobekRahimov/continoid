@@ -22,7 +22,7 @@ away (`links_open_draft1`)" and "Connection health".
 
 - **Mac:** Settings > Media and actions (the agreed order is unchanged). It holds the Mac
   actions card (the switch, one switch per action, and Accessibility when Lock needs it), "Apps a
-  phone can open", "Shortcuts a phone can run", "Phones allowed to use Mac actions" and the
+  phone can open", "Shortcuts a device can run", "Devices allowed to use Mac actions" and the
   "Action log". Each phone's grant also shows in Settings > Devices, under remote control's. "Open
   links from phones right away" is under Web links in the Quick actions card.
 - **Phone:** Settings > Media and quick actions has a Mac actions switch (on by default on the
@@ -114,7 +114,7 @@ open apps or run Shortcuts. On real devices:
 ## Shortcuts and Siri on the Mac
 
 Continoid offers seven App Intents actions in the Shortcuts app, Spotlight and Siri: Send Clipboard to
-Phone, Send Files to Phone, Send Text to Phone, Ring My Phone, Ping Phone, Call a Contact and Get
+Phone, Send Files to Device, Send Text to Device, Ring My Device, Ping Phone, Call a Contact and Get
 Phone Battery (it returns the phone, its level and whether it is charging). Each has an optional
 Phone parameter; without it the action uses the phone selected in the panel. Call a Contact takes a
 contact saved on this Mac or a typed number; names are searched in Contacts.app and only the number
@@ -130,7 +130,7 @@ flags Xcode uses, before signing. It is best effort: if a toolchain lacks the fi
 the build prints a warning and the app works without Shortcuts actions. macOS indexes the actions
 only for an app in a normal location such as /Applications, not under /tmp.
 
-## Phone battery alerts on the Mac
+## Device battery alerts on the Mac
 
 "OnePlus 11 at 15%" when the phone runs low and "OnePlus 11 fully charged" when it is full (or
 "OnePlus 11 at 80%" for a lower charge limit). Thresholds are per phone in Settings > Devices,
@@ -146,7 +146,7 @@ Both directions are off by default and set on the device that changes: the phone
 Notifications > Focus, the Mac in Settings > Notifications > Focus. Wire contract: protocol.md,
 "Focus and Do Not Disturb sync".
 
-With **Quiet phone from Mac** enabled for a connected Mac, the menu bar panel shows Do Not
+With **Quiet device from Mac** enabled for a connected Mac, the menu bar panel shows Do Not
 Disturb, Silent, and Vibrate directly above the controls, including changes made on the phone.
 This works independently of Focus automation. If only Focus sync is set up, a Mac following
 the phone can still show Do Not Disturb as a read-only status. Android checks for missed
@@ -155,7 +155,7 @@ changes every five seconds while a connected Mac can receive them.
 | Direction | Read on the source | Set on the target |
 | --- | --- | --- |
 | Phone to Mac | Android `NotificationManager.getCurrentInterruptionFilter` and its change broadcast (no permission needed to read) | macOS has no public interface to turn a Focus on or off. Continoid runs a Shortcut the person picks for "on" and one for "off"; the Shortcuts app's own Set Focus action does it |
-| Mac to phone | macOS reads Focus only through `INFocusStatusCenter`, which needs the Communication Notifications entitlement and so a paid Apple developer account (an ad-hoc signed app cannot use it). Continoid instead offers a **Focus filter** (System Settings > Focus > a Focus > Focus filters > Continoid, "Share this Focus with my phones") and a **Share Focus with Phones** Shortcuts action for a Focus automation | Android `setInterruptionFilter` with Do Not Disturb access (`ACCESS_NOTIFICATION_POLICY`, granted by the person in Android settings). On Android 15 and later this becomes an app-owned mode. Continoid only turns off what it turned on |
+| Mac to phone | macOS reads Focus only through `INFocusStatusCenter`, which needs the Communication Notifications entitlement and so a paid Apple developer account (an ad-hoc signed app cannot use it). Continoid instead offers a **Focus filter** (System Settings > Focus > a Focus > Focus filters > Continoid, "Share this Focus with my devices") and a **Share Focus with Devices** Shortcuts action for a Focus automation | Android `setInterruptionFilter` with Do Not Disturb access (`ACCESS_NOTIFICATION_POLICY`, granted by the person in Android settings). On Android 15 and later this becomes an app-owned mode. Continoid only turns off what it turned on |
 
 Not possible without private interfaces: reading the Mac's Focus automatically (without the filter
 or an automation), and changing the Mac's Focus without a Shortcut. A device that follows does not
@@ -171,7 +171,7 @@ full-screen camera with one shutter button; it asks for the camera permission th
 opens only when the phone is unlocked and the person taps (Android does not let an app start an
 activity from the background): a locked phone shows "Unlock your phone to take the photo" and the
 Mac shows "Unlock OnePlus 11 to take the photo". The photo arrives as an ordinary file in Received
-files; Settings > Files > "Copy photos from the phone camera to the clipboard" (off by default)
+files; Settings > Files > "Copy photos from the device camera to the clipboard" (off by default)
 also puts it on the clipboard. The ML Kit document scanner is not included, because it needs
 Google Play services, which this edition does not depend on.
 

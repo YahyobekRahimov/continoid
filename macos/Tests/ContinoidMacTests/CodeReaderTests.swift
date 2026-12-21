@@ -186,7 +186,7 @@ final class CodeReaderTests: XCTestCase {
         XCTAssertEqual(CodeAccessStatus(wire: "not_linked"), .notLinked)
         XCTAssertNil(CodeAccessStatus(wire: "linked"))
         XCTAssertEqual(CodeAccessDisplay.status(.allowed).text, "Allowed: Android shows Continoid the full message")
-        XCTAssertEqual(CodeAccessDisplay.status(.hidden).text, "Hidden by Android: link this phone to the Mac")
+        XCTAssertEqual(CodeAccessDisplay.status(.hidden).text, "Hidden by Android: link this device to the Mac")
         XCTAssertEqual(CodeAccessDisplay.status(.notLinked).text, "Not linked: Android may hide codes from Continoid")
         XCTAssertFalse(CodeAccessDisplay.status(.allowed).offersLink)
         XCTAssertTrue(CodeAccessDisplay.status(.hidden).offersLink)

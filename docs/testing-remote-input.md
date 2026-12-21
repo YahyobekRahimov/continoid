@@ -12,7 +12,7 @@ devices can show. Note anything surprising with the time, so it can be matched t
 2. On the phone, open the Mac's device page: there is no Remote control row yet (off on both
    sides by default).
 3. On the Mac, Settings > Remote control: turn on Remote control. Nothing is asked yet if no
-   phone is allowed. Turn on the OnePlus 11 in "Phones allowed to control this Mac": macOS shows
+   phone is allowed. Turn on the OnePlus 11 in "Devices allowed to control this Mac": macOS shows
    its Accessibility prompt once. Allow Continoid in Privacy & Security > Accessibility. Back in
    Continoid the row turns to Allowed within a second.
 4. Settings > Devices > OnePlus 11 shows "Allow remote control" on, matching the pane.
@@ -51,10 +51,10 @@ devices can show. Note anything surprising with the time, so it can be matched t
 
 | Check | Expected |
 | --- | --- |
-| Stop on the phone | The pill goes at once; the phone offers Start again; log: "Stopped on the phone" |
+| Stop on the phone | The pill goes at once; the phone offers Start again; log: "Stopped on the device" |
 | Stop in the Mac pill (one click, Continoid not in front) | Ends at once, even over a full-screen slideshow; the phone says "Stopped on <Mac>"; log: "Stopped on this Mac" |
 | Control-Option-Escape on the Mac | Same as the pill |
-| Press the phone's power button | Ends within a second; log: "Phone screen turned off" |
+| Press the phone's power button | Ends within a second; log: "Device screen turned off" |
 | Home gesture or switch apps on the phone | Ends; back in Continoid it shows "Paused when you left this screen" with Start again, and does not restart by itself |
 | Turn off Wi-Fi on the phone during a session | The Mac ends the session within about 6 seconds (or at once when the connection drops); the pill goes; no button stays pressed |
 | Hold a drag, then stop from the Mac | The drag drops; nothing stays pressed |

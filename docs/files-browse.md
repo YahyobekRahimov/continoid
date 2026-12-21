@@ -22,7 +22,7 @@ media and documents the way Telegram shows them, and media from the phone that f
   - **Files**: recent documents from the phone's granted folders.
   - **Folders**: the granted places and `Download/Continoid`, with a breadcrumb, sorting by name,
     date, size or kind, and paged loading.
-  - **Recent from phone**: both, mixed.
+  - **Recent from device**: both, mixed.
   - Space (or the eye button, or a double click) shows the item in the window's viewer at once: the
     thumbnail, then a 1600 px preview; arrows step, Space or Escape go back; videos play after their
     original downloads. Quick Look of the original: Command-Y, the viewer's button or the menu.
@@ -30,7 +30,7 @@ media and documents the way Telegram shows them, and media from the phone that f
     folder Finder names), drag in from Finder (upload into the open folder), Show in Finder.
     Remembers the last phone, section, place, path and sort.
   - Copy and Download come as Optimised or Original. Command-C and the Download button use the default
-    from Settings > Files > Copy and download from the phone (Optimised unless changed); Option-Command-C,
+    from Settings > Files > Copy and download from the device (Optimised unless changed); Option-Command-C,
     the Download button's menu and the item menu (hold Option to swap each pair) pick the other. Copy puts
     file URLs on the pasteboard, as Finder does, once every item has arrived; Automatic clipboard does not
     send them back. Optimised fetches the verified original into the private cache, then runs the send

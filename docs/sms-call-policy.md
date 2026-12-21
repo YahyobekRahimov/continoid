@@ -134,7 +134,7 @@ Built 2026-10-28 (`sms.mark_read`, docs/protocol.md, "Managing conversations fro
 may read or change Android's blocked numbers
 ([BlockedNumberContract](https://developer.android.com/reference/android/provider/BlockedNumberContract)).
 Continoid can only open the system's Blocked numbers screen
-(`TelecomManager.createManageBlockedNumbersIntent`), which needs no permission. "Block on phone…"
+(`TelecomManager.createManageBlockedNumbersIntent`), which needs no permission. "Block on device…"
 on the Mac (`sms.blocked_numbers`) opens it when Continoid is in front on the phone, with a short
 note naming the number to add, and otherwise posts a notification that opens it (Android stops
 apps in the background from opening screens). The person adds the number there.

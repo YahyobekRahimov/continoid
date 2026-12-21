@@ -194,7 +194,7 @@ Each banner shows the source app icon and puts any actions offered by the phone 
 the banner. Choose **Reply** to type without leaving the banner. Dismissals sync both ways.
 Continoid's notification history on the Mac is off by default.
 
-### Mute phone notifications for a while
+### Mute device notifications for a while
 
 On the Mac, open Settings > Device > Notifications and choose a length under **Mute device
 notifications**: 1, 4, 8, 12 or 24 hours, or until you turn them back on. The phone and its apps
@@ -278,7 +278,7 @@ Then:
   on **Send replies as SMS** on the phone.
 - **Messages** (from the menu bar panel, or by clicking a text notification) shows your
   conversations. Pick a conversation to read it and reply; use **New message** to write to a
-  contact or a number. On a phone with two SIMs, choose the SIM next to the send button.
+  contact or a number. On a device with two SIMs, choose the SIM next to the send button.
 - Unread conversations come first, newest first, then the rest. **Unread** shows only those;
   opening a conversation takes you to the first unread message.
 - Right-click a conversation, swipe it, or use the buttons above it to mark it read or unread, pin,

@@ -772,7 +772,7 @@ window). The plaintext is UTF-8 JSON of at most 1,024 bytes with `version: 1`.
 | Message | Direction | Fields | Meaning |
 | --- | --- | --- | --- |
 | `codes.status` | phone to Mac | `status`: `allowed`, `hidden` or `not_linked` | whether Android shows Continoid the text of code messages; sent after each `features.update` with the key and whenever it changes |
-| `codes.link_request` | Mac to phone | none | the Mac's "Link this phone to the Mac" button; the phone shows a notification that opens the link flow |
+| `codes.link_request` | Mac to phone | none | the Mac's "Link this device to the Mac" button; the phone shows a notification that opens the link flow |
 | `codes.advertise` | phone to Mac | `serviceUuid` (a random UUID per attempt) | start a Bluetooth LE advertisement of that 128-bit service UUID for 60 seconds |
 | `codes.advertise_result` | Mac to phone | `serviceUuid`, `ok`; `reason` when not ok: `bluetooth_off`, `unauthorized`, `unsupported` or `failed` | the advertisement started, or why not |
 | `codes.advertise_stop` | phone to Mac | `serviceUuid`, `linked` | stop advertising (the link was made, or the attempt ended) |
@@ -1295,7 +1295,7 @@ a device removes its grant. A grant file that cannot be read turns the switch of
 
 Viewing and control are separate permissions. Viewing needs the screen grant above. Control additionally
 needs the source's existing remote control permission for that device (on the Mac: Remote control on,
-and the phone allowed in "Phones allowed to control this Mac") and the operating system's own permission
+and the phone allowed in "Devices allowed to control this Mac") and the operating system's own permission
 to inject input (macOS Accessibility). Seeing the screen never implies control, and control starts only
 when the viewer asks for it during a stream.
 
@@ -2380,7 +2380,7 @@ and starts off for every server.
 | `clipboard_request` | `clipboard_request_draft1` | Ask for your clipboard | `clipboard.request`; every request needs a tap |
 | `notify` | `notify_draft1` | Send you notifications | `notify.post` in the "Agent messages" channel |
 | `ask` | `ask_draft1` | Ask you questions | `ask.*` in the "Agent questions" channel |
-| `ring` | `find_device` | Ring this phone | `find.start`, `find.stop`, `ping.request` |
+| `ring` | `find_device` | Ring this device | `find.start`, `find.stop`, `ping.request` |
 | `battery` | `battery` | See battery | receive `battery.update` |
 | `codes` | `agent_codes_draft1` | Read codes | `codes.query`: one-time codes your Macs (or an agent with Detect codes) found in your messages and mail |
 | `codes_detect` | `codes_detect_draft1` | Detect codes | receive `codes.candidate`: your code text messages when no Mac reads codes |
@@ -2973,7 +2973,7 @@ keys.
 
 **Negotiation and trust.** Protocol 2 only, never for agent devices. The phone sets
 `phone_media_draft1` while its notification listener can read active media sessions; the Mac sets it
-when it supports the panel. The Mac's "Use the media keys for the phone" switch is that Mac's own
+when it supports the panel. The Mac's "Use the media keys for the device" switch is that Mac's own
 setting and is never synced.
 
 **Messages.** Encrypted on the current session (`messageId` replay window), `version: 1`, strict JSON

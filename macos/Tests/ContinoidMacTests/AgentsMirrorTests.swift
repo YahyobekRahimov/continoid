@@ -286,7 +286,7 @@ final class AgentsMirrorTests: XCTestCase {
         XCTAssertEqual(AgentsText.state(AgentGrant(key: .codes, state: .on, window: .oneHour, expiresAt: ms - 1), now: now), "Off")
         XCTAssertEqual(AgentGrantKey.allCases.map(AgentsText.grantTitle), [
             "Send you files", "Set your clipboard", "Ask for your clipboard", "Send you notifications", "Ask you questions",
-            "Ring this phone", "See battery", "Read codes", "Detect codes", "Read your notifications",
+            "Ring this device", "See battery", "Read codes", "Detect codes", "Read your notifications",
         ], "rows in the wording table's order")
     }
 

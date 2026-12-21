@@ -124,7 +124,7 @@ final class PanelShortcutTests: XCTestCase {
 
         let turnOff = L10n.text("action.turnOff", fallback: "Turn Off")
         let restore = L10n.text("quick.silence.restore", fallback: "Restore Ringer")
-        let turnOn = L10n.text("quick.silence.onIndefinite", fallback: "Silence Phone (Until Turned Off)")
+        let turnOn = L10n.text("quick.silence.onIndefinite", fallback: "Silence Device (Until Turned Off)")
         let cases: [(dnd: Bool, mode: PhoneRingerMode, owned: Bool, silenced: Bool, title: String)] = [
             (true, .silent, false, false, turnOn),
             (true, .silent, true, true, restore),

@@ -42,7 +42,7 @@ final class NotificationQuietTests: XCTestCase {
         XCTAssertTrue(quiet.isQuiet())
         XCTAssertEqual(quiet.duration(), .indefinite)
         XCTAssertEqual(quiet.summary(now), L10n.text("quiet.summary.indefinite",
-                                                     fallback: "Phone notifications are not shown on this Mac until you turn them back on."))
+                                                     fallback: "Device notifications are not shown on this Mac until you turn them back on."))
         quiet.unmute()
         XCTAssertFalse(quiet.isQuiet())
         XCTAssertNil(quiet.summary(now))
@@ -66,7 +66,7 @@ final class NotificationQuietTests: XCTestCase {
         let summary = quiet.summary(now)
         let stamp = DateFormatter.localizedString(from: now.addingTimeInterval(24 * 3600), dateStyle: .medium, timeStyle: .short)
         XCTAssertEqual(summary, String(format: L10n.text("quiet.summary.until",
-                                                         fallback: "Phone notifications are not shown on this Mac until %@. Calls still ring."), stamp))
+                                                         fallback: "Device notifications are not shown on this Mac until %@. Calls still ring."), stamp))
     }
 
     func testChoosingOffClearsBothKinds() {

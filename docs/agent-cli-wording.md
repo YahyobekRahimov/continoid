@@ -14,7 +14,7 @@ then in every place. No em dashes.
 | agent.badge | Agent | Агент |
 | agent.subtitle | Command-line agent on %1$s | Агент командной строки на %1$s |
 | mac.section | Agents on %1$s | Агенты на %1$s |
-| mac.note | Permissions live on the phone. Changes here apply there. | Разрешения хранятся на телефоне. Изменения здесь применяются там. |
+| mac.note | Permissions live on the device. Changes here apply there. | Разрешения хранятся на устройстве. Изменения здесь применяются там. |
 | export | Export activity | Экспортировать действия |
 | clear | Clear activity | Очистить действия |
 | empty | Nothing yet | Пока ничего |
@@ -24,15 +24,15 @@ then in every place. No em dashes.
 | Grant | English | Detail (English) | Russian | Detail (Russian) |
 | --- | --- | --- | --- | --- |
 | `files` | Send you files | To Download/Continoid/%1$s | Отправлять вам файлы | В Download/Continoid/%1$s |
-| `clipboard` | Set your clipboard | Text it copies lands on this phone | Менять ваш буфер обмена | Скопированный им текст попадает на этот телефон |
+| `clipboard` | Set your clipboard | Text it copies lands on this device | Менять ваш буфер обмена | Скопированный им текст попадает на это устройство |
 | `clipboard_request` | Ask for your clipboard | You tap Send each time | Запрашивать ваш буфер обмена | Каждый раз вы нажимаете «Отправить» |
 | `notify` | Send you notifications | In Agent messages | Присылать вам уведомления | В канале «Сообщения агентов» |
 | `ask` | Ask you questions | In Agent questions, with answer buttons | Задавать вам вопросы | В канале «Вопросы агентов», с кнопками ответа |
-| `ring` | Ring this phone | Stops by itself after 60 seconds | Звонить на этот телефон | Сам замолкает через 60 секунд |
+| `ring` | Ring this device | Stops by itself after 60 seconds | Звонить на это устройство | Сам замолкает через 60 секунд |
 | `battery` | See battery | Level and charging | Видеть заряд батареи | Уровень и зарядка |
 | `codes` | Read codes | One-time codes your Mac finds in messages and mail | Читать коды | Одноразовые коды, которые Mac находит в сообщениях и почте |
 | `codes_detect` | Detect codes | Reads your code messages when no Mac is reading | Находить коды | Читает сообщения с кодами, когда ни один Mac их не читает |
-| `notifications` | Read your notifications | Current notifications allowed by the phone; read only | Читать ваши уведомления | Текущие уведомления, разрешённые телефоном; только чтение |
+| `notifications` | Read your notifications | Current notifications allowed by the device; read only | Читать ваши уведомления | Текущие уведомления, разрешённые устройством; только чтение |
 
 ## States and windows
 
@@ -70,7 +70,7 @@ Action titles and outcomes in the Activity tab (phone and Mac), and the Mac's ex
 | activity.notify | Sent a notification | Отправил уведомление |
 | activity.ask | Asked a question | Задал вопрос |
 | activity.answer | Got your answer | Получил ваш ответ |
-| activity.ring | Rang this phone | Звонил на этот телефон |
+| activity.ring | Rang this device | Звонил на это устройство |
 | activity.ping | Checked the connection | Проверил связь |
 | activity.battery | Saw battery | Увидел заряд батареи |
 | activity.clipboard.set | Set your clipboard | Изменил ваш буфер обмена |

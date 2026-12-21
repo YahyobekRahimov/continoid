@@ -997,7 +997,7 @@ Macs.
 | `feature.camera` | Take photos for the Mac | Stored and relayed | Android: camera |
 | `clipboard.automatic` | Automatic clipboard (all devices) | Same | |
 | `clipboard.files` | Copy images and files | Same | |
-| `focus.share` | Share Do Not Disturb with Macs | Share Focus with phones | |
+| `focus.share` | Share Do Not Disturb with Macs | Share Focus with devices | |
 | `focus.follow` | Follow the Mac's Focus | Follow the phone's Do Not Disturb | Android: Do Not Disturb access |
 | `codes.enabled` | Stored and relayed | Notifications > Codes from messages | Mac: the consent and model that turning codes on asks for there |
 | `codes.email` | Codes > Also read codes in email (sends mail previews) | Codes from messages > Also read codes in email (reads them, on this Mac only) | On until someone chooses: a value nobody chose is never sent as a choice |

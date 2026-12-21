@@ -13,7 +13,7 @@ final class PhoneQuietProtocolTests: XCTestCase {
         XCTAssertEqual(PhoneQuietAvailability(featureState: malformed), .unsupported)
         let disabled = PhoneQuietAvailability(featureState: off)
         XCTAssertEqual(disabled, .disabled)
-        XCTAssertTrue(disabled.instructions(for: "Test Phone")?.contains("Quiet phone from Mac") == true)
+        XCTAssertTrue(disabled.instructions(for: "Test Phone")?.contains("Quiet device from Mac") == true)
         let ready = PhoneQuietAvailability(featureState: on)
         XCTAssertEqual(ready, .ready)
         XCTAssertNil(ready.instructions(for: "Test Phone"))

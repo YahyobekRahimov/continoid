@@ -146,7 +146,7 @@ final class MacAuditFixTests: XCTestCase {
         XCTAssertTrue(CodeModelText.detail(display).contains("macOS 13.3"))
         display.unavailableReason = .diagnose(supported: true)
         XCTAssertTrue(CodeModelText.detail(display).contains("This build"))
-        XCTAssertTrue(CodeModelText.detail(display).contains("phone"))
+        XCTAssertTrue(CodeModelText.detail(display).contains("device"))
     }
 
     func testSyncChooserGroupsEveryAvailableSettingExactlyOnce() {

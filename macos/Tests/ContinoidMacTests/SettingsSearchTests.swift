@@ -346,9 +346,9 @@ final class SettingsSearchRegistryTests: XCTestCase {
         XCTAssertTrue(single.contains { $0.card == .macScreen && $0.title == MacScreenSettings.grantTitle })
 
         let drawn = SettingsGroup.allCases.flatMap { recorded($0, singleDeviceModel, expanded: true) }
-        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("remote.devices", fallback: "Phones allowed to control this Mac"))))
+        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("remote.devices", fallback: "Devices allowed to control this Mac"))))
         XCTAssertTrue(drawn.contains(SearchAnchorID(scope: phoneID, title: L10n.text("remote.grant", fallback: "Allow remote control"))))
-        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("actions.devices", fallback: "Phones allowed to use Mac actions"))))
+        XCTAssertTrue(drawn.contains(SearchAnchorID(scope: nil, title: L10n.text("actions.devices", fallback: "Devices allowed to use Mac actions"))))
         XCTAssertTrue(drawn.contains(SearchAnchorID(scope: phoneID, title: L10n.text("actions.grant", fallback: "Allow Mac actions"))))
         XCTAssertFalse(drawn.contains(SearchAnchorID(scope: phoneID, title: ContinoidFeature.clipboard.title)), "the phone's chip in Clipboard")
 
@@ -403,7 +403,7 @@ final class SettingsSearchRegistryTests: XCTestCase {
         XCTAssertEqual(phone.rows.first?.entry.scope, phoneID)
         let battery = SettingsSearchOutcome.run("pixel battery alerts", entries: SettingsSearchRegistry.entries(fullModel))
         XCTAssertEqual(battery.rows.first?.entry.scope, tabletID)
-        XCTAssertEqual(battery.rows.first?.entry.breadcrumb, "Phone \u{203A} Battery \u{203A} Pixel Tablet")
+        XCTAssertEqual(battery.rows.first?.entry.breadcrumb, "Device \u{203A} Battery \u{203A} Pixel Tablet")
         XCTAssertNil(battery.rows.first?.entry.expands(in: fullModel))
         let agent = SettingsSearchOutcome.run("contabo", entries: SettingsSearchRegistry.entries(fullModel))
         XCTAssertEqual(agent.rows.first?.entry.scope, "agent:\(phoneID):agent-1")
@@ -443,7 +443,7 @@ final class SettingsSearchRegistryTests: XCTestCase {
 
     func testBreadcrumbs() {
         let codes = SettingsSearchRegistry.staticEntries.first { $0.id == "notifications.codes" }
-        XCTAssertEqual(codes?.breadcrumb, "Phone \u{203A} Codes from messages")
+        XCTAssertEqual(codes?.breadcrumb, "Device \u{203A} Codes from messages")
         let permission = SettingsSearchRegistry.staticEntries.first { $0.id == "permissions.bluetooth" }
         XCTAssertEqual(permission?.breadcrumb, "Privacy \u{203A} Permissions")
         let eager = SettingsSearchRegistry.staticEntries.first { $0.id == "clipboard.eager" }
@@ -461,7 +461,7 @@ final class SettingsSearchRegistryTests: XCTestCase {
         let keep = SettingsSearchRegistry.staticEntries.first { $0.id == "messages.keep" }!
         XCTAssertNil(keep.expands(in: fullModel))
         XCTAssertNil(keep.expands(in: emptyModel), "with Text messages off the jump lands on its switch")
-        XCTAssertEqual(keep.anchorTitle(in: emptyModel), L10n.text("sms.toggle", fallback: "Your phone\u{2019}s texts on this Mac"))
+        XCTAssertEqual(keep.anchorTitle(in: emptyModel), L10n.text("sms.toggle", fallback: "Your device\u{2019}s texts on this Mac"))
         let ring = SettingsSearchRegistry.staticEntries.first { $0.id == "calls.ring" }!
         XCTAssertNil(ring.expands(in: fullModel))
     }
@@ -503,7 +503,7 @@ final class SettingsGroupTests: XCTestCase {
         XCTAssertEqual(listed.count, SettingsCardID.allCases.count)
         XCTAssertEqual(Set(listed), Set(SettingsCardID.allCases))
         XCTAssertEqual(SettingsGroup.allCases.map(\.rawValue), ["devices", "sharing", "phone", "control", "privacy", "app"])
-        XCTAssertEqual(SettingsGroup.allCases.map(\.title), ["Devices", "Sharing", "Phone", "Control", "Privacy", "App"])
+        XCTAssertEqual(SettingsGroup.allCases.map(\.title), ["Devices", "Sharing", "Device", "Control", "Privacy", "App"])
     }
 
     /// The notification that opens Settings (email code model) and the test hooks name panes by raw value: they still parse.
